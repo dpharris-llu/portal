@@ -54,7 +54,7 @@ export default function IngestListPage() {
       <main className="wide stack" style={{ gap: 24 }}>
         <header className="page-head">
           <div>
-            <p className="eyebrow"><Link href="/knowledge">Body of Knowledge</Link></p>
+            <p className="eyebrow"><Link href="/discover">Discover</Link></p>
             <h1>Bring in your body of work</h1>
             <p className="lede">
               Your publications, your files and your reference library, read by Claude in the background at half the usual price. What you wrote can become your assertions, quoted and cited; the works you cited become sources worth exploring. Nothing enters your Body of Knowledge until you keep it.
@@ -101,7 +101,7 @@ export default function IngestListPage() {
                   <span className="title">{x.title}</span>
                   <span className="meta">{[x.year, x.came_from].filter(Boolean).join(" · ")}</span>
                   <span className="row" style={{ gap: 6 }}>
-                    <Link className="button small" href={`/knowledge?q=${encodeURIComponent(x.title)}`} onClick={() => void k.setToExplore(x.id, "kept")}>Find it</Link>
+                    <Link className="button small" href={`/discover?q=${encodeURIComponent(x.title)}`} onClick={() => void k.setToExplore(x.id, "kept")}>Find it</Link>
                     {x.url && <a className="button small ghost" href={x.url} target="_blank" rel="noreferrer">Open</a>}
                     <button className="small ghost" onClick={() => setStatus(x.id, "dismissed")}>Not needed</button>
                   </span>

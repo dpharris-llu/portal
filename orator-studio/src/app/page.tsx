@@ -5,15 +5,14 @@ import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { ModeBanner } from "@/components/ModeBanner";
 import { Icon } from "@/components/Icon";
-import { MODULES, SUPPORT } from "@/components/ModuleNav";
+import { MODULES } from "@/components/ModuleNav";
 import { getRepo } from "@/lib/repo";
 import { knowledge } from "@/knowledge/client";
 
 const BLURB: Record<string, string> = {
-  knowledge: "Your sources and the facts drawn from them, each checked and kept for every talk. Grow it from trusted databases, your own files, and your body of work.",
-  library: "Images, files and links to show: on pages, in a talk's materials, and on the audience's phones.",
   build: "Describe the talk, let Claude suggest an outline, find evidence for each part, and build the pages from it.",
   engage: "Present your talk with the room taking part: polls, knowledge checks, questions and shared materials from their phones.",
+  curate: "Discover sources, keep the facts worth keeping in your Body of Knowledge, and gather your Library of images, files and links. Every talk draws on it.",
 };
 
 function greeting(d = new Date()) {
@@ -60,7 +59,7 @@ export default function Home() {
           <div>
             <p className="eyebrow">Ideas first. Slides follow.</p>
             <h1>{hello}</h1>
-            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Your collections, the Library and your Body of Knowledge, are there all along.</p>
+            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Curate grows what every talk stands on: your Body of Knowledge and your Library.</p>
           </div>
           <Link href="/build" className="button primary" style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
             <Icon name="plus" size={18} /> New presentation
@@ -69,16 +68,6 @@ export default function Home() {
 
         <section className="module-grid" aria-label="Modules">
           {MODULES.map((m) => (
-            <Link key={m.key} href={m.href} className="module-card">
-              <span className="icon-tile"><Icon name={m.key} /></span>
-              <h2>{m.name}</h2>
-              <p>{BLURB[m.key]}</p>
-            </Link>
-          ))}
-        </section>
-        <h2 className="section-h" style={{ margin: "0 0 -24px" }}>Your collections</h2>
-        <section className="module-grid support" aria-label="Your collections">
-          {SUPPORT.map((m) => (
             <Link key={m.key} href={m.href} className="module-card">
               <span className="icon-tile"><Icon name={m.key} /></span>
               <h2>{m.name}</h2>

@@ -1,36 +1,28 @@
 "use client";
 /**
- * The Body of Knowledge (product owner, November 28, 2026: "still the secret
- * sauce"): your sources and the facts drawn from them, checked and reused by
- * every presentation. The page leads with what you have; below are the ways
- * to add to it: find evidence in trusted databases, add your own, or bring in
- * your body of work. (Exploring an idea moved to Build, where a talk starts.)
+ * The Body of Knowledge (Curate; product owner: "still the secret sauce"):
+ * your sources and the facts drawn from them, checked and reused by every
+ * presentation. Adding to it is Discover's job.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { knowledge } from "@/knowledge/client";
 import type { Fact, Source, SourceKind } from "@/knowledge/types";
-import { FindEvidence, keptKey } from "@/discover/FindEvidence";
-import { AddYourOwn } from "@/discover/AddYourOwn";
 import { refreshScripture } from "@/discover/refresh";
 import { KIND_LABEL } from "@/discover/labels";
 
-type Tab = "find" | "own";
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 
 export default function KnowledgePage() {
   const k = knowledge();
-  const [tab, setTab] = useState<Tab>("find");
-  const [start, setStart] = useState("");
   const [sources, setSources] = useState<Source[] | null>(null);
   const [facts, setFacts] = useState<Fact[]>([]);
   const [filter, setFilter] = useState("");
   const [kind, setKind] = useState<SourceKind | "all">("all");
   const [showDiscarded, setShowDiscarded] = useState(false);
   const [error, setError] = useState("");
-  const onSearched = useCallback(() => undefined, []);
 
   const load = useCallback(async () => {
     try {
@@ -44,16 +36,6 @@ export default function KnowledgePage() {
     }
   }, [k]);
 
-  // "Find evidence for …" arrives as ?q=…: the search comes first then.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
-    if (q) {
-      setStart(q);
-      setAdding(true);
-    }
-  }, []);
-  const [adding, setAdding] = useState(false);
-
   useEffect(() => {
     load().then((s) =>
       refreshScripture(k, s).then((n) => {
@@ -62,7 +44,6 @@ export default function KnowledgePage() {
     );
   }, [k, load]);
 
-  const kept = useMemo(() => new Set((sources ?? []).filter((s) => s.status === "active").flatMap(keptKey)), [sources]);
   const factCount = useMemo(() => {
     const m = new Map<string, number>();
     for (const f of facts) if (f.status === "active") m.set(f.source_id, (m.get(f.source_id) ?? 0) + 1);
@@ -73,7 +54,6 @@ export default function KnowledgePage() {
     .filter((s) => kind === "all" || s.kind === kind)
     .filter((s) => !filter.trim() || `${s.title} ${s.citation} ${s.annotation}`.toLowerCase().includes(filter.trim().toLowerCase()));
   const kinds = [...new Set((sources ?? []).filter((s) => s.status === "active").map((s) => s.kind))];
-  const onKept = () => void load();
 
   return (
     <>
@@ -81,31 +61,13 @@ export default function KnowledgePage() {
       <main className="wide stack" style={{ gap: 24 }}>
         <header className="page-head">
           <div>
-            <p className="eyebrow">Your collections</p>
+            <p className="eyebrow"><Link href="/curate">Curate</Link></p>
             <h1>Body of Knowledge</h1>
-            <p className="lede">Your sources and the facts drawn from them, each checked against its source and kept for every talk you give. Add to it from trusted databases, from your own files and knowledge, or from your body of work.</p>
+            <p className="lede">Your sources and the facts drawn from them, each checked against its source and kept for every talk you give. Add to it in Discover: from trusted databases, your own files and knowledge, or your body of work.</p>
           </div>
+          <Link href="/discover" className="button primary">Add to it</Link>
         </header>
 
-        {start && (
-          <section className="stack" style={{ gap: 12 }} aria-labelledby="add-h">
-            <div className="row" style={{ alignItems: "baseline" }}>
-              <h2 id="add-h" className="section-h" style={{ flex: 1 }}>Add to it</h2>
-              <Link href="/discover/ingest" className="small">Bring in your body of work →</Link>
-            </div>
-            <div className="discover-tabs" role="tablist" aria-label="Ways to add">
-              {([["find", "Find evidence"], ["own", "Add your own"]] as [Tab, string][]).map(([t, label]) => (
-                <button key={t} role="tab" aria-selected={adding && tab === t} className={adding && tab === t ? "primary" : ""} onClick={() => { setTab(t); setAdding(!(adding && tab === t)); }}>{label}</button>
-              ))}
-            </div>
-            {/* Both stay mounted once opened, so switching never loses results. */}
-            <div className="discover-panel" hidden={!adding}>
-              <div hidden={tab !== "find"}><FindEvidence start={start} kept={kept} onKept={onKept} onSearched={onSearched} /></div>
-              <div hidden={tab !== "own"}><AddYourOwn sources={sources ?? []} onKept={onKept} /></div>
-            </div>
-          </section>
-
-        )}
         <section className="stack" style={{ gap: 12 }} aria-labelledby="bok-h">
           <div className="row" style={{ alignItems: "baseline" }}>
             <h2 id="bok-h" className="section-h" style={{ flex: 1 }}>Your sources</h2>
@@ -123,7 +85,7 @@ export default function KnowledgePage() {
           {sources === null ? (
             <p className="small muted">Loading…</p>
           ) : shown.length === 0 ? (
-            <p className="small muted">{sources.length ? "Nothing matches." : "Nothing kept yet. Find evidence or add your own, below."}</p>
+            <p className="small muted">{sources.length ? "Nothing matches." : "Nothing kept yet. Add to it in Discover."}</p>
           ) : (
             <div className="list-card">
               {shown.map((s) => (
@@ -137,25 +99,6 @@ export default function KnowledgePage() {
             </div>
           )}
         </section>
-        {!start && (
-          <section className="stack" style={{ gap: 12 }} aria-labelledby="add-h">
-            <div className="row" style={{ alignItems: "baseline" }}>
-              <h2 id="add-h" className="section-h" style={{ flex: 1 }}>Add to it</h2>
-              <Link href="/discover/ingest" className="small">Bring in your body of work →</Link>
-            </div>
-            <div className="discover-tabs" role="tablist" aria-label="Ways to add">
-              {([["find", "Find evidence"], ["own", "Add your own"]] as [Tab, string][]).map(([t, label]) => (
-                <button key={t} role="tab" aria-selected={adding && tab === t} className={adding && tab === t ? "primary" : ""} onClick={() => { setTab(t); setAdding(!(adding && tab === t)); }}>{label}</button>
-              ))}
-            </div>
-            {/* Both stay mounted once opened, so switching never loses results. */}
-            <div className="discover-panel" hidden={!adding}>
-              <div hidden={tab !== "find"}><FindEvidence start={start} kept={kept} onKept={onKept} onSearched={onSearched} /></div>
-              <div hidden={tab !== "own"}><AddYourOwn sources={sources ?? []} onKept={onKept} /></div>
-            </div>
-          </section>
-
-        )}
       </main>
     </>
   );

@@ -12,6 +12,8 @@ import Home from "../src/app/page";
 import ImportPage from "../src/app/import/page";
 import KnowledgePage from "../src/app/knowledge/page";
 import SourcePage from "../src/app/discover/sources/[id]/page";
+import CuratePage from "../src/app/curate/page";
+import DiscoverPage from "../src/app/discover/page";
 import BuildHome from "../src/app/build/page";
 import PresentationPage from "../src/app/build/p/[id]/page";
 import EngageHome from "../src/app/engage/page";
@@ -49,6 +51,8 @@ window.fetch = async (input, init) => {
 const routes: { pattern: RegExp; keys: string[]; Page: () => React.ReactNode }[] = [
   { pattern: /^\/$/, keys: [], Page: Home },
   { pattern: /^\/import$/, keys: [], Page: ImportPage },
+  { pattern: /^\/curate$/, keys: [], Page: CuratePage },
+  { pattern: /^\/discover$/, keys: [], Page: DiscoverPage },
   { pattern: /^\/knowledge$/, keys: [], Page: KnowledgePage },
   { pattern: /^\/discover\/sources\/([^/]+)$/, keys: ["id"], Page: SourcePage },
   { pattern: /^\/build$/, keys: [], Page: BuildHome },

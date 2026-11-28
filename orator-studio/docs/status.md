@@ -26,6 +26,9 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 
 ## Decisions and why
 
+- **Menu: Build · Engage · Curate** (product owner, November 28, 2026). The talk's flow first; Curate last as the ongoing work behind every talk. Curate opens a page with three parts: **Discover** (`/discover`: find evidence, add your own, bring in your body of work), **Body of Knowledge** (`/knowledge`: what you've kept) and **Library** (`/library`). Replaces the "Your collections" group.
+
+
 | Decision | Why |
 | --- | --- |
 | **The knowledge model** (spec section 5, F-130 to F-141): a personal **Body of Knowledge** (sources have facts), a **Topic Library** (topics have assertions), **assertions supported by facts** (many to many, each link marked supports / qualifies / contradicts), and **presentations** with a purpose and an audience, made from a series of topics with the assertions that suit them | Knowledge is curated once and reused across presentations; evidence and interpretation stay apart. Decided by the product owner on November 28, 2026; replaces "each presentation owns its workspace and one message" |

@@ -54,6 +54,12 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M11 18h2" />
     </>
   ),
+  curate: (
+    <>
+      <path d="m12 3 9 5-9 5-9-5z" />
+      <path d="m3 13 9 5 9-5" />
+    </>
+  ),
   knowledge: (
     <>
       <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />

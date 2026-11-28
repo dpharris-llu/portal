@@ -1,6 +1,6 @@
 "use client";
 /**
- * The modules (spec 3) as the app's main navigation (spec Appendix C): a sidebar on
+ * The modules as the app's main navigation (spec Appendix C): a sidebar on
  * desktop, an icon rail on iPad, a bottom tab bar on phones. The current one is
  * marked for screen readers (aria-current) and by more than color.
  */
@@ -9,30 +9,32 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./Icon";
 import { Wordmark } from "./Wordmark";
 
-export type ModuleKey = "build" | "engage";
+export type ModuleKey = "build" | "engage" | "curate";
 
 /**
- * The flow of a talk (product owner, November 28, 2026): Build, then Engage (presenting with the room taking part).
- * Build now includes curating (the outline, its assertions and their evidence).
- * Discover and the Library serve all along, so they sit apart, below.
+ * Build · Engage · Curate (product owner, November 28, 2026). The flow of a
+ * talk comes first: Build it, then Engage the room while presenting it.
+ * Curate is the ongoing work behind every talk, so it comes last, as a main
+ * module rather than a footer: the Body of Knowledge is the secret sauce.
  */
 export const MODULES: { key: ModuleKey; name: string; href: string; job: string }[] = [
   { key: "build", name: "Build", href: "/build", job: "Describe the talk, shape the outline, find evidence for it, and build the pages" },
-  // Presenting and involving the room are one step, named for its purpose (product owner, November 28, 2026).
+  // Presenting and involving the room are one step, named for its purpose.
   { key: "engage", name: "Engage", href: "/engage", job: "Present your talk with the room taking part" },
+  { key: "curate", name: "Curate", href: "/curate", job: "Discover sources, keep your Body of Knowledge, and gather your Library" },
 ];
-/** Your collections: used all along, not steps in the flow. The Body of Knowledge is what every talk stands on. */
-export const SUPPORT: { key: string; name: string; href: string; job: string }[] = [
-  { key: "library", name: "Library", href: "/library", job: "Images, files and links to show" },
+/** The three parts of Curate, each its own page. */
+export const CURATE_PARTS: { key: string; name: string; href: string; job: string }[] = [
+  { key: "discover", name: "Discover", href: "/discover", job: "Find evidence in trusted databases, add your own, or bring in your body of work" },
   { key: "knowledge", name: "Body of Knowledge", href: "/knowledge", job: "Your sources and the facts drawn from them, checked and kept for every talk" },
+  { key: "library", name: "Library", href: "/library", job: "Images, files, links and videos to show" },
 ];
 
-export function moduleFor(path: string): ModuleKey | "library" | "knowledge" | null {
-  if (/^\/library(\/|$)/.test(path)) return "library";
-  if (/^\/(knowledge|discover)(\/|$)/.test(path)) return "knowledge"; // the Body of Knowledge's own pages live under /discover/
+export function moduleFor(path: string): ModuleKey | null {
+  if (/^\/(curate|library|knowledge|discover)(\/|$)/.test(path)) return "curate";
   if (/^\/decks\/[^/]+\/present/.test(path)) return "engage";
   if (/^\/(engage|join|j)(\/|$)/.test(path) || /^\/decks\/[^/]+\/audience/.test(path)) return "engage";
-  if (/^\/(build|new|import|decks)(\/|$)/.test(path)) return "build";
+  if (/^\/(build|import|decks)(\/|$)/.test(path)) return "build";
   return null;
 }
 
@@ -47,14 +49,6 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
         <span className="brand-mono" aria-hidden="true">O<span>S</span></span>
       </Link>
       {items.map((m) => (
-        <Link key={m.key} href={m.href} className="side-link" aria-current={current === m.key ? "page" : undefined}>
-          <Icon name={m.key} size={22} />
-          <span>{m.name}</span>
-        </Link>
-      ))}
-      {/* Your collections: used all along, not steps in the flow. */}
-      <span className="side-group">Your collections</span>
-      {SUPPORT.map((m) => (
         <Link key={m.key} href={m.href} className="side-link" aria-current={current === m.key ? "page" : undefined}>
           <Icon name={m.key} size={22} />
           <span>{m.name}</span>

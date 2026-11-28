@@ -70,7 +70,7 @@ export default function BuildHome() {
           <summary><strong>Not sure what to say yet? Explore an idea</strong> <span className="small muted">Claude helps shape it into questions, what&apos;s known and debated, and searches to run.</span></summary>
           {exploring && (
             <div style={{ marginTop: 12 }}>
-              <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/knowledge?q=${encodeURIComponent(words)}`)} />
+              <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/discover?q=${encodeURIComponent(words)}`)} />
             </div>
           )}
         </details>

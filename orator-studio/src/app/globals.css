@@ -715,3 +715,4 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .module-grid.support { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .module-grid.support .module-card { background: #fafbfc; }
 .explore-box summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+@media (max-width: 699px) { .module-grid.curate-doors { display: grid; } }
