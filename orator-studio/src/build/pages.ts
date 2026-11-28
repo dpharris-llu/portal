@@ -129,7 +129,8 @@ export function syncOps(deck: Deck, o: Outline, p: Pick<Presentation, "title">):
     // Only the item's first page carries its label as the headline.
     const first = item && want.find((x) => deck.slides[x].itemId === item.id) === id;
     const claim = item ? (first ? headlineFor(item, p) : s.claim) : s.sectionId ? sections.get(s.sectionId)?.title ?? s.claim : s.claim;
-    if (claim !== s.claim && (claim || !item)) ops.push({ kind: "slide.update", slideId: id, patch: { claim } });
+    // The outline leads: headlines follow labels (and section titles), including back to empty on undo.
+    if (claim !== s.claim) ops.push({ kind: "slide.update", slideId: id, patch: { claim } });
   }
   return ops;
 }

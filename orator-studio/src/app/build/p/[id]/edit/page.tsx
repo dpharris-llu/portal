@@ -32,6 +32,7 @@ import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
 import { CheckDrafter, ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
+import { undoableOutline, type Step } from "@/build/outlineHistory";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
 
@@ -76,9 +77,27 @@ export default function EditPage() {
   return <PageEditor k={k} p={p} />;
 }
 
-function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
+function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   const deckId = pagesDeckId(p.id);
-  const { deck, commit, undo, redo, canUndo, canRedo, status } = useDeck(deckId);
+  const { deck, commit: deckCommit, undo: deckUndo, redo: deckRedo, status } = useDeck(deckId);
+
+  // One history for the whole editor: outline changes (through `k`, which records how to reverse
+  // each one) and page edits (the deck's own history), in the order they were made.
+  const [past, setPast] = useState<Step[]>([]);
+  const [future, setFuture] = useState<Step[]>([]);
+  const record = useCallback((s: Step) => {
+    setPast((l) => [...l, s].slice(-200));
+    setFuture([]);
+  }, []);
+  const k = useMemo(() => undoableOutline(base, record), [base, record]);
+  /** A page edit by the author: undoable, in the shared history. Bookkeeping passes undoable = false. */
+  const commit = useCallback(
+    (bodies: Parameters<typeof deckCommit>[0], reason?: string, author?: Parameters<typeof deckCommit>[2], undoable = true) => {
+      deckCommit(bodies, reason, author, undoable);
+      if (undoable) record({ label: reason ?? "Edited a page", deck: true });
+    },
+    [deckCommit, record],
+  );
   const [o, setO] = useState<Outline | null>(null);
   const [sel, setSel] = useState<Sel>(null);
   const [busy, setBusy] = useState("");
@@ -108,6 +127,48 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
       setSel(first.items[0] ? { kind: "item", id: first.items[0].id } : { kind: "section", id: first.section.id });
     }
   }, [o, sel]);
+
+  const stepping = useRef(false);
+  async function travel(dir: "undo" | "redo") {
+    const from = dir === "undo" ? past : future;
+    const step = from[from.length - 1];
+    if (!step || stepping.current) return;
+    stepping.current = true;
+    setBusy(dir === "undo" ? "Undoing…" : "Redoing…");
+    try {
+      if ("deck" in step) {
+        if (dir === "undo") deckUndo();
+        else deckRedo();
+      } else await (dir === "undo" ? step.undo() : step.redo());
+      if (dir === "undo") {
+        setPast((l) => l.slice(0, -1));
+        setFuture((l) => [...l, step]);
+      } else {
+        setFuture((l) => l.slice(0, -1));
+        setPast((l) => [...l, step]);
+      }
+      await Promise.all([loadOutline(), loadEvidence()]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      stepping.current = false;
+      setBusy("");
+    }
+  }
+  // Ctrl+Z and Ctrl+Shift+Z (or Cmd), except while typing, where the field's own undo applies.
+  const travelRef = useRef(travel);
+  travelRef.current = travel;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.closest("input, textarea, select") || t.isContentEditable)) return;
+      e.preventDefault();
+      void travelRef.current(e.shiftKey ? "redo" : "undo");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const act = async (label: string, f: () => Promise<unknown>) => {
     setBusy(label);
@@ -199,11 +260,11 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
     setNote("");
   }
 
-  /** The headline, edited on the page: the outline follows. */
+  /** The headline, edited on the page: it is the outline's label (or section title), and the page follows it. One undoable step. */
   async function setHeadline(s: Slide, claim: string) {
-    commit({ kind: "slide.update", slideId: s.id, patch: { claim } }, "Edited the headline");
     if (s.itemId) await act("Saving…", () => k.updateItem(s.itemId!, { label: claim }));
     else if (s.sectionId) await act("Saving…", () => k.updateSection(s.sectionId!, { title: claim }));
+    else commit({ kind: "slide.update", slideId: s.id, patch: { claim } }, "Edited the headline");
   }
 
   return (
@@ -211,8 +272,8 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
       <TopBar compact>
         <Link href={`/build/p/${p.id}`} className="small">← {p.title}</Link>
         <span className="status" role="status">{busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
-        <button onClick={undo} disabled={!canUndo}>Undo</button>
-        <button onClick={redo} disabled={!canRedo}>Redo</button>
+        <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
+        <button onClick={() => void travel("redo")} disabled={!future.length || Boolean(busy)} title={future.length ? `Redo: ${future[future.length - 1].label} (Ctrl+Shift+Z)` : "Nothing to redo"}>Redo</button>
         <Link href={`/decks/${deckId}/present`}><button className="primary" disabled={!deck.narrative.length}>Present</button></Link>
       </TopBar>
       <p className="pe-narrow notice">The page editor needs a wider window: use a laptop or desktop, or widen this window.</p>

@@ -202,6 +202,17 @@ export function repo(db: Backend) {
     },
     updateItem: (id: Id, patch: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes">>) => one(db.update("outline_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
     removeItem: (id: Id) => db.remove("outline_items", { id }),
+    /** Put back a removed item exactly as it was, with its evidence links (undo). */
+    async restoreItem(row: OutlineItem, links: OutlineItemFact[]) {
+      await db.insert("outline_items", [row]);
+      if (links.length) await db.insert("outline_item_facts", links);
+    },
+    /** Put back a removed section with its items and their links (undo). */
+    async restoreSection(row: OutlineSection, items: OutlineItem[], links: OutlineItemFact[]) {
+      await db.insert("outline_sections", [row]);
+      if (items.length) await db.insert("outline_items", items);
+      if (links.length) await db.insert("outline_item_facts", links);
+    },
     async moveItem(o: Outline, itemId: Id, dir: -1 | 1) {
       const plan = planItemMove(o, itemId, dir);
       const before = new Map(o.items.map((i) => [i.id, i]));
