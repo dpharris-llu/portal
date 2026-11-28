@@ -6,6 +6,7 @@ import { chartSeriesColors, primary } from "@/theme/rules";
 import { Chart } from "./Chart";
 import { LinkView, VideoView } from "./MediaBlocks";
 import { useAssetUrl } from "@/lib/assets";
+import { cardColumns } from "@/layout/engine";
 
 export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
   switch (block.type) {
@@ -60,6 +61,20 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
       return <LinkView block={block} theme={theme} />;
     case "video":
       return <VideoView block={block} theme={theme} />;
+    case "cards":
+      return (
+        <div className="b-cards" style={{ gridTemplateColumns: `repeat(${cardColumns(block.cards.length)}, minmax(0, 1fr))` }}>
+          {block.cards.map((c, i) => (
+            <div key={i} className="b-card" style={{ borderTopColor: primary(theme).hex }}>
+              {c.label && <span className="b-card-label" style={{ color: primary(theme).hex }}>{c.label}</span>}
+              {c.value && <span className="b-card-value" style={{ color: primary(theme).hex, fontFamily: theme.fonts.heading }}>{c.value}</span>}
+              {c.heading && <strong className="b-card-heading" style={{ fontFamily: theme.fonts.heading }}>{c.heading}</strong>}
+              {c.text && <span className="b-card-text">{c.text}</span>}
+              {c.items?.length ? <ul className="b-card-items">{c.items.map((x, j) => <li key={j}>{x}</li>)}</ul> : null}
+            </div>
+          ))}
+        </div>
+      );
     case "stat":
       return (
         <figure className="b-stat">

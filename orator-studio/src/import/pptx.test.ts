@@ -59,16 +59,13 @@ describe("PPTX import", () => {
     });
   });
 
-  it("infers a missing title, and reports what it could not convert", () => {
+  it("infers a missing title, converts a pie, and reports what it could not convert", () => {
     expect(s[5].importNotes).toEqual([
-      "No title in the original; the claim was taken from the slide text. Confirm it.",
-      "Not converted: pie chart. Recreate it or add an image of it.",
+      "No title box in the original; the headline was taken from the largest text near the top. Confirm it.",
       "Not converted: SmartArt diagram. Recreate it or add an image of it.",
     ]);
-    expect(res.report.unconverted).toEqual([
-      { slide: 6, what: "pie chart" },
-      { slide: 6, what: "SmartArt diagram" },
-    ]);
+    expect(s[5].blocks.some((b) => b.type === "chart" && b.chart === "pie")).toBe(true);
+    expect(res.report.unconverted).toEqual([{ slide: 6, what: "SmartArt diagram" }]);
     expect(res.report.cleanSlides).toBe(5);
     expect(res.report.score).toBeGreaterThan(80);
     expect(res.report.score).toBeLessThan(100);

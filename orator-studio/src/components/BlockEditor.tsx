@@ -151,6 +151,30 @@ export function BlockEditor({
           {block.value && !block.source && <p className="small warn-text" style={{ margin: 0 }}>Say where this number comes from.</p>}
         </>
       )}
+      {block.type === "cards" && (
+        <div className="stack" style={{ gap: 8 }}>
+          {block.cards.map((c, i) => {
+            const setCard = (patch: Partial<typeof c>) => set({ cards: block.cards.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            return (
+              <fieldset key={i} className="stack" style={{ gap: 4, border: "1px solid var(--line)", borderRadius: 8, padding: 8 }}>
+                <legend className="small">Card {i + 1}</legend>
+                <div className="row" style={{ gap: 6 }}>
+                  <input aria-label={`Card ${i + 1} label`} placeholder="Label (optional)" value={c.label ?? ""} onChange={(e) => setCard({ label: e.target.value })} style={{ flex: "1 1 100px" }} />
+                  <input aria-label={`Card ${i + 1} number`} placeholder="Number (optional)" value={c.value ?? ""} onChange={(e) => setCard({ value: e.target.value })} style={{ flex: "1 1 80px" }} />
+                </div>
+                <input aria-label={`Card ${i + 1} heading`} placeholder="Heading" value={c.heading} onChange={(e) => setCard({ heading: e.target.value })} />
+                {c.items?.length ? (
+                  <textarea aria-label={`Card ${i + 1} points, one per line`} rows={Math.max(2, c.items.length)} value={c.items.join("\n")} onChange={(e) => setCard({ items: e.target.value.split("\n") })} />
+                ) : (
+                  <textarea aria-label={`Card ${i + 1} text`} rows={2} value={c.text} onChange={(e) => setCard({ text: e.target.value })} />
+                )}
+                <button className="small ghost" style={{ alignSelf: "flex-start" }} onClick={() => set({ cards: block.cards.filter((_, j) => j !== i) })} disabled={block.cards.length <= 1}>Remove card</button>
+              </fieldset>
+            );
+          })}
+          <button className="small" style={{ alignSelf: "flex-start" }} onClick={() => set({ cards: [...block.cards, { heading: "", text: "" }] })}>+ Add a card</button>
+        </div>
+      )}
       {block.type === "poll" && block.check && <CheckEditor block={block} onChange={onChange} />}
       {block.type === "poll" && !block.check && (
         <>

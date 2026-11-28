@@ -39,7 +39,7 @@ import { Drawer } from "@/components/Drawer";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
 
-const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll", "link", "video"];
+const BLOCK_TYPES: BlockType[] = ["text", "bullets", "cards", "stat", "image", "chart", "table", "quote", "poll", "link", "video"];
 const BLOCK_NAME: Partial<Record<BlockType, string>> = { bullets: "key points", stat: "big number" };
 type Sel = { kind: "item" | "section"; id: string } | null;
 

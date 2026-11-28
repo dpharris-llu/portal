@@ -58,5 +58,7 @@ export function blankBlock(type: Block["type"]): Block {
       return { id, type, url: "", title: "", qr: true };
     case "video":
       return { id, type, url: "", title: "" };
+    case "cards":
+      return { id, type, cards: [{ heading: "", text: "" }, { heading: "", text: "" }] };
   }
 }

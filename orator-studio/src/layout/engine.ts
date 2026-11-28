@@ -29,7 +29,7 @@ export interface SlideLayout {
 }
 
 const MIN_SCALE = 0.6;
-const VISUAL: Block["type"][] = ["image", "chart", "table", "poll", "stat", "link", "video"];
+const VISUAL: Block["type"][] = ["image", "chart", "table", "poll", "stat", "link", "video", "cards"];
 
 export function isVisual(b: Block): boolean {
   return VISUAL.includes(b.type);
@@ -50,7 +50,28 @@ export function textLength(b: Block): { chars: number; lines: number } {
 }
 
 /** Largest font scale (<= 1) at which the content fits the rect, by a simple line-wrap estimate. */
+/** Cards are laid out like their renderer: four in two columns, otherwise up to three across. */
+export const cardColumns = (n: number) => (n === 4 ? 2 : Math.min(3, Math.max(1, n)));
+
 export function fitScale(b: Block, rect: Rect, bodyPx: number): { scale: number; fits: boolean } {
+  if (b.type === "cards") {
+    const cols = cardColumns(b.cards.length);
+    const rows = Math.ceil(b.cards.length / cols);
+    const cellW = (rect.w * SLIDE_W) / cols;
+    const cellH = (rect.h * SLIDE_H) / rows;
+    for (let scale = 1; scale >= 0.45 - 1e-9; scale -= 0.05) {
+      const px = bodyPx * 0.8 * scale;
+      const perLine = Math.max(1, Math.floor((cellW - px * 2) / (px * 0.52)));
+      const need = Math.max(
+        ...b.cards.map((c) => {
+          const lines = (c.label ? 1 : 0) + (c.value ? 2.2 : 0) + Math.ceil((c.heading.length || 0) / (perLine / 1.15)) * 1.15 + Math.ceil(c.text.length / perLine) + (c.items ?? []).reduce((n, x) => n + Math.ceil((x.length + 2) / perLine), 0);
+          return lines * px * 1.3 + px * 1.6;
+        }),
+      );
+      if (need <= cellH) return { scale: Math.round(scale * 100) / 100, fits: true };
+    }
+    return { scale: 0.45, fits: false };
+  }
   if (b.type === "table") {
     // Each row is about 1.95 lines of table text (0.8em) including cell padding; the caption adds one more.
     const rows = b.rows.length + 1 + (b.caption ? 1 : 0);
@@ -78,6 +99,8 @@ export function chooseLayout(blocks: Block[]): LayoutName {
   const visuals = blocks.filter(isVisual);
   const texts = blocks.filter((b) => !isVisual(b));
   if (blocks.length === 1 && blocks[0].type === "quote") return "quote";
+  // Cards run the full width, under any lead-in text.
+  if (blocks.some((b) => b.type === "cards")) return "stack";
   if (visuals.length === 1 && texts.length === 0) return "visual";
   if (visuals.length === 1 && texts.length <= 2) return "split";
   if (visuals.length === 0 && texts.length <= 3) return "stack";
@@ -108,6 +131,7 @@ function splitVertical(area: Rect, weights: number[], gap: number): Rect[] {
 }
 
 function weightOf(b: Block): number {
+  if (b.type === "cards") return 4 + Math.ceil(b.cards.length / cardColumns(b.cards.length));
   if (isVisual(b)) return 3;
   const { chars, lines } = textLength(b);
   return Math.max(1, Math.min(4, chars / 120 + lines * 0.4));
@@ -140,9 +164,17 @@ export function layoutSlide(slide: Slide, theme: Theme): SlideLayout {
       break;
     case "quote":
     case "visual":
-    case "stack":
-      rects = splitVertical(body, blocks.map(weightOf), gapY);
+    case "stack": {
+      // With cards: one picture, chart or number goes in a column on the right; the rest runs down the left.
+      const side = blocks.some((b) => b.type === "cards") ? blocks.filter((b) => isVisual(b) && b.type !== "cards") : [];
+      if (side.length === 1) {
+        const sideW = body.w * 0.32;
+        const main = blocks.filter((b) => b !== side[0]);
+        const mainRects = splitVertical({ ...body, w: body.w - sideW - gapX }, main.map(weightOf), gapY);
+        rects = blocks.map((b) => (b === side[0] ? { x: body.x + body.w - sideW, y: body.y, w: sideW, h: body.h } : mainRects[main.indexOf(b)]));
+      } else rects = splitVertical(body, blocks.map(weightOf), gapY);
       break;
+    }
     case "split": {
       const visualFirst = isVisual(blocks[0]);
       const textW = body.w * 0.42;

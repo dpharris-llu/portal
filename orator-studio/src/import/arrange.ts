@@ -1,0 +1,296 @@
+/**
+ * Arranging a designed slide (one built from free text boxes, cards and
+ * icons rather than PowerPoint's title and body layouts) from where its
+ * pieces sit and how large their text is. Pure: works on extracted items, so
+ * it is tested without a PowerPoint file.
+ *
+ * What it decides:
+ *  - the headline: the largest text near the top, skipping small capital
+ *    labels above it ("PRIMARY OBJECTIVE"), section numbers ("01") and
+ *    decorative quote marks;
+ *  - what kind of slide it is: title, section divider, quote, poll, or content;
+ *  - cards: text that sits inside a filled box, or headings each followed by a
+ *    short text, become one cards block instead of loose fragments;
+ *  - numbers with their captions ("74 AI uses tracked") become big numbers;
+ *  - what to leave out: footers, page numbers and logos repeated across slides,
+ *    full-slide background pictures, and small icons.
+ */
+import type { Block, CardsBlock } from "@/model/types";
+import { newId } from "@/model/ids";
+
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface Para { text: string; level: number; bullet: boolean }
+export type Item =
+  | { kind: "text"; box: Rect; paras: Para[]; size: number; bold: boolean; caps: boolean; ph: string | null; filled: boolean }
+  | { kind: "pic"; box: Rect; block: Block; key: string }
+  | { kind: "shape"; box: Rect }
+  | { kind: "block"; box: Rect; block: Block };
+type TextItem = Extract<Item, { kind: "text" }>;
+
+export type SlideKind = "title" | "section" | "quote" | "poll" | "content";
+export interface Arranged {
+  claim: string;
+  claimSource: "title" | "inferred" | "none";
+  kind: SlideKind;
+  /** The small label above the headline, which often names a group of slides. */
+  kicker: string;
+  blocks: Block[];
+  dropped: { repeated: number; icons: number; backgrounds: number };
+}
+
+export const textOf = (t: TextItem) => t.paras.map((p) => p.text).join("\n");
+const area = (r: Rect) => r.w * r.h;
+const cx = (r: Rect) => r.x + r.w / 2;
+const cy = (r: Rect) => r.y + r.h / 2;
+const inside = (inner: Rect, outer: Rect) => cx(inner) >= outer.x && cx(inner) <= outer.x + outer.w && cy(inner) >= outer.y && cy(inner) <= outer.y + outer.h;
+const NUMBER = /^[$€£]?\s?\d[\d,.]*\s?(%|\+|[kKmMbB]|points?|pts?)?$/;
+const SECTION_NO = /^(0?[1-9]|1\d)\.?$/;
+const QUOTE_MARK = /^[“”"'‘’«»„❝❞]+$/;
+const LONG_QUOTE = /^[“"«„][\s\S]{60,}[”"»]$/;
+const sentenceCase = (s: string) => (s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+const isLabel = (t: TextItem, biggest: number) => {
+  const s = textOf(t);
+  return s.length <= 48 && /[A-Za-z]/.test(s) && (t.caps || s === s.toUpperCase()) && t.size < biggest * 0.8;
+};
+/** Reading order: top to bottom, left to right within a row. */
+const reading = <T extends { box: Rect }>(xs: T[]) => [...xs].sort((a, b) => (Math.abs(a.box.y - b.box.y) < 0.03 ? a.box.x - b.box.x : a.box.y - b.box.y));
+
+/** Keys of text and pictures that repeat across a deck (footers, page numbers, logos): drop them. */
+export function repeatedAcross(slides: Item[][]): Set<string> {
+  const seen = new Map<string, number>();
+  for (const items of slides) {
+    const keys = new Set<string>();
+    for (const it of items) {
+      const k = keyOf(it);
+      if (k) keys.add(k);
+    }
+    for (const k of keys) seen.set(k, (seen.get(k) ?? 0) + 1);
+  }
+  const min = Math.max(3, Math.ceil(slides.length * 0.3));
+  return new Set([...seen].filter(([, n]) => n >= min).map(([k]) => k));
+}
+function keyOf(it: Item): string | null {
+  if (it.kind === "pic") return `pic:${it.key}`;
+  if (it.kind === "text" && !it.ph) return `text:${textOf(it).replace(/\s+/g, " ").trim().toLowerCase()}`;
+  return null;
+}
+
+export function arrange(items: Item[], o: { number: number; count: number; repeated: Set<string>; titles: string[] }): Arranged {
+  const dropped = { repeated: 0, icons: 0, backgrounds: 0 };
+  // Leave out repeats, page numbers, backgrounds and icons.
+  const kept = items.filter((it) => {
+    const k = keyOf(it);
+    if (k && o.repeated.has(k)) return void dropped.repeated++, false;
+    if (it.kind === "text" && it.box.y > 0.85 && /^\d{1,3}$/.test(textOf(it).trim())) return void dropped.repeated++, false;
+    if (it.kind === "pic" && area(it.box) > 0.45) return void dropped.backgrounds++, false;
+    if (it.kind === "pic" && area(it.box) < 0.012) return void dropped.icons++, false;
+    return true;
+  });
+  let texts = kept.filter((i): i is TextItem => i.kind === "text");
+  const biggest = Math.max(0, ...texts.map((t) => t.size));
+
+  // The headline: a title placeholder if there is one; otherwise the largest text in the upper part.
+  let claim = o.titles.join(" ").trim();
+  let claimSource: Arranged["claimSource"] = claim ? "title" : "none";
+  let head: TextItem | undefined;
+  if (!claim) {
+    const candidates = texts.filter((t) => {
+      const s = textOf(t).trim();
+      return cy(t.box) < 0.62 && s.length >= 2 && s.length <= 160 && !SECTION_NO.test(s) && !QUOTE_MARK.test(s) && !NUMBER.test(s) && !isLabel(t, biggest);
+    });
+    // A single word in capitals (a place or brand: "AUCKLAND") yields to a real title on the title slide.
+    const shout = (t: TextItem) => o.number === 1 && /^[A-Z0-9 .&-]{2,14}$/.test(textOf(t).trim()) && !/\s/.test(textOf(t).trim());
+    head = candidates.sort((a, b) => Number(shout(a)) - Number(shout(b)) || b.size - a.size || a.box.y - b.box.y)[0];
+    // A long quotation is the page's content, not its headline.
+    if (head && LONG_QUOTE.test(textOf(head).trim())) head = undefined;
+    if (head) {
+      // A headline box with a subtitle under it: the first line is the headline, the rest stays as text.
+      const [first, ...more] = head.paras;
+      const split = more.length > 0 && first.text.length <= 120;
+      claim = (split ? first.text : textOf(head)).replace(/\s*\n\s*/g, " ").trim();
+      if (split) texts = [...texts, { ...head, paras: more, box: { ...head.box, y: head.box.y + head.box.h / 2, h: head.box.h / 2 } }];
+      claimSource = "inferred";
+      texts = texts.filter((t) => t !== head);
+    }
+  }
+  // The small capital label just above the headline ("PRIMARY OBJECTIVE"): the slide's group, not its content.
+  let kicker = "";
+  const label = head && texts.find((t) => isLabel(t, biggest) && t.box.y < head.box.y && head.box.y - (t.box.y + t.box.h) < 0.08);
+  if (label) {
+    kicker = sentenceCase(textOf(label).trim());
+    texts = texts.filter((t) => t !== label);
+  }
+  // A quoted passage (in quotation marks, long): a quote page, attributed to the text just below it.
+  const passage = texts.find((t) => LONG_QUOTE.test(textOf(t).trim()));
+  if (passage && !texts.some((t) => QUOTE_MARK.test(textOf(t).trim()))) {
+    const below = reading(texts.filter((t) => t !== passage && t.box.y >= passage.box.y + passage.box.h * 0.5 && t.box.y < passage.box.y + passage.box.h + 0.12));
+    const label = texts.find((t) => isLabel(t, biggest) && t.box.y < passage.box.y);
+    if (!claim && (label || kicker)) {
+      claim = label ? sentenceCase(textOf(label).trim()) : kicker;
+      claimSource = "inferred";
+    }
+    const blocks: Block[] = [{ id: newId("b"), type: "quote", text: textOf(passage).replace(/\s*\n\s*/g, " ").trim(), attribution: below[0] ? textOf(below[0]).trim() : "" }];
+    const after = texts.filter((t) => t !== passage && t !== below[0] && t !== label && t.box.y > passage.box.y + passage.box.h);
+    for (const t of reading(after)) blocks.push({ id: newId("b"), type: "text", text: textOf(t).trim() });
+    return { claim, claimSource, kind: "quote", kicker: "", blocks, dropped };
+  }
+
+  const all = texts.map(textOf).map((s) => s.trim());
+  const quoteMark = texts.find((t) => QUOTE_MARK.test(textOf(t).trim()));
+  const sectionNo = texts.find((t) => SECTION_NO.test(textOf(t).trim()) && t.size >= biggest * 0.6);
+  const blocks: Block[] = [];
+  const used = new Set<TextItem>();
+  const use = (t: TextItem) => (used.add(t), textOf(t).trim());
+
+  // A quote slide: a decorative quote mark, the words, and "— who". "— Live Poll" makes it a poll.
+  if (quoteMark) {
+    used.add(quoteMark);
+    const attribution = texts.find((t) => /^[—–-]\s*\S/.test(textOf(t).trim()));
+    const words = head ? claim : "";
+    if (attribution && /live poll|poll/i.test(textOf(attribution))) {
+      used.add(attribution);
+      blocks.push({ id: newId("b"), type: "poll", poll: "text", question: words, options: [] });
+      return finish("poll");
+    }
+    if (words) {
+      if (attribution) used.add(attribution);
+      blocks.push({ id: newId("b"), type: "quote", text: words, attribution: attribution ? textOf(attribution).replace(/^[—–-]\s*/, "").trim() : "" });
+      return finish("quote");
+    }
+  }
+  // A section divider: a large "01" with little else beside the headline.
+  const others = texts.filter((t) => t !== sectionNo && !isLabel(t, biggest));
+  const isSection = Boolean(o.number > 1 && sectionNo && others.length <= 3 && others.map(textOf).join(" ").length < 400 && !kept.some((i) => i.kind === "block"));
+  if (isSection) used.add(sectionNo!);
+
+  // Every block keeps where its source sat, so the page reads top to bottom as the slide did.
+  const placed: Array<{ y: number; block: Block }> = [];
+  const place = (y: number, block: Block) => placed.push({ y, block });
+  const top = (ts: { box: Rect }[]) => Math.min(...ts.map((t) => t.box.y));
+  const bounds = (ts: TextItem[]): Rect => {
+    const x = Math.min(...ts.map((t) => t.box.x)), y = top(ts);
+    return { x, y, w: Math.max(...ts.map((t) => t.box.x + t.box.w)) - x, h: Math.max(...ts.map((t) => t.box.y + t.box.h)) - y };
+  };
+  const rest = () => reading(texts.filter((t) => !used.has(t)));
+  const belowHead = (t: TextItem) => !head || t.box.y > head.box.y + head.box.h + 0.07;
+
+  // Cards: filled boxes holding text (and text boxes that are themselves filled).
+  const boxes = kept.filter((i) => i.kind === "shape").map((s) => s.box).filter((b) => area(b) < 0.4 && area(b) > 0.004);
+  const groups = new Map<Rect, TextItem[]>();
+  for (const t of texts) {
+    if (used.has(t)) continue;
+    const box = boxes.filter((b) => inside(t.box, b)).sort((a, b) => area(a) - area(b))[0] ?? (t.filled && area(t.box) < 0.4 ? t.box : undefined);
+    if (box) groups.set(box, [...(groups.get(box) ?? []), t]);
+  }
+  let cardGroups = [...groups];
+  if (cardGroups.length >= 2) {
+    // A column of text beside the cards (a feature card drawn with only a rule) joins them as one more card.
+    const free = rest().filter((t) => belowHead(t) && !cardGroups.some(([, ts]) => ts.includes(t)));
+    const cols: TextItem[][] = [];
+    for (const t of [...free].sort((x, y) => x.box.x - y.box.x)) {
+      const c = cols.find((c) => Math.abs(c[0].box.x - t.box.x) < 0.04);
+      if (c) c.push(t);
+      else cols.push([t]);
+    }
+    const lo = Math.min(...cardGroups.map(([b]) => b.y)), hi = Math.max(...cardGroups.map(([b]) => b.y + b.h));
+    for (const c of cols) if (c.length >= 3 && top(c) < hi && bounds(c).y + bounds(c).h > lo) cardGroups.push([bounds(c), c]);
+    const ordered = reading(cardGroups.map(([box, ts]) => ({ box, ts })));
+    place(top(ordered.map((g) => g)), { id: newId("b"), type: "cards", cards: ordered.map(({ ts }) => card(ts, use)) });
+  } else cardGroups = [];
+
+  // Numbers with what they measure: a big number, or several as cards.
+  const numbers = rest().filter((t) => NUMBER.test(textOf(t).trim()) && t.size >= 20);
+  if (numbers.length) {
+    const stats = numbers.map((n) => {
+      used.add(n);
+      const near = rest().filter((t) => !NUMBER.test(textOf(t).trim()) && near_(n.box, t.box)).slice(0, 2);
+      near.forEach((t) => used.add(t));
+      const [first, second] = near.map((t) => textOf(t).replace(/\s*\n\s*/g, " ").trim());
+      return { value: textOf(n).trim(), heading: second ? first : "", text: second ?? first ?? "" };
+    });
+    const y = top(numbers);
+    if (stats.length === 1) place(y, { id: newId("b"), type: "stat", value: stats[0].value, label: [stats[0].heading, stats[0].text].filter(Boolean).join(": ") });
+    else place(y, { id: newId("b"), type: "cards", cards: stats });
+  }
+
+  // Headings each followed by a short text (icon lists, steps): cards.
+  if (!cardGroups.length) {
+    const r = rest();
+    const pairs: Array<[TextItem, TextItem]> = [];
+    for (const h of r) {
+      if (pairs.some(([a, b]) => a === h || b === h)) continue;
+      const body = r.find((t) => t !== h && !pairs.some(([a, b]) => a === t || b === t) && t.box.y >= h.box.y + h.box.h * 0.5 && t.box.y - (h.box.y + h.box.h) < 0.06 && Math.abs(t.box.x - h.box.x) < 0.03 && t.size < h.size);
+      if (body && textOf(h).length <= 70) pairs.push([h, body]);
+    }
+    if (pairs.length >= 3) {
+      place(top(pairs.map(([h]) => h)), { id: newId("b"), type: "cards", cards: pairs.map(([h, b]) => card([h, b], use)) });
+      cardGroups = pairs.map(([h, b]) => [h.box, [h, b]] as [Rect, TextItem[]]);
+    }
+  }
+
+  // Side-by-side columns of text (two to four, each a few lines): one card per column.
+  const lower = rest().filter(belowHead);
+  const columns: TextItem[][] = [];
+  for (const t of [...lower].sort((a, b) => a.box.x - b.box.x)) {
+    const col = columns.find((c) => Math.abs(c[0].box.x - t.box.x) < 0.04);
+    if (col) col.push(t);
+    else columns.push([t]);
+  }
+  const real = columns.filter((c) => c.length >= 2);
+  const sideBySide = real.length >= 2 && real.length <= 4 && real.every((c) => c[0].box.y < Math.max(...real.map((d) => d[d.length - 1].box.y + d[d.length - 1].box.h)));
+  if (!cardGroups.length && sideBySide && real.flat().length >= lower.length - 1) {
+    place(Math.min(...real.map(top)), { id: newId("b"), type: "cards", cards: real.map((c) => card(c, use)) });
+    cardGroups = real.map((c) => [c[0].box, c] as [Rect, TextItem[]]);
+  }
+
+  // Whatever text is left, where it sat: a lead-in under the headline, notes under the content.
+  for (const t of rest()) {
+    used.add(t);
+    const s = textOf(t).trim();
+    if (!s) continue;
+    if (t.paras.length > 1 && (t.paras.some((p) => p.bullet) || t.ph === "body")) {
+      const levels = t.paras.map((p) => p.level);
+      place(t.box.y, { id: newId("b"), type: "bullets", items: t.paras.map((p) => p.text), ...(levels.some((l) => l > 0) ? { levels } : {}) });
+    } else place(t.box.y, { id: newId("b"), type: "text", text: s });
+  }
+  for (const it of kept) if (it.kind === "pic" || it.kind === "block") place(it.box.y, it.block);
+
+  // In order down the slide; neighbouring short texts read as one.
+  for (const { block } of placed.sort((a, b) => a.y - b.y)) {
+    const last = blocks[blocks.length - 1];
+    if (block.type === "text" && last?.type === "text" && last.text.length + block.text.length < 400) last.text += `\n${block.text}`;
+    else blocks.push(block);
+  }
+
+  const kind: SlideKind = o.number === 1 ? "title" : isSection ? "section" : "content";
+  return finish(kind);
+
+  function finish(k: SlideKind): Arranged {
+    return { claim, claimSource, kind: k, kicker, blocks, dropped };
+  }
+}
+
+function near_(n: Rect, t: Rect) {
+  const right = t.x >= n.x + n.w * 0.5 && t.x - (n.x + n.w) < 0.12 && t.y < n.y + n.h + 0.02 && t.y + t.h > n.y - 0.02;
+  const below = t.y >= n.y + n.h * 0.6 && t.y - (n.y + n.h) < 0.08 && t.x < n.x + n.w + 0.05 && t.x + t.w > n.x - 0.02;
+  return right || below;
+}
+
+function card(ts: TextItem[], use: (t: TextItem) => string): CardsBlock["cards"][number] {
+  const order = reading(ts);
+  const maxSize = Math.max(...order.map((t) => t.size));
+  const c: CardsBlock["cards"][number] = { heading: "", text: "" };
+  const body: string[] = [];
+  for (const t of order) {
+    const s = use(t);
+    if (!c.value && NUMBER.test(s)) c.value = s;
+    else if (!c.label && !c.heading && s.length <= 30 && /[A-Za-z]/.test(s) && (t.caps || s === s.toUpperCase()) && order.length > 1) c.label = s;
+    else if (!c.heading && (t.size >= maxSize || t.bold) && s.length <= 90 && t.paras.length === 1) c.heading = s;
+    else if (t.paras.length > 1 && t.paras.some((p) => p.bullet)) c.items = [...(c.items ?? []), ...t.paras.map((p) => p.text)];
+    else body.push(s.replace(/\s*\n\s*/g, " "));
+  }
+  if (!c.heading && body.length > 1) c.heading = body.shift()!;
+  c.text = body.join(" ");
+  if (c.items && c.items.every((x) => /,$/.test(x))) c.items = c.items.map((x) => x.replace(/,$/, ""));
+  return c;
+}

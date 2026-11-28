@@ -154,7 +154,13 @@ export interface VideoBlock extends BlockBase {
   itemId?: string;
 }
 
-export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock;
+/** A row of cards (from designed slides): each with an optional number or label, a heading, and a little text or a few points. */
+export interface CardsBlock extends BlockBase {
+  type: "cards";
+  cards: { value?: string; label?: string; heading: string; text: string; items?: string[] }[];
+}
+
+export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock | CardsBlock;
 export type BlockType = Block["type"];
 
 /** A rectangle in slide-relative units (0..1 on each axis). */
