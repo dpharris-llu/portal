@@ -9,6 +9,7 @@ describe("the Library (F-160)", () => {
     expect(videoInfo("https://youtu.be/dQw4w9WgXcQ").id).toBe("dQw4w9WgXcQ");
     expect(videoInfo("https://vimeo.com/76979871")).toEqual({ provider: "vimeo", id: "76979871", still: null });
     expect(looksLikeVideo("https://llu.edu/news")).toBe(false);
+    expect(videoInfo("https://llu.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=0a1b2c3d-4e5f-6789-abcd-ef0123456789")).toEqual({ provider: "panopto", id: "0a1b2c3d-4e5f-6789-abcd-ef0123456789", still: null });
   });
 
   it("accepts web addresses only", () => {

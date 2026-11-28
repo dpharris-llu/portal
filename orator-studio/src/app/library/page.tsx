@@ -139,7 +139,7 @@ export default function LibraryPage() {
             <form className="row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void addLink(); }}>
               <label style={{ flex: "2 1 260px" }}>
                 Add a link or a video link
-                <input value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} placeholder="https://www.youtube.com/watch?v=…, or any web page" />
+                <input value={link.url} onChange={(e) => setLink({ ...link, url: e.target.value })} placeholder="A Panopto, YouTube or Vimeo link, or any web page" />
               </label>
               <label style={{ flex: "1 1 200px" }}>
                 Title
@@ -154,9 +154,9 @@ export default function LibraryPage() {
                 <li><strong>Trim it first</strong> on your phone or computer: short clips (under two minutes) hold a room best.</li>
                 <li><strong>Check permission.</strong> Everyone recognizable in it should have agreed to it being shown. Never patients or identifiable patient information.</li>
                 <li>
-                  <strong>Upload it where it plays by link:</strong> YouTube as <em>Unlisted</em> (anyone with the link can watch; it isn&apos;t listed or searchable; <em>Private</em> won&apos;t play for your audience), Vimeo with link-only privacy, or LLU&apos;s own video or file-sharing service (ask LLU IT which to use for teaching).
+                  <strong>Upload it where it plays by link:</strong> <strong>Panopto</strong>, LLU&apos;s video service: in the video&apos;s Share settings, choose who can watch. People at LLU can sign in to see it; for an audience from outside LLU, choose the link option your department allows. Or YouTube as <em>Unlisted</em> (anyone with the link can watch; it isn&apos;t listed or searchable; <em>Private</em> won&apos;t play for your audience), or Vimeo with link-only privacy.
                 </li>
-                <li><strong>Turn on captions</strong> (YouTube makes them automatically: check them) for people who can&apos;t hear it, or a noisy room.</li>
+                <li><strong>Turn on captions</strong> (Panopto and YouTube can make them automatically: check them) for people who can&apos;t hear it, or a noisy room.</li>
                 <li><strong>Copy the share link and add it here.</strong> YouTube videos show their still frame.</li>
                 <li><strong>Keep a copy on your laptop</strong> in case the venue&apos;s internet fails.</li>
               </ol>

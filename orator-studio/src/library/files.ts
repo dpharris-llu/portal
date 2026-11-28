@@ -105,11 +105,14 @@ export async function imageSize(file: File): Promise<{ width: number; height: nu
 export const kindOfFile = (f: File): LibraryKind => (f.type.startsWith("image/") || /\.hei[cf]$/i.test(f.name) ? "image" : "file");
 
 /** A video link (YouTube, Vimeo, or one the author marks as video), with YouTube's own still where there is one. */
-export function videoInfo(url: string): { provider: "youtube" | "vimeo" | null; id: string | null; still: string | null } {
+export function videoInfo(url: string): { provider: "youtube" | "vimeo" | "panopto" | null; id: string | null; still: string | null } {
   const yt = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(url);
   if (yt) return { provider: "youtube", id: yt[1], still: `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg` };
   const vm = /vimeo\.com\/(?:video\/)?(\d+)/.exec(url);
   if (vm) return { provider: "vimeo", id: vm[1], still: null };
+  // Panopto (LLU's video service): its stills need signing in, so none is shown.
+  const pp = /\.panopto\.(?:com|eu)\/Panopto\/Pages\/(?:Viewer|Embed)\.aspx\?(?:.*&)?id=([0-9a-f-]{36})/i.exec(url);
+  if (pp) return { provider: "panopto", id: pp[1], still: null };
   return { provider: null, id: null, still: null };
 }
 export const looksLikeVideo = (url: string) => videoInfo(url).provider !== null;
