@@ -1,6 +1,8 @@
 "use client";
 /** Structured editing for one block: authors edit meaning, never position (principle 1). */
-import type { Binding, Block, DataSource } from "@/model/types";
+import { useEffect, useState } from "react";
+import type { Binding, Block, ChartBlock, ChartKind, DataSource } from "@/model/types";
+import { CHART_KINDS, chartDataText, chartKind, chartProblems, parseChartData } from "@/charts/spec";
 import { provenanceLines } from "@/documents/build";
 
 /** Where a bound chart's or table's numbers came from, figure by figure (F-102). */
@@ -136,36 +138,70 @@ export function BlockEditor({
       )}
       {block.type === "chart" && (
         <>
-          <div className="row">
-            <select aria-label="Chart type" value={block.chart} onChange={(e) => set({ chart: e.target.value as "bar" | "line" })} style={{ width: "auto" }}>
-              <option value="bar">Bar</option>
-              <option value="line">Line</option>
-            </select>
+          <div className="row" style={{ alignItems: "flex-end" }}>
+            <label className="small">
+              Chart{" "}
+              <select aria-label="Chart type" value={block.chart} onChange={(e) => set({ chart: e.target.value as ChartKind })} style={{ width: "auto" }}>
+                {CHART_KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
+              </select>
+            </label>
+            <label className="small">
+              Values as{" "}
+              <select aria-label="Unit" value={block.unit ?? "number"} onChange={(e) => set({ unit: e.target.value as ChartBlock["unit"] })} style={{ width: "auto" }}>
+                <option value="number">numbers</option>
+                <option value="percent">percent</option>
+                <option value="currency">dollars</option>
+              </select>
+            </label>
+            {block.chart !== "pie" && block.chart !== "slope" && block.chart !== "stacked" && (
+              <label className="small">
+                Reference line{" "}
+                <input aria-label="Reference line" type="number" step="any" style={{ width: 100 }} placeholder={block.chart === "interval" ? "1 or 0" : "none"} value={block.reference ?? ""} onChange={(e) => set({ reference: e.target.value === "" ? undefined : Number(e.target.value) })} />
+              </label>
+            )}
+            {block.chart !== "stacked" && block.chart !== "slope" && (
+              <label className="small">
+                Highlight{" "}
+                <select aria-label="Highlight" value={block.highlight ?? ""} onChange={(e) => set({ highlight: e.target.value === "" ? undefined : Number(e.target.value) })} style={{ width: "auto" }}>
+                  <option value="">nothing</option>
+                  {block.labels.map((l, i) => <option key={i} value={i}>{l || `Label ${i + 1}`}</option>)}
+                </select>
+              </label>
+            )}
           </div>
+          <p className="muted small" style={{ margin: 0 }}>{chartKind(block.chart).use}.</p>
           {block.binding ? (
             <BoundData binding={block.binding} sources={sources} onUnlink={() => set({ binding: undefined })} />
           ) : (
-          <textarea
-            aria-label="Chart data: first line is labels, then one line per series as name: values"
-            rows={Math.max(3, block.series.length + 2)}
-            value={[block.labels.join(", "), ...block.series.map((s) => `${s.name}: ${s.values.join(", ")}`)].join("\n")}
-            onChange={(e) => {
-              const [first = "", ...rest] = e.target.value.split("\n");
-              set({
-                labels: first.split(",").map((x) => x.trim()),
-                series: rest.map((line) => {
-                  const [name, vals = ""] = line.split(":");
-                  return { name: name.trim(), values: vals.split(",").map((v) => Number(v.trim()) || 0) };
-                }),
-              });
-            }}
-          />
+            <ChartData block={block} onChange={(d) => set(d)} />
           )}
-          {!block.binding && <p className="muted small">First line: labels. Then one series per line, as <code>Name: 1, 2, 3</code>.</p>}
+          {!block.binding && <p className="muted small">{chartKind(block.chart).data}</p>}
+          {chartProblems(block).map((p, i) => <p key={i} className="small warn-text" style={{ margin: 0 }}>{p}</p>)}
           <input aria-label="Alt text" placeholder="What the chart shows (required)" value={block.alt} onChange={(e) => set({ alt: e.target.value })} />
           <input aria-label="Source" placeholder="Source of these figures" value={block.source ?? ""} onChange={(e) => set({ source: e.target.value })} />
         </>
       )}
     </section>
+  );
+}
+
+/** The chart's data as text; the author's typing is kept as written and read on every change. */
+function ChartData({ block, onChange }: { block: ChartBlock; onChange: (d: Pick<ChartBlock, "labels" | "series">) => void }) {
+  const [text, setText] = useState(() => chartDataText(block));
+  // Changed from elsewhere (undo, another editor): show it.
+  useEffect(() => {
+    if (chartDataText(parseChartData(text)) !== chartDataText(block)) setText(chartDataText(block));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [block.labels, block.series]);
+  return (
+    <textarea
+      aria-label="Chart data: first line is labels, then one line per series as name: values"
+      rows={Math.max(3, block.series.length + 2)}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseChartData(e.target.value));
+      }}
+    />
   );
 }

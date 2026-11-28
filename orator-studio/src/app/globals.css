@@ -646,3 +646,6 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .pe-item-bar select, .pe-item-bar input { width: auto; display: inline-block; }
 .pe-canvas { container-type: inline-size; border-radius: 10px; box-shadow: var(--shadow-1); overflow: hidden; }
 .pe-undrafted { border: 1px dashed var(--line-strong); border-radius: 10px; padding: 28px; background: #fafbfc; aspect-ratio: 16 / 9; justify-content: center; }
+/* Observable Plot charts fill their box, scaled to fit both ways (like the pie). */
+.b-plot { flex: 1; min-height: 0; display: flex; }
+.b-chart .b-plot svg { width: 100%; height: 100%; max-width: 100%; }

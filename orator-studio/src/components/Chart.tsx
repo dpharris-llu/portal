@@ -1,0 +1,243 @@
+"use client";
+/**
+ * Charts on pages, drawn with Observable Plot (SVG, crisp at any size), and
+ * pie charts with d3-shape (Plot doesn't draw them). Colors follow the
+ * theme's chart rules (strong colors first, outlines on light ones); values
+ * are written on the chart, so color is never the only way to read it.
+ * Drawn at 800 × 440 and scaled with the page.
+ */
+import { useEffect, useRef } from "react";
+import * as Plot from "@observablehq/plot";
+import { arc as d3arc, pie as d3pie } from "d3-shape";
+import type { ChartBlock } from "@/model/types";
+import type { Theme } from "@/theme/types";
+import { chartSeriesColors } from "@/theme/rules";
+import { intervalText, pieShares, rowsOf, valueText, type ChartRow } from "@/charts/spec";
+
+const W = 800;
+const H = 440;
+const MUTED = "#c3c8cf";
+
+function palette(theme: Theme, n: number) {
+  const c = chartSeriesColors(theme, Math.max(1, n));
+  return { hex: c.map((x) => x.color.hex), light: c.map((x) => x.needsOutline) };
+}
+
+/** Room for the longest label, in pixels at the chart's font size. */
+const labelRoom = (labels: string[], size: number, cap: number) => Math.min(cap, Math.max(40, ...labels.map((l) => l.length * size * 0.56)) + 16);
+
+/** The Plot options for a chart, by kind. Exported for testing what is drawn. */
+export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
+  const font = 20;
+  const names = b.series.map((s, i) => s.name || `Series ${i + 1}`);
+  const rows = rowsOf({ labels: b.labels, series: b.series.map((s, i) => ({ ...s, name: names[i] })) });
+  const { hex, light } = palette(theme, b.series.length);
+  const one = b.series.length === 1;
+  const hl = b.highlight;
+  const fillOf = (d: ChartRow) => (one ? (hl === undefined || d.i === hl ? hex[0] : MUTED) : hex[d.s]);
+  const T = (d: ChartRow) => valueText(d.value, b.unit);
+  const values = rows.map((r) => r.value);
+  const span = (lo: number, hi: number, pad = 0.15) => [lo < 0 ? lo * (1 + pad) : 0, Math.max(hi, 0) * (1 + pad) || 1];
+  /** For lines and before-and-after: the range of the values, not from zero, so differences show. */
+  const fit = (lo: number, hi: number, pad = 0.25) => [lo - (hi - lo || Math.abs(hi) || 1) * pad, hi + (hi - lo || Math.abs(hi) || 1) * pad];
+  const common: Plot.PlotOptions = {
+    width: W,
+    height: H,
+    style: { fontFamily: theme.fonts.body, fontSize: `${font}px`, color: theme.text, background: "transparent", overflow: "visible" },
+    color: { domain: names, range: hex },
+  };
+  const ref = b.reference === undefined ? [] : [b.reference];
+  const above = (data: ChartRow[], o: Plot.TextOptions) => [
+    Plot.text(data.filter((d) => d.value >= 0), { ...o, dy: -10, lineAnchor: "bottom" }),
+    Plot.text(data.filter((d) => d.value < 0), { ...o, dy: 10, lineAnchor: "top" }),
+  ];
+
+  switch (b.chart) {
+    case "hbar": {
+      const sorted = [...rows].sort((a, c) => c.value - a.value);
+      const order = [...new Set(sorted.map((r) => r.label))];
+      return {
+        ...common,
+        marginLeft: labelRoom(b.labels, font, 360),
+        marginRight: 110,
+        marginTop: 10,
+        marginBottom: 10,
+        x: { axis: null, domain: span(Math.min(0, ...values), Math.max(...values), 0.05) },
+        y: { domain: order, label: null, tickSize: 0, padding: 0.2 },
+        ...(one ? {} : { fy: { domain: order, label: null, tickSize: 0 } }),
+        marks: [
+          one
+            ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf })
+            : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series" }),
+          Plot.text(rows, { ...(one ? { y: "label" } : { fy: "label", y: "series" }), x: "value", text: T, textAnchor: "start", dx: 8 }),
+          Plot.ruleX([0], { stroke: theme.text }),
+          ...ref.map((r) => Plot.ruleX([r], { stroke: theme.text, strokeDasharray: "6,4" })),
+        ],
+      };
+    }
+    case "stacked": {
+      const totals = b.labels.map((label, i) => ({ label, total: b.series.reduce((n, s) => n + Math.max(0, s.values[i] ?? 0), 0) }));
+      const max = Math.max(1, ...totals.map((t) => t.total));
+      return {
+        ...common,
+        marginBottom: 50,
+        marginTop: 34,
+        x: { domain: b.labels, label: null, tickSize: 0, padding: 0.3 },
+        y: { axis: null, domain: [0, max * 1.12] },
+        marks: [
+          Plot.barY(rows, { x: "label", y: "value", fill: "series" }),
+          Plot.text(rows, Plot.stackY({ x: "label", y: "value", z: "series", text: (d: ChartRow) => (d.value > max * 0.06 ? T(d) : ""), fill: (d: ChartRow) => (light[d.s] ? theme.text : "white") })),
+          Plot.text(totals, { x: "label", y: "total", text: (d: { total: number }) => valueText(d.total, b.unit), dy: -10, lineAnchor: "bottom", fontWeight: "bold" }),
+          Plot.ruleY([0], { stroke: theme.text }),
+        ],
+      };
+    }
+    case "line":
+      return {
+        ...common,
+        marginBottom: 50,
+        marginTop: 40,
+        marginLeft: 30,
+        marginRight: 30,
+        x: { type: "point", domain: b.labels, label: null, tickSize: 0, padding: 0.3 },
+        y: { axis: null, domain: span(Math.min(...values), Math.max(...values), 0.2) },
+        marks: [
+          ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),
+          Plot.lineY(rows, { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4 }),
+          Plot.dot(rows, { x: "label", y: "value", fill: "series", r: 6 }),
+          ...(hl === undefined ? [] : [Plot.dot(rows.filter((d) => d.i === hl), { x: "label", y: "value", r: 13, stroke: theme.text, strokeWidth: 3 })]),
+          ...above(rows.filter((d) => d.i !== hl), { x: "label", y: "value", text: T }),
+          Plot.text(rows.filter((d) => d.i === hl), { x: "label", y: "value", text: T, fontWeight: "bold", dy: -20, lineAnchor: "bottom" }),
+        ],
+      };
+    case "interval": {
+      const lows = rows.map((r) => r.low ?? r.value);
+      const highs = rows.map((r) => r.high ?? r.value);
+      const lo = Math.min(...lows, ...ref);
+      const hi = Math.max(...highs, ...ref);
+      const pad = (hi - lo) * 0.06 || 1;
+      const n = b.series.length;
+      const step = 14;
+      return {
+        ...common,
+        marginLeft: labelRoom(b.labels, font, 300),
+        marginRight: 230,
+        marginTop: 10,
+        marginBottom: 40,
+        x: { domain: [lo - pad, hi + pad], label: null, nice: false, grid: false },
+        y: { domain: b.labels, label: null, tickSize: 0, padding: 0.4 },
+        marks: [
+          ...ref.map((r) => Plot.ruleX([r], { stroke: theme.text, strokeDasharray: "6,4" })),
+          ...b.series.flatMap((_, si) => {
+            const data = rows.filter((r) => r.s === si);
+            const dy = (si - (n - 1) / 2) * step;
+            return [
+              Plot.ruleY(data, { y: "label", x1: (d: ChartRow) => d.low ?? d.value, x2: (d: ChartRow) => d.high ?? d.value, stroke: hex[si], strokeWidth: 3, dy }),
+              // Sizes and symbols are fixed per mark: as channels, Plot would scale them as data.
+              Plot.dot(data.filter((d) => d.i !== hl), { y: "label", x: "value", fill: hex[si], r: 8, symbol: "square", dy }),
+              Plot.dot(data.filter((d) => d.i === hl), { y: "label", x: "value", fill: hex[si], r: 13, symbol: "diamond", dy }),
+              ...[false, true].map((bold) => Plot.text(data.filter((d) => (d.i === hl) === bold), { y: "label", x: hi + pad, text: (d: ChartRow) => intervalText(d.value, d.low, d.high, b.unit), textAnchor: "start", dx: 16, dy, fontWeight: bold ? "bold" : "normal" })),
+            ];
+          }),
+        ],
+      };
+    }
+    case "slope": {
+      const left = rows.filter((d) => d.i === 0);
+      const right = rows.filter((d) => d.i === 1);
+      return {
+        ...common,
+        marginLeft: labelRoom(names.map((n, i) => `${n} ${valueText(b.series[i].values[0] ?? 0, b.unit)}`), font, 300),
+        marginRight: 120,
+        marginTop: 30,
+        marginBottom: 50,
+        x: { type: "point", domain: b.labels.slice(0, 2), label: null, tickSize: 0, padding: 0.1 },
+        y: { axis: null, domain: fit(Math.min(...values), Math.max(...values), 0.15) },
+        marks: [
+          Plot.line(rows.filter((d) => d.i < 2), { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4 }),
+          Plot.dot(rows.filter((d) => d.i < 2), { x: "label", y: "value", fill: "series", r: 7 }),
+          Plot.text(left, { x: "label", y: "value", text: (d: ChartRow) => (one ? T(d) : `${d.series} ${T(d)}`), textAnchor: "end", dx: -14 }),
+          Plot.text(right, { x: "label", y: "value", text: T, textAnchor: "start", dx: 14, fontWeight: "bold" }),
+        ],
+      };
+    }
+    case "bar":
+    default:
+      return {
+        ...common,
+        marginBottom: 50,
+        marginTop: 34,
+        x: one ? { domain: b.labels, label: null, tickSize: 0, padding: 0.25 } : { axis: null, domain: names, padding: 0.1 },
+        ...(one ? {} : { fx: { domain: b.labels, label: null, tickSize: 0, padding: 0.15 } }),
+        y: { axis: null, domain: span(Math.min(...values), Math.max(...values)) },
+        marks: [
+          one ? Plot.barY(rows, { x: "label", y: "value", fill: fillOf }) : Plot.barY(rows, { fx: "label", x: "series", y: "value", fill: "series" }),
+          ...above(rows, one ? { x: "label", y: "value", text: T } : { fx: "label", x: "series", y: "value", text: T }),
+          Plot.ruleY([0], { stroke: theme.text, strokeWidth: 2 }),
+          ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),
+        ],
+      };
+  }
+}
+
+function PlotChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    try {
+      el.replaceChildren(Plot.plot(plotOptions(block, theme)));
+    } catch (e) {
+      console.error("Chart couldn't be drawn", e);
+      el.textContent = "This chart couldn't be drawn: check its data.";
+    }
+    return () => el.replaceChildren();
+  }, [block, theme]);
+  return <div ref={box} className="b-plot" />;
+}
+
+function PieChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
+  const parts = pieShares(block);
+  const { hex, light } = palette(theme, parts.length);
+  const r = 190;
+  const cx = 220;
+  const cy = H / 2;
+  const arcs = d3pie<(typeof parts)[number]>().value((d) => d.value).sort(null)(parts);
+  const path = d3arc<(typeof arcs)[number]>().innerRadius(0).outerRadius(r);
+  const at = d3arc<(typeof arcs)[number]>().innerRadius(r * 0.62).outerRadius(r * 0.62);
+  const pct = (s: number) => `${Math.round(s * 100)}%`;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ fontFamily: theme.fonts.body }}>
+      {arcs.map((a, i) => {
+        const [mx, my] = at.centroid(a);
+        const out = block.highlight === i ? 12 : 0;
+        const len = Math.hypot(mx, my) || 1;
+        return (
+          <g key={i} transform={`translate(${cx + (mx / len) * out}, ${cy + (my / len) * out})`}>
+            <path d={path(a) ?? ""} fill={hex[i]} stroke={light[i] ? theme.text : "#fff"} strokeWidth={2} />
+            {a.data.share >= 0.06 && (
+              <text x={mx} y={my} textAnchor="middle" dominantBaseline="middle" fontSize={22} fontWeight="bold" fill={light[i] ? theme.text : "#fff"}>{pct(a.data.share)}</text>
+            )}
+          </g>
+        );
+      })}
+      {parts.map((p, i) => (
+        <g key={`k${i}`} transform={`translate(460, ${Math.max(20, cy - (parts.length * 44) / 2) + i * 44})`}>
+          <rect width={24} height={24} fill={hex[i]} stroke={light[i] ? theme.text : "none"} />
+          <text x={36} y={19} fontSize={20} fill={theme.text} fontWeight={block.highlight === i ? "bold" : "normal"}>
+            {p.label}: {valueText(p.value, block.unit)} ({pct(p.share)})
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function Chart({ block, theme }: { block: ChartBlock; theme: Theme }) {
+  return (
+    <figure className="b-chart" role="img" aria-label={block.alt || "Chart"}>
+      {block.chart === "pie" ? <PieChart block={block} theme={theme} /> : <PlotChart block={block} theme={theme} />}
+      {block.source && <figcaption className="b-source">Source: {block.source}</figcaption>}
+    </figure>
+  );
+}

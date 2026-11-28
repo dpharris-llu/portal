@@ -70,11 +70,25 @@ export interface Binding {
   seriesIds: Id[];
 }
 
+/**
+ * Chart kinds (drawn with Observable Plot; pie with d3-shape):
+ *   bar, hbar (horizontal, for ranked comparisons), stacked, line,
+ *   interval (estimates with confidence intervals; a forest plot when a
+ *   reference line is set), slope (before and after: two labels, a line per
+ *   series), pie (one series, parts of a whole).
+ */
+export type ChartKind = "bar" | "hbar" | "stacked" | "line" | "interval" | "slope" | "pie";
+
 export interface ChartBlock extends BlockBase {
   type: "chart";
-  chart: "bar" | "line";
+  chart: ChartKind;
   labels: string[];
-  series: { name: string; values: number[] }[];
+  /** Values per label; for intervals, each value's low and high ends. */
+  series: { name: string; values: number[]; low?: number[]; high?: number[] }[];
+  /** A reference line: 0 for a difference, 1 for a ratio (the "no effect" line of a forest plot), or a target. */
+  reference?: number;
+  /** The label to highlight (its index), such as the latest point or the pooled estimate. */
+  highlight?: number;
   /** Text alternative describing what the chart shows. */
   alt: string;
   /** How value labels are written; plain numbers when omitted. */
