@@ -264,6 +264,33 @@ export interface ToExplore {
   created_at: string;
 }
 
+/** The outline (0011): a presentation's sections and items, in order (F-150, F-151). */
+export interface OutlineSection {
+  id: Id;
+  presentation_id: Id;
+  position: number;
+  title: string;
+  /** Whether the section opens with its own page (a divider). */
+  section_page: boolean;
+  created_at: string;
+}
+export interface OutlineItem {
+  id: Id;
+  presentation_id: Id;
+  section_id: Id;
+  position: number;
+  /** A page type id (src/build/pageTypes.ts). */
+  page_type: string;
+  /** The author's wording; for an assertion item, the assertion itself. Empty until written. */
+  label: string;
+  /** What the item is for; Claude's when it suggested the item. */
+  intent: string;
+  minutes: number | null;
+  suggested_by: "author" | "claude";
+  created_at: string;
+  updated_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -284,6 +311,8 @@ export interface Tables {
   ingest_jobs: IngestJob;
   ingest_items: IngestItem;
   to_explore: ToExplore;
+  outline_sections: OutlineSection;
+  outline_items: OutlineItem;
 }
 export type TableName = keyof Tables;
 
@@ -307,4 +336,6 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   ingest_jobs: ["id"],
   ingest_items: ["id"],
   to_explore: ["id"],
+  outline_sections: ["id"],
+  outline_items: ["id"],
 };

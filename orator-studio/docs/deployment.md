@@ -82,6 +82,10 @@ Then reload the site. To check the database rules locally before a change like t
 
 Run `supabase/migrations/0010_presentation_types.sql` once in the SQL Editor. It only adds columns to presentations (type, event, date, pace); existing presentations become lectures, which you can change in their details.
 
+## The outline
+
+Run `supabase/migrations/0011_outline.sql` once in the SQL Editor. It only adds two tables (outline sections and items), readable by anyone with a role on the presentation and changed by its owner and collaborators.
+
 ## Ingestion (bring in your body of work)
 
 Run `supabase/migrations/0009_ingestion.sql` once in the SQL Editor (it only adds tables: ingestion jobs, their items, and sources worth exploring). Nothing else to set: ingestion uses `ANTHROPIC_API_KEY` (Message Batches at half price), `OPENALEX_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (shared readings and usage records). Reading runs on Anthropic's side; the page checks every minute while open and collects the results on the server once the batch has finished, usually within an hour and always within 24 hours. Results stay available to collect for 29 days.

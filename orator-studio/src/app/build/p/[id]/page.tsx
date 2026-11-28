@@ -18,6 +18,7 @@ import { describeEvidence, evidenceSummary, parseKeywords, similarTopics } from 
 import type { Assertion, LinkRole, Topic } from "@/knowledge/types";
 import { AssertionComposer, factRefs } from "@/curate/parts";
 import { draftFromPresentation } from "@/build/fromPresentation";
+import { OutlineEditor } from "@/build/OutlineEditor";
 import { applyOp, makeOp, type OpBody, type Operation } from "@/model/ops";
 import { emptyDeck } from "@/model/factory";
 import type { Author } from "@/model/types";
@@ -103,8 +104,11 @@ export default function PresentationPage() {
           </section>
         )}
 
+        <OutlineEditor k={k} p={v.presentation} />
+
         <section className="stack" style={{ gap: 14 }} aria-labelledby="topics-h">
           <h2 id="topics-h" className="section-h">Topics, in order ({v.topics.length})</h2>
+          <p className="small muted" style={{ margin: 0 }}>Kept apart from the outline for now: these topics and their assertions are what &ldquo;Draft the pages&rdquo; below uses.</p>
           {v.topics.length === 0 && <p className="small muted">Add the topics this presentation covers. Each brings its assertions; choose the ones that suit this purpose and audience.</p>}
           {v.topics.map((t, i) => (
             <TopicBlock

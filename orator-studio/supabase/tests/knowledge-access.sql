@@ -65,3 +65,11 @@ select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
 select 'colleague sees ingest jobs: ' || count(*) from ingest_jobs;
 select 'colleague sees ingest items: ' || count(*) from ingest_items;
 select 'colleague sees sources to explore: ' || count(*) from to_explore;
+-- OUTLINE (0011): the owner shapes it; a stranger sees nothing
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into outline_sections (id, presentation_id, title) values ('abababab-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000001', 'Why rest matters') returning 'outline section saved and returned: ' || title;
+insert into outline_items (presentation_id, section_id, page_type, intent) values ('eeeeeeee-0000-0000-0000-000000000001', 'abababab-0000-0000-0000-000000000001', 'assertion', 'An assertion about rest and burnout') returning 'outline item saved and returned: ' || intent;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'stranger sees outline items: ' || count(*) from outline_items;
+insert into outline_items (presentation_id, section_id, intent) values ('eeeeeeee-0000-0000-0000-000000000001', 'abababab-0000-0000-0000-000000000001', 'stranger item');
+select 'outline items after stranger attempt: ' || count(*) from outline_items where intent = 'stranger item';

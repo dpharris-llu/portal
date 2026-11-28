@@ -600,3 +600,21 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .type-card:hover { border-color: var(--navy); }
 .type-card.on { border-color: var(--navy); background: var(--navy-soft); box-shadow: inset 0 0 0 1px var(--navy); }
 .type-card:has(input:focus-visible) { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* The outline (F-150, F-151) */
+.budget-bar { height: 6px; border-radius: 999px; background: #eef0f3; overflow: hidden; }
+.budget-bar span { display: block; height: 100%; background: var(--navy); border-radius: 999px; }
+.budget-bar span.over { background: var(--warn); }
+.outline-sections, .outline-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.outline-sections { gap: 14px; }
+.outline-section { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 12px; display: grid; gap: 8px; }
+.outline-section-head { gap: 8px; align-items: center; }
+.outline-title { flex: 1 1 220px; font-weight: 600; font-family: var(--serif); font-size: 17px; border-color: transparent; background: transparent; }
+.outline-title:hover, .outline-title:focus { border-color: var(--line-strong); background: #fff; }
+.outline-item { display: grid; grid-template-columns: 170px 1fr 74px auto; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid #f1f3f6; }
+.outline-item select, .outline-item .outline-mins { font-size: 13px; }
+.outline-words { display: grid; gap: 2px; min-width: 0; }
+.outline-words textarea { resize: vertical; min-height: 36px; }
+.outline-item.to-write .outline-words textarea { border-color: var(--warn); background: var(--warn-bg); }
+.outline-section > .ghost { justify-self: start; }
+.outline-intent { color: var(--warn); font-weight: 600; }

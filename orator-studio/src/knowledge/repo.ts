@@ -5,13 +5,17 @@
  * decides where the rows live.
  */
 import type { Backend } from "./backend";
-import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
+import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, OutlineItem, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
 
 /** What the author sets about a presentation (F-148). */
 export type PresentationDetails = Pick<Presentation, "title" | "kind" | "purpose" | "audience" | "minutes" | "event" | "presented_on" | "pace">;
+
+/** A suggested or copied outline, before it is saved. */
+export type OutlineDraft = { sections: Array<{ title: string; section_page: boolean; items: Array<Pick<OutlineItem, "page_type" | "intent"> & Partial<Pick<OutlineItem, "label" | "minutes">>> }> };
 
 export type TopicView = {
   topic: Topic;
@@ -177,6 +181,51 @@ export function repo(db: Backend) {
 
     // ---------- Search record ----------
     recordSearch: (record: unknown, topicId: Id | null = null) => one(db.insert("search_runs", [{ record, topic_id: topicId }])),
+
+    // ---------- The outline (F-150, F-151) ----------
+    async outlineOf(presentationId: Id): Promise<Outline> {
+      const [sections, items] = await Promise.all([db.select("outline_sections", { presentation_id: presentationId }), db.select("outline_items", { presentation_id: presentationId })]);
+      return { sections, items };
+    },
+    async addSection(presentationId: Id, title = "", sectionPage = true) {
+      const have = await db.select("outline_sections", { presentation_id: presentationId });
+      return one(db.insert("outline_sections", [{ presentation_id: presentationId, title, section_page: sectionPage, position: have.reduce((n, s) => Math.max(n, s.position + 1), 0) }]));
+    },
+    updateSection: (id: Id, patch: Partial<Pick<OutlineSection, "title" | "section_page">>) => one(db.update("outline_sections", { id }, patch)),
+    async removeSection(id: Id) {
+      await db.remove("outline_items", { section_id: id });
+      await db.remove("outline_sections", { id });
+    },
+    async addItem(section: Pick<OutlineSection, "id" | "presentation_id">, item: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes" | "suggested_by">>) {
+      const have = await db.select("outline_items", { section_id: section.id });
+      return one(db.insert("outline_items", [{ page_type: "key_points", ...item, presentation_id: section.presentation_id, section_id: section.id, position: have.reduce((n, i) => Math.max(n, i.position + 1), 0) }]));
+    },
+    updateItem: (id: Id, patch: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes">>) => one(db.update("outline_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
+    removeItem: (id: Id) => db.remove("outline_items", { id }),
+    async moveItem(o: Outline, itemId: Id, dir: -1 | 1) {
+      const plan = planItemMove(o, itemId, dir);
+      const before = new Map(o.items.map((i) => [i.id, i]));
+      for (const p of plan) {
+        const was = before.get(p.id);
+        if (!was || was.position !== p.position || was.section_id !== p.section_id) await db.update("outline_items", { id: p.id }, { section_id: p.section_id, position: p.position });
+      }
+      return plan.length > 0;
+    },
+    async moveSection(o: Outline, sectionId: Id, dir: -1 | 1) {
+      const plan = planSectionMove(o, sectionId, dir);
+      const before = new Map(o.sections.map((s) => [s.id, s.position]));
+      for (const p of plan) if (before.get(p.id) !== p.position) await db.update("outline_sections", { id: p.id }, { position: p.position });
+      return plan.length > 0;
+    },
+    /** Replace the whole outline, with a suggestion or a copy. */
+    async replaceOutline(presentationId: Id, draft: OutlineDraft, suggestedBy: OutlineItem["suggested_by"] = "author") {
+      await db.remove("outline_items", { presentation_id: presentationId });
+      await db.remove("outline_sections", { presentation_id: presentationId });
+      if (!draft.sections.length) return;
+      const sections = await db.insert("outline_sections", draft.sections.map((s, position) => ({ presentation_id: presentationId, title: s.title, section_page: s.section_page, position })));
+      const items = draft.sections.flatMap((s, si) => s.items.map((i, position) => ({ presentation_id: presentationId, section_id: sections.find((x) => x.position === si)!.id, position, page_type: i.page_type, intent: i.intent, label: i.label ?? "", minutes: i.minutes ?? null, suggested_by: suggestedBy })));
+      if (items.length) await db.insert("outline_items", items);
+    },
 
     // ---------- Ingestion (F-143 to F-147) ----------
     listIngestJobs: () => db.select("ingest_jobs").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),

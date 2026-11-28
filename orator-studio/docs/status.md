@@ -35,6 +35,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 | **Presentation → outline → pages** | A presentation has a type (lecture, conference talk, board briefing, workshop; sermons and Bible studies later), purpose, audience and minutes. Claude suggests an outline of sections and items; the author shapes it; then each item gets a page type and form. The author thinks about the talk's flow before its looks |
 | **"Page", not "slide"**, in what the author sees | Product owner's choice. Pages are assertion pages (in several forms), framing pages, or engagement pages (polls, and knowledge checks with a correct answer, drafted by Claude from the facts) |
 | **Two-pane editor: outline left, page right**, desktop first | Product owner's design. Outline labels and page headlines stay in sync; a section's header is its (optional) section page; phones get their own pass later |
+| **The outline stands apart from the Topic Library, for now** | Product owner, November 28, 2026: Claude suggests the outline from the purpose and audience, not from topics; topic reuse may matter less than designed (a talk given many times is reuse of the presentation). Sections may turn out to be topics. Claude writes intents; the author writes every assertion |
 | **Minutes set a budget** | A pace per type (about 1 minute a page for lectures, 2 for board briefings); the outline warns when it runs over |
 | **Ingestion reads Office files in the browser** (.docx in sections at headings, .pptx per slide with speaker notes, .xlsx per sheet) | Sermons and lectures live in Word and PowerPoint; reading them in the browser keeps uploads private and needs no new library (the app already unzips PPTX). Quotes are checked against those parts like PDF pages. Old binary formats are saved as the newer ones first |
 | **Never make the author ask twice** (design principle 3) | The author's experience, not cost: per-item work opens in a drawer so the list stays; searches, explorations, readings, passage suggestions and observations are saved to reopen as they were. Running again is the author's choice |
@@ -62,7 +63,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 
 ## Next, in order
 
-**Now: Build first** (spec section 3, "Orator Build in detail"; F-148 to F-159). In order: presentation details and types (**done**; migration 0010 to run); the outline (suggested by Claude, edited by the author); page types and forms with drafting; the two-pane editor; knowledge checks in Build and Engage. Then topics and evidence as supporting functions reached from the outline. The list below is paused behind it, with the pinned TODO.
+**Now: Build first** (spec section 3, "Orator Build in detail"; F-148 to F-159). In order: presentation details and types (**done**); the outline as a list, suggested by Claude from the talk's details, kept apart from the Topic Library for now (**done**; migration 0011 to run); the outline (suggested by Claude, edited by the author); page types and forms with drafting; the two-pane editor; knowledge checks in Build and Engage. Then topics and evidence as supporting functions reached from the outline. The list below is paused behind it, with the pinned TODO.
 
 0. **Rebuild on the knowledge model**: phases A (database and data layer), B (Discover), C (Curate), D (Build) and E (ingestion) are done. The live database was switched to the knowledge model on November 28, 2026 (0004 to 0008 run; **0009 to run** for ingestion). Next: a GitHub Action that applies migrations, so they no longer need pasting. Older flows not yet on the new model: documents and data URLs make decks without keeping sources; the old Curate components remain in the code until a cleanup.
    **Review the knowledge model in the spec** (sections 2, 3, 5 and F-130 to F-147), then rebuild onto it (F-141), including the ingestion engine.
@@ -112,6 +113,9 @@ Paused for a change of direction; picked up again only when the product owner sa
 - [ ] Notify the author when the review queue is ready; pause and resume
 - [ ] References extracted from uploaded files, for sources worth exploring
 - [ ] First real ingestion run to check: the OpenAlex author search, the "What you wrote" statements, and cost against the estimate
+
+**Build**
+- [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
 
 **Web articles**
 - [ ] Add a web article by its link, kept as professional literature. Not possible for EDUCAUSE's sites (a Cloudflare bot check, which is not to be bypassed); for those, save the page as PDF and upload it

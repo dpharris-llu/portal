@@ -1,0 +1,231 @@
+"use client";
+/**
+ * The outline (F-150, F-151): sections and items, in order, with the running
+ * minutes against the budget. Claude can suggest it from the talk's details;
+ * it writes intents only. The author writes every assertion: an assertion
+ * item shows its intent until the author writes the sentence.
+ *
+ * Kept separate from the Topic Library for now. The two-pane page editor
+ * comes next; until then, this is the outline as a list.
+ */
+import { useCallback, useEffect, useState } from "react";
+import type { Presentation, OutlineItem, OutlineSection } from "@/knowledge/types";
+import type { Repo } from "@/knowledge/repo";
+import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
+import { OutlineSuggestion, outlinePrompt, requestFor, suggestionToDraft } from "@/ai/suggestOutline";
+import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "./pageTypes";
+import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "./outline";
+import { paceOf } from "./presentationTypes";
+
+export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
+  const [o, setO] = useState<Outline | null>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [canAsk, setCanAsk] = useState(false);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setO(await k.outlineOf(p.id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [k, p.id]);
+  useEffect(() => {
+    void load();
+    claudeAvailable().then((t) => setCanAsk(Boolean(t)));
+  }, [load]);
+
+  const act = async (label: string, f: () => Promise<unknown>) => {
+    setBusy(label);
+    setError("");
+    try {
+      await f();
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  async function suggest() {
+    setConfirmReplace(false);
+    await act("Claude is suggesting an outline…", async () => {
+      const req = requestFor(p);
+      try {
+        const { value } = await askClaudeFor({
+          prompt: outlinePrompt(req),
+          parse: (raw) => {
+            const r = OutlineSuggestion.safeParse(raw);
+            return r.success ? r.data : null;
+          },
+          route: "/api/build/outline",
+          payload: req,
+          key: "value",
+        });
+        await k.replaceOutline(p.id, suggestionToDraft(value), "claude");
+        setNote(value.note);
+      } catch (e) {
+        throw new Error(e instanceof ClaudeError ? e.message : "Claude couldn't suggest an outline. Try again, or start a blank one.");
+      }
+    });
+  }
+
+  if (!o) return <section className="add-box"><p className="small muted">Loading the outline…</p></section>;
+  const groups = ordered(o);
+  const t = totals(o, p);
+  const pace = paceOf(p);
+  const unwritten = o.items.filter(needsWriting).length;
+  const empty = !o.sections.length;
+
+  return (
+    <section className="add-box stack outline" style={{ gap: 12 }} aria-labelledby="outline-h">
+      <div className="row" style={{ alignItems: "baseline" }}>
+        <h2 id="outline-h" className="section-h" style={{ margin: 0, flex: 1 }}>Outline</h2>
+        {!empty && (
+          <span className={`small ${t.over ? "warn-text" : "muted"}`}>
+            {halfMinutes(t.minutes)}{t.budget ? ` of ${t.budget}` : ""} minutes · {t.pages} page{t.pages === 1 ? "" : "s"}
+          </span>
+        )}
+      </div>
+      {!empty && t.budget ? (
+        <div className="budget-bar" role="img" aria-label={`${halfMinutes(t.minutes)} of ${t.budget} minutes`}>
+          <span style={{ width: `${Math.min(100, (t.minutes / t.budget) * 100)}%` }} className={t.over ? "over" : ""} />
+        </div>
+      ) : null}
+      {t.over > 0 && <p className="small warn-text" style={{ margin: 0 }}>{halfMinutes(t.over)} minutes over: cut or shorten items, or allow more time.</p>}
+      {unwritten > 0 && <p className="small muted" style={{ margin: 0 }}>{unwritten} assertion{unwritten === 1 ? "" : "s"} still to write in your own words.</p>}
+      {note && <p className="small muted" style={{ margin: 0 }}>Claude: {note}</p>}
+      {busy && <p className="small" role="status">{busy}</p>}
+      {error && <p className="small error" role="alert">{error}</p>}
+
+      {empty ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <p className="small" style={{ margin: 0 }}>The outline is the shape of the talk: sections, and in each the items that become pages. Claude can suggest one from the type, purpose, audience and minutes; it writes what each item is for, and you write the assertions.</p>
+          <div className="row">
+            {canAsk && <button className="primary small" disabled={Boolean(busy)} onClick={suggest}>Suggest an outline</button>}
+            <button className="small" disabled={Boolean(busy)} onClick={() => act("Adding…", () => k.addSection(p.id, "", false))}>Start a blank outline</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ol className="outline-sections">
+            {groups.map(({ section, items }, si) => (
+              <SectionBlock
+                key={section.id}
+                k={k}
+                o={o}
+                section={section}
+                items={items}
+                index={si}
+                count={groups.length}
+                minutes={t.sections[section.id] ?? 0}
+                pace={pace}
+                act={act}
+              />
+            ))}
+          </ol>
+          <div className="row">
+            <button className="small" disabled={Boolean(busy)} onClick={() => act("Adding…", () => k.addSection(p.id, "New section", true))}>+ Add a section</button>
+            <span className="spacer" />
+            {canAsk &&
+              (confirmReplace ? (
+                <span className="discard-ask">
+                  <span className="small">Replace this outline with a new suggestion? What you wrote here is lost.</span>
+                  <button className="small danger" onClick={suggest}>Replace</button>
+                  <button className="small ghost" onClick={() => setConfirmReplace(false)}>Cancel</button>
+                </span>
+              ) : (
+                <button className="small ghost" disabled={Boolean(busy)} onClick={() => setConfirmReplace(true)}>Suggest again</button>
+              ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
+
+function SectionBlock({ k, o, section, items, index, count, minutes, pace, act }: { k: Repo; o: Outline; section: OutlineSection; items: OutlineItem[]; index: number; count: number; minutes: number; pace: number; act: Act }) {
+  const [title, setTitle] = useState(section.title);
+  const [confirming, setConfirming] = useState(false);
+  useEffect(() => setTitle(section.title), [section.title]);
+  return (
+    <li className="outline-section">
+      <div className="row outline-section-head">
+        <input className="outline-title" aria-label="Section title" placeholder="Section title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title !== section.title && act("Saving…", () => k.updateSection(section.id, { title: title.trim() }))} />
+        <span className="small muted">{halfMinutes(minutes)} min</span>
+        <label className="inline small" title="Open the section with its own page (a divider)">
+          <input type="checkbox" checked={section.section_page} onChange={(e) => act("Saving…", () => k.updateSection(section.id, { section_page: e.target.checked }))} /> Section page
+        </label>
+        <button className="small ghost" aria-label="Move section up" disabled={index === 0} onClick={() => act("Moving…", () => k.moveSection(o, section.id, -1))}>↑</button>
+        <button className="small ghost" aria-label="Move section down" disabled={index === count - 1} onClick={() => act("Moving…", () => k.moveSection(o, section.id, 1))}>↓</button>
+        {confirming ? (
+          <span className="discard-ask">
+            <span className="small">Remove the section and its {items.length} item{items.length === 1 ? "" : "s"}?</span>
+            <button className="small danger" onClick={() => act("Removing…", () => k.removeSection(section.id))}>Remove</button>
+            <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
+          </span>
+        ) : (
+          <button className="small ghost" onClick={() => (items.length ? setConfirming(true) : act("Removing…", () => k.removeSection(section.id)))}>Remove</button>
+        )}
+      </div>
+      <ol className="outline-items">
+        {items.map((item, ii) => (
+          <ItemRow key={item.id} k={k} o={o} item={item} first={index === 0 && ii === 0} last={index === count - 1 && ii === items.length - 1} pace={pace} act={act} />
+        ))}
+      </ol>
+      <button className="small ghost" onClick={() => act("Adding…", () => k.addItem(section, { page_type: "assertion" }))}>+ Add an item</button>
+    </li>
+  );
+}
+
+function ItemRow({ k, o, item, first, last, pace, act }: { k: Repo; o: Outline; item: OutlineItem; first: boolean; last: boolean; pace: number; act: Act }) {
+  const [label, setLabel] = useState(item.label);
+  const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
+  useEffect(() => setLabel(item.label), [item.label]);
+  useEffect(() => setMins(item.minutes ? String(item.minutes) : ""), [item.minutes]);
+  const type = pageType(item.page_type);
+  const isAssertion = item.page_type === "assertion";
+  const saveLabel = () => label !== item.label && act("Saving…", () => k.updateItem(item.id, { label: label.trim() }));
+  const families: PageFamily[] = ["assertion", "framing", "engagement"];
+  return (
+    <li className={`outline-item${needsWriting(item) ? " to-write" : ""}`}>
+      <select aria-label="Page type" value={item.page_type} onChange={(e) => act("Saving…", () => k.updateItem(item.id, { page_type: e.target.value }))}>
+        {families.map((f) => (
+          <optgroup key={f} label={FAMILY_NAME[f]}>
+            {PAGE_TYPES.filter((t) => t.family === f).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <span className="outline-words">
+        {isAssertion && !label && item.intent && <span className="small outline-intent">{item.intent}</span>}
+        {isAssertion ? (
+          <textarea
+            rows={1}
+            aria-label="Your assertion"
+            placeholder="Write your assertion in your own words"
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+            onBlur={saveLabel}
+          />
+        ) : (
+          <input aria-label={`${type.name} label`} placeholder={item.intent || type.does} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={saveLabel} />
+        )}
+        {item.intent && label && <span className="small muted">{item.suggested_by === "claude" ? "Suggested: " : ""}{item.intent}</span>}
+      </span>
+      <input className="outline-mins" type="number" min={0.25} max={60} step={0.25} aria-label="Minutes" title="Minutes" placeholder={String(itemMinutes({ minutes: null }, pace))} value={mins} onChange={(e) => setMins(e.target.value)} onBlur={() => {
+        const v = mins.trim() ? Math.max(0.25, Math.min(60, Number(mins))) : null;
+        if (v !== (item.minutes === null ? null : Number(item.minutes))) void act("Saving…", () => k.updateItem(item.id, { minutes: v }));
+      }} />
+      <span className="row" style={{ gap: 0, flexWrap: "nowrap" }}>
+        <button className="small ghost" aria-label="Move up" disabled={first} onClick={() => act("Moving…", () => k.moveItem(o, item.id, -1))}>↑</button>
+        <button className="small ghost" aria-label="Move down" disabled={last} onClick={() => act("Moving…", () => k.moveItem(o, item.id, 1))}>↓</button>
+        <button className="small ghost" aria-label="Remove item" onClick={() => act("Removing…", () => k.removeItem(item.id))}>✕</button>
+      </span>
+    </li>
+  );
+}

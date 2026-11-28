@@ -119,6 +119,8 @@ function defaults(table: TableName, user: string): Row {
     search_runs: { id: uuid(), owner_id: user, topic_id: null, created_at: t },
     ingest_jobs: { id: uuid(), owner_id: user, title: "Ingestion", status: "collecting", batch_id: null, method: null, estimate_usd: null, topics: null, error: null, created_at: t, updated_at: t },
     ingest_items: { id: uuid(), owner_id: user, citation: "", short: "", year: null, ids: {}, access: null, pages: null, page_labels: {}, referenced: [], status: "waiting", reading: null, shared: false, error: null, source_id: null, position: 0, created_at: t, updated_at: t },
+    outline_sections: { id: uuid(), position: 0, title: "", section_page: true, created_at: t },
+    outline_items: { id: uuid(), position: 0, page_type: "key_points", label: "", intent: "", minutes: null, suggested_by: "author", created_at: t, updated_at: t },
     to_explore: { id: uuid(), owner_id: user, year: null, ids: {}, url: null, came_from: "", came_from_item: null, status: "waiting", created_at: t },
   };
   return base[table];
@@ -220,6 +222,12 @@ export function localBackend(opts: { store?: "browser" | "memory"; user?: string
         const gone = new Set(read("assertions").map((a) => a.id));
         write("assertion_facts", read("assertion_facts").filter((l) => gone.has(l.assertion_id)));
         write("presentation_assertions", read("presentation_assertions").filter((l) => gone.has(l.assertion_id)));
+      }
+      if (table === "presentations" || table === "outline_sections") {
+        const live = new Set(read("presentations").map((p) => p.id));
+        write("outline_sections", read("outline_sections").filter((r) => live.has(r.presentation_id)));
+        const sections = new Set(read("outline_sections").map((s) => s.id));
+        write("outline_items", read("outline_items").filter((r) => sections.has(r.section_id)));
       }
       if (table === "topics") {
         const live = new Set(read("topics").map((t) => t.id));
