@@ -171,6 +171,7 @@ export function BlockEditor({
           </div>
           <div className="row small" style={{ alignItems: "center" }}>
             <span className="muted" style={{ flex: 1 }}>{chartKind(block.chart).use}.</span>
+            {(block.chart === "bar" || block.chart === "hbar") && <label className="inline"><input type="checkbox" checked={Boolean(block.rounded)} onChange={(e) => set({ rounded: e.target.checked })} /> Rounded tops</label>}
             <label className="inline"><input type="checkbox" checked={Boolean(block.shadow)} onChange={(e) => set({ shadow: e.target.checked })} /> Soft shadow</label>
           </div>
           {block.binding ? (

@@ -50,6 +50,12 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
     color: { domain: names, range: hex },
   };
   const ref = b.reference === undefined ? [] : [b.reference];
+  /** Rounded bar ends, in pixels: the far end only (the top of a column, the right of a horizontal bar). */
+  const ROUND = 7;
+  // Plot names corners by screen position: y1 is the top edge on screen, y2 the bottom.
+  const top = b.rounded ? { ry1: ROUND } : {};
+  const bottom = b.rounded ? { ry2: ROUND } : {};
+  const end = b.rounded ? { rx2: ROUND } : {};
   const above = (data: ChartRow[], o: Plot.TextOptions) => [
     Plot.text(data.filter((d) => d.value >= 0), { ...o, dy: -10, lineAnchor: "bottom" }),
     Plot.text(data.filter((d) => d.value < 0), { ...o, dy: 10, lineAnchor: "top" }),
@@ -70,8 +76,8 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         ...(one ? {} : { fy: { domain: order, label: null, tickSize: 0 } }),
         marks: [
           one
-            ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf, className: "b-shape" })
-            : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series", className: "b-shape" }),
+            ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf, className: "b-shape", ...end })
+            : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series", className: "b-shape", ...end }),
           Plot.text(rows, { ...(one ? { y: "label" } : { fy: "label", y: "series" }), x: "value", text: T, textAnchor: "start", dx: 8 }),
           Plot.ruleX([0], { stroke: theme.text }),
           ...ref.map((r) => Plot.ruleX([r], { stroke: theme.text, strokeDasharray: "6,4" })),
@@ -174,7 +180,10 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         ...(one ? {} : { fx: { domain: b.labels, label: null, tickSize: 0, padding: 0.15 } }),
         y: { axis: null, domain: span(Math.min(...values), Math.max(...values)) },
         marks: [
-          one ? Plot.barY(rows, { x: "label", y: "value", fill: fillOf, className: "b-shape" }) : Plot.barY(rows, { fx: "label", x: "series", y: "value", fill: "series", className: "b-shape" }),
+          // Rounded at the far end: the top of a positive column, the bottom of a negative one.
+          ...[rows.filter((d) => d.value >= 0), rows.filter((d) => d.value < 0)].map((data, neg) =>
+            one ? Plot.barY(data, { x: "label", y: "value", fill: fillOf, className: "b-shape", ...(neg ? bottom : top) }) : Plot.barY(data, { fx: "label", x: "series", y: "value", fill: "series", className: "b-shape", ...(neg ? bottom : top) }),
+          ),
           ...above(rows, one ? { x: "label", y: "value", text: T } : { fx: "label", x: "series", y: "value", text: T }),
           Plot.ruleY([0], { stroke: theme.text, strokeWidth: 2 }),
           ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),

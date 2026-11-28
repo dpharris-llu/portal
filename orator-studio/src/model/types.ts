@@ -91,6 +91,8 @@ export interface ChartBlock extends BlockBase {
   highlight?: number;
   /** A soft drop shadow under bars, slices and lines (never 3D). */
   shadow?: boolean;
+  /** Rounded ends on bars (the tops of vertical bars, the ends of horizontal ones); stacked bars stay square. */
+  rounded?: boolean;
   /** Text alternative describing what the chart shows. */
   alt: string;
   /** How value labels are written; plain numbers when omitted. */
