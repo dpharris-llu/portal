@@ -126,8 +126,10 @@ export default function BuildHome() {
             <div className="list-card">
               {list.map((p) => (
                 <div key={p.id} className="list-row" style={{ alignItems: "center" }}>
-                  <Link href={`/build/p/${p.id}`} className="title">{p.title}</Link>
-                  <span className="meta">{[typeOf(p.kind).name, p.audience && `for ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), `edited ${edited(p.updated_at)}`].filter(Boolean).join(" · ")}</span>
+                  <span className="stack" style={{ gap: 2, flex: "1 1 300px", minWidth: 0 }}>
+                    <Link href={`/build/p/${p.id}`} className="title">{p.title}</Link>
+                    <span className="meta">{[typeOf(p.kind).name, p.audience && `for ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), `edited ${edited(p.updated_at)}`].filter(Boolean).join(" · ")}</span>
+                  </span>
                   {flags[p.id] ? <span className="pill warn">{flags[p.id]} to review</span> : null}
                   <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
                     <Link href={`/build/p/${p.id}`} className="button small">Plan</Link>

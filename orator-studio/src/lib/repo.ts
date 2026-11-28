@@ -18,6 +18,8 @@ export interface DeckSummary {
   id: string;
   title: string;
   updatedAt: string;
+  /** Set when the deck is a presentation's own pages. */
+  presentationId?: string | null;
 }
 
 export interface DeckRepo {
@@ -60,7 +62,7 @@ export const localRepo: DeckRepo = {
     const stored: StoredDeck = { deck, log: [...(prev?.log ?? []), ...newOps] };
     localStorage.setItem(deckKey(deck.id), JSON.stringify(stored));
     const index = readJson<DeckSummary[]>(INDEX_KEY, []).filter((d) => d.id !== deck.id);
-    index.push({ id: deck.id, title: deck.meta.title, updatedAt: new Date().toISOString() });
+    index.push({ id: deck.id, title: deck.meta.title, updatedAt: new Date().toISOString(), presentationId: deck.meta.presentationId ?? null });
     localStorage.setItem(INDEX_KEY, JSON.stringify(index));
   },
   async remove(id) {
@@ -83,9 +85,9 @@ function cloudRepo(): DeckRepo {
       return tenant;
     },
     async list() {
-      const { data, error } = await sb.from("decks").select("id,title,updated_at").order("updated_at", { ascending: false });
+      const { data, error } = await sb.from("decks").select("id,title,updated_at,presentation_id").order("updated_at", { ascending: false });
       if (error) return localRepo.list();
-      return data.map((d) => ({ id: d.id as string, title: d.title as string, updatedAt: d.updated_at as string }));
+      return data.map((d) => ({ id: d.id as string, title: d.title as string, updatedAt: d.updated_at as string, presentationId: (d.presentation_id as string | null) ?? null }));
     },
     async load(id) {
       const { data, error } = await sb.from("decks").select("snapshot").eq("id", id).maybeSingle();

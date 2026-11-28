@@ -8,7 +8,7 @@ import { getRepo, type DeckSummary } from "@/lib/repo";
 export function DeckList({ action, empty, allowDelete = false, limit, otherDecks = false }: { action: "edit" | "present"; empty: React.ReactNode; allowDelete?: boolean; limit?: number; otherDecks?: boolean }) {
   const [decks, setDecks] = useState<DeckSummary[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const refresh = () => getRepo().list().then((d) => setDecks(otherDecks ? d.filter((x) => !x.id.startsWith("pages-")) : d));
+  const refresh = () => getRepo().list().then((d) => setDecks(otherDecks ? d.filter((x) => !x.id.startsWith("pages-") && !x.presentationId) : d));
   useEffect(() => {
     refresh();
   }, []);
