@@ -1,8 +1,9 @@
 "use client";
 /**
- * Orator Build: presentations (F-136), each with a purpose and an audience,
- * made from a series of topics and their assertions; and the slides drafted
- * from them. Importing a PowerPoint deck and the demo deck are here too.
+ * Orator Build: your presentations first, most recent at the top, each
+ * opening at its Plan or its Pages (product owner: Build "should allow me to
+ * see where I've been"). Starting a new one, exploring an idea, importing a
+ * PowerPoint deck and the demo deck follow.
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -14,7 +15,18 @@ import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
 import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
 import { ExploreIdea } from "@/discover/ExploreIdea";
-import { describeBudget, typeOf } from "@/build/presentationTypes";
+import { typeOf } from "@/build/presentationTypes";
+import { pagesDeckId } from "@/build/pages";
+import { getRepo } from "@/lib/repo";
+
+/** "today", "yesterday", or a date. */
+function edited(iso: string) {
+  const d = new Date(iso);
+  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return `today at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  if (days === 1) return "yesterday";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(d.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+}
 
 export default function BuildHome() {
   const k = knowledge();
@@ -24,13 +36,23 @@ export default function BuildHome() {
   const [flags, setFlags] = useState<Record<string, number>>({});
   const [draft, setDraft] = useState(draftOf());
   const [exploring, setExploring] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const l = await k.listPresentations();
+      // Last edited: the details, the outline or the pages, whichever changed last.
+      const ps = await k.listPresentations();
+      const [items, decks] = await Promise.all([
+        ps.length ? k.db.select("outline_items", { presentation_id: ps.map((p) => p.id) }).catch(() => []) : [],
+        getRepo().list().catch(() => []),
+      ]);
+      const deckTime = new Map(decks.map((d) => [d.id, d.updatedAt]));
+      const last = (p: Presentation) => [p.updated_at, deckTime.get(pagesDeckId(p.id)) ?? "", ...items.filter((i) => i.presentation_id === p.id).map((i) => i.updated_at)].reduce((a, b) => (b > a ? b : a));
+      const l = ps.map((p) => ({ ...p, updated_at: last(p) })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       setList(l);
+      if (!l.length) setCreating(true);
       const f = await k.openFlags("presentation", l.map((p) => p.id));
       setFlags(f.reduce<Record<string, number>>((m, x) => ({ ...m, [x.object_id]: (m[x.object_id] ?? 0) + 1 }), {}));
     } catch (e) {
@@ -61,43 +83,57 @@ export default function BuildHome() {
         <header className="page-head">
           <div>
             <p className="eyebrow">Orator Build</p>
-            <h1>What will you say, and to whom?</h1>
-            <p className="lede">Start with the talk: what kind it is, what it should change, and who will hear it. Then shape the outline, find evidence for each part, and build the pages.</p>
+            <h1>Your presentations</h1>
+            <p className="lede">Pick up where you left off, or start a new one: plan the talk and its outline, find evidence for each part, and build the pages.</p>
           </div>
+          {!creating && (
+            <button className="primary" onClick={() => setCreating(true)} style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
+              <Icon name="plus" size={18} /> New presentation
+            </button>
+          )}
         </header>
 
-        <details className="add-box explore-box" open={exploring} onToggle={(e) => setExploring((e.target as HTMLDetailsElement).open)}>
-          <summary><strong>Not sure what to say yet? Explore an idea</strong> <span className="small muted">Claude helps shape it into questions, what&apos;s known and debated, and searches to run.</span></summary>
-          {exploring && (
-            <div style={{ marginTop: 12 }}>
-              <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/discover?q=${encodeURIComponent(words)}`)} />
-            </div>
-          )}
-        </details>
-
-        <form className="add-box stack" style={{ gap: 10 }} onSubmit={create}>
-          <strong>New presentation</strong>
-          <PresentationForm value={draft} onChange={setDraft} />
-          <div className="row">
-            <button className="primary" disabled={busy}>Create presentation</button>
-          </div>
-        </form>
+        {creating && (
+          <section className="stack" style={{ gap: 12 }}>
+            <form className="add-box stack" style={{ gap: 10 }} onSubmit={create}>
+              <div className="row" style={{ alignItems: "baseline" }}>
+                <strong style={{ flex: 1 }}>New presentation: what will you say, and to whom?</strong>
+                {list && list.length > 0 && <button type="button" className="small ghost" onClick={() => setCreating(false)}>Cancel</button>}
+              </div>
+              <PresentationForm value={draft} onChange={setDraft} />
+              <div className="row">
+                <button className="primary" disabled={busy}>Create presentation</button>
+              </div>
+            </form>
+            <details className="add-box explore-box" open={exploring} onToggle={(e) => setExploring((e.target as HTMLDetailsElement).open)}>
+              <summary><strong>Not sure what to say yet? Explore an idea</strong> <span className="small muted">Claude helps shape it into questions, what&apos;s known and debated, and searches to run.</span></summary>
+              {exploring && (
+                <div style={{ marginTop: 12 }}>
+                  <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/discover?q=${encodeURIComponent(words)}`)} />
+                </div>
+              )}
+            </details>
+          </section>
+        )}
 
         <section className="stack" style={{ gap: 12 }}>
-          <h2 className="section-h">Your presentations</h2>
           {error && <p className="notice" role="alert">{error}</p>}
           {list === null ? (
             <p className="small muted">Loading…</p>
           ) : list.length === 0 ? (
-            <p className="small muted">No presentations yet. Create one above.</p>
+            <p className="small muted">No presentations yet. Start one above.</p>
           ) : (
             <div className="list-card">
               {list.map((p) => (
-                <Link key={p.id} href={`/build/p/${p.id}`} className="list-row">
-                  <span className="title">{p.title}</span>
-                  <span className="meta">{[typeOf(p.kind).name, p.purpose, p.audience && `for ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), p.minutes && describeBudget(p).split(":")[1]?.replace(/\.$/, "").trim()].filter(Boolean).join(" · ")}</span>
+                <div key={p.id} className="list-row" style={{ alignItems: "center" }}>
+                  <Link href={`/build/p/${p.id}`} className="title">{p.title}</Link>
+                  <span className="meta">{[typeOf(p.kind).name, p.audience && `for ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), `edited ${edited(p.updated_at)}`].filter(Boolean).join(" · ")}</span>
                   {flags[p.id] ? <span className="pill warn">{flags[p.id]} to review</span> : null}
-                </Link>
+                  <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+                    <Link href={`/build/p/${p.id}`} className="button small">Plan</Link>
+                    <Link href={`/build/p/${p.id}/edit`} className="button small primary">Pages</Link>
+                  </span>
+                </div>
               ))}
             </div>
           )}
