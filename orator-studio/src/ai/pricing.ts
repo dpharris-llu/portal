@@ -148,3 +148,11 @@ export function dollars(n: number | null | undefined): string {
   if (n < 1) return `$${n.toFixed(3)}`;
   return `$${n.toFixed(2)}`;
 }
+
+/**
+ * Batch processing (the ingestion engine) costs half the list price, for
+ * every kind of token. Applied to a summary worked out at list prices.
+ */
+export function atBatchPrice(s: UsageSummary): UsageSummary {
+  return { ...s, costUsd: s.costUsd === null ? null : s.costUsd * 0.5 };
+}

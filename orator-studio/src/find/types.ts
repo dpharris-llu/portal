@@ -26,6 +26,8 @@ export interface Candidate {
   badges: string[];
   /** For trials: the record rendered as text, ready to read and check. */
   recordText?: string;
+  /** OpenAlex ids (W...) of the works this one cites, when asked for. */
+  referenced?: string[];
 }
 
 export interface SearchOptions {

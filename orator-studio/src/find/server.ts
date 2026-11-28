@@ -7,7 +7,7 @@ import "server-only";
 import type { Candidate, LandscapeSection, Provider, SearchOptions } from "./types";
 import { EUROPEPMC_BASE, europePmcFullTextUrl, europePmcSearchUrl, jatsPages, parseEuropePmc } from "./europepmc";
 import { CTGOV_BASE, ctGovSearchUrl, ctGovTerms, parseCtGov } from "./clinicaltrials";
-import { OPENALEX_BASE, openAlexSearchUrl, parseOpenAlex } from "./openalex";
+import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openAlexWorksByAuthorUrl, openAlexWorksByIdsUrl, parseAuthors, parseOpenAlex, type Author } from "./openalex";
 import { STANDARD_IDS } from "./catalog";
 import { EUTILS_BASE, parsePubmedArticles, pmcFullTextUrl, pubmedAbstractUrl, pubmedIds, pubmedSearchUrl } from "./pubmed";
 
@@ -246,4 +246,39 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
     return true;
   };
   return secs.filter((s): s is LandscapeSection => s !== null).map((sec) => ({ ...sec, ...(broadenedNote[sec.key] ? { broadened: broadenedNote[sec.key] } : {}), results: sec.results.filter(first) }));
+}
+
+// ---- The ingestion engine (F-143) ----
+
+const oaKey = () => process.env.OPENALEX_API_KEY;
+const oaJson = async (url: string, fetchImpl?: typeof fetch) => JSON.parse(await get(url, "application/json", fetchImpl));
+
+/** Authors matching a name, or the one with an ORCID. */
+export async function findAuthors(q: string, fetchImpl?: typeof fetch): Promise<Author[]> {
+  return parseAuthors(await oaJson(openAlexAuthorsUrl(openalex(), q, oaKey()), fetchImpl));
+}
+
+/** An author's works, newest first, up to `max` (pages of 100). */
+export async function worksByAuthor(authorId: string, max = 500, fetchImpl?: typeof fetch): Promise<Candidate[]> {
+  if (!/^A\d{1,15}$/.test(authorId)) throw new SearchError("Not an OpenAlex author id.", 400);
+  const out: Candidate[] = [];
+  let cursor: string | null = "*";
+  while (cursor && out.length < max) {
+    const json = await oaJson(openAlexWorksByAuthorUrl(openalex(), authorId, cursor, oaKey()), fetchImpl);
+    const page = parseOpenAlex(json);
+    out.push(...page);
+    cursor = page.length ? nextCursor(json) : null;
+  }
+  return out.slice(0, max);
+}
+
+/** Works by DOI or OpenAlex id, any number, 50 per request. */
+export async function worksByIds(by: "doi" | "openalex", ids: string[], fetchImpl?: typeof fetch, withReferences = false): Promise<Candidate[]> {
+  const clean = [...new Set(ids.map((i) => i.trim()).filter((i) => (by === "doi" ? /^10\.\S+$/.test(i) : /^W\d{1,15}$/.test(i))))];
+  const out: Candidate[] = [];
+  for (let i = 0; i < clean.length; i += 50) {
+    const fields = "id,doi,title,display_name,publication_year,type,open_access,primary_location,authorships,cited_by_count,abstract_inverted_index,ids" + (withReferences ? ",referenced_works" : "");
+    out.push(...parseOpenAlex(await oaJson(openAlexWorksByIdsUrl(openalex(), by, clean.slice(i, i + 50), oaKey(), fields), fetchImpl)));
+  }
+  return out;
 }

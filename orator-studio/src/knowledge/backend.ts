@@ -117,6 +117,9 @@ function defaults(table: TableName, user: string): Row {
     comments: { id: uuid(), author_id: user, resolved: false, created_at: t },
     review_flags: { id: uuid(), cause_type: null, cause_id: null, created_at: t, resolved_at: null },
     search_runs: { id: uuid(), owner_id: user, topic_id: null, created_at: t },
+    ingest_jobs: { id: uuid(), owner_id: user, title: "Ingestion", status: "collecting", batch_id: null, method: null, estimate_usd: null, topics: null, error: null, created_at: t, updated_at: t },
+    ingest_items: { id: uuid(), owner_id: user, citation: "", short: "", year: null, ids: {}, access: null, pages: null, page_labels: {}, referenced: [], status: "waiting", reading: null, shared: false, error: null, source_id: null, position: 0, created_at: t, updated_at: t },
+    to_explore: { id: uuid(), owner_id: user, year: null, ids: {}, url: null, came_from: "", came_from_item: null, status: "waiting", created_at: t },
   };
   return base[table];
 }

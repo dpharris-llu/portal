@@ -78,6 +78,10 @@ In Supabase → SQL Editor → New query, run each of these files from `supabase
 
 Then reload the site. To check the database rules locally before a change like this: `sudo scripts/test-db.sh` runs every migration on a throwaway Postgres and tests the access rules.
 
+## Ingestion (bring in your body of work)
+
+Run `supabase/migrations/0009_ingestion.sql` once in the SQL Editor (it only adds tables: ingestion jobs, their items, and sources worth exploring). Nothing else to set: ingestion uses `ANTHROPIC_API_KEY` (Message Batches at half price), `OPENALEX_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (shared readings and usage records). Reading runs on Anthropic's side; the page checks every minute while open and collects the results on the server once the batch has finished, usually within an hour and always within 24 hours. Results stay available to collect for 29 days.
+
 ## Inviting people
 
 OratorStudio is invite-only: open sign-ups are off in Supabase (Authentication → Sign In / Providers → "Allow new users to sign up" off), and administrators invite people on the **People** page (`/people`, in the top bar for administrators).

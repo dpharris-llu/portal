@@ -81,6 +81,7 @@ export default function DiscoverPage() {
             <h1>What&apos;s out there?</h1>
             <p className="lede">Explore an idea, find evidence in trusted databases, or add your own. What you keep becomes your Body of Knowledge: sources and the facts drawn from them, ready for any topic.</p>
           </div>
+          <Link href="/discover/ingest" className="button">Bring in your body of work</Link>
         </header>
 
         <div className="discover-tabs" role="tablist" aria-label="Ways to discover">

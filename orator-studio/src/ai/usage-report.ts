@@ -33,6 +33,8 @@ export const TASK_LABEL: Record<string, string> = {
   explore: "Explore an idea",
   annotate: "Draft an annotation",
   observe: "Observe a topic",
+  ingest_read: "Read in the background (batch, half price)",
+  propose_topics: "Propose topics from your work",
 };
 
 function empty(): Totals {

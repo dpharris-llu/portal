@@ -19,11 +19,15 @@ function db(): SupabaseClient | null {
   return admin;
 }
 
-/** The reading method: a new model or new instructions mean readings are made afresh. */
-export const readingMethod = () => `${modelFor("read_paper").model}/${READING_VERSION}`;
+/**
+ * The reading method: a new model or new instructions mean readings are made
+ * afresh. `variant` "own" is the reading of an author's own writing (findings
+ * plus the statements they made), shared among its co-authors.
+ */
+export const readingMethod = (variant = "") => `${modelFor("read_paper").model}/${READING_VERSION}${variant ? `/${variant}` : ""}`;
 
 /** The key for one text read by the current method. */
-export const readingKey = (text: string) => createHash("sha256").update(readingMethod()).update("\u0000").update(text).digest("hex");
+export const readingKey = (text: string, variant = "") => createHash("sha256").update(readingMethod(variant)).update("\u0000").update(text).digest("hex");
 
 export async function sharedReading(key: string): Promise<{ reading: unknown; at: string } | null> {
   const d = db();
@@ -34,9 +38,9 @@ export async function sharedReading(key: string): Promise<{ reading: unknown; at
   return { reading: data.reading, at: data.created_at as string };
 }
 
-export async function storeReading(key: string, reading: unknown, title: string, replacedReason?: string): Promise<void> {
+export async function storeReading(key: string, reading: unknown, title: string, replacedReason?: string, variant = ""): Promise<void> {
   const d = db();
   if (!d) return;
-  const { error } = await d.from("shared_readings").upsert({ key, method: readingMethod(), reading, title: title.slice(0, 300), created_at: new Date().toISOString(), ...(replacedReason ? { replaced_reason: replacedReason } : {}) });
+  const { error } = await d.from("shared_readings").upsert({ key, method: readingMethod(variant), reading, title: title.slice(0, 300), created_at: new Date().toISOString(), ...(replacedReason ? { replaced_reason: replacedReason } : {}) });
   if (error) console.error("[shared readings] not stored:", error.message);
 }

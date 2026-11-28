@@ -189,6 +189,72 @@ export interface SearchRun {
   created_at: string;
 }
 
+/** The ingestion engine (0009): one ingestion, its items, and sources worth exploring. */
+export type IngestStatus = "collecting" | "reading" | "review" | "done" | "cancelled";
+export interface IngestJob {
+  id: Id;
+  owner_id: Id;
+  title: string;
+  status: IngestStatus;
+  batch_id: string | null;
+  method: string | null;
+  estimate_usd: number | null;
+  /** Topics Claude proposed from the readings, before the author accepts them. */
+  topics: ProposedTopic[] | null;
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface ProposedTopic {
+  name: string;
+  keywords: string[];
+  description: string;
+  /** Positions of the items it draws on. */
+  items: number[];
+  /** Set when the author accepted it (the new or matching topic) or dismissed it. */
+  topic_id?: Id | null;
+  dismissed?: boolean;
+}
+export type ItemStatus = "waiting" | "no_text" | "reading" | "read" | "failed" | "kept" | "skipped";
+export interface IngestItem {
+  id: Id;
+  job_id: Id;
+  owner_id: Id;
+  /** The author's own writing, or others' work they collected. */
+  kind: "own" | "collected";
+  origin: "openalex" | "upload" | "library";
+  title: string;
+  citation: string;
+  short: string;
+  year: string | null;
+  ids: Record<string, string>;
+  access: Access | null;
+  pages: { page: number; text: string }[] | null;
+  page_labels: Record<string, string>;
+  referenced: string[];
+  status: ItemStatus;
+  /** Claude's checked reading (CheckedReading, plus statements for own writing). */
+  reading: unknown;
+  shared: boolean;
+  error: string | null;
+  source_id: Id | null;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+export interface ToExplore {
+  id: Id;
+  owner_id: Id;
+  title: string;
+  year: string | null;
+  ids: Record<string, string>;
+  url: string | null;
+  came_from: string;
+  came_from_item: Id | null;
+  status: "waiting" | "kept" | "dismissed";
+  created_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -206,6 +272,9 @@ export interface Tables {
   comments: Comment;
   review_flags: ReviewFlag;
   search_runs: SearchRun;
+  ingest_jobs: IngestJob;
+  ingest_items: IngestItem;
+  to_explore: ToExplore;
 }
 export type TableName = keyof Tables;
 
@@ -226,4 +295,7 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   comments: ["id"],
   review_flags: ["id"],
   search_runs: ["id"],
+  ingest_jobs: ["id"],
+  ingest_items: ["id"],
+  to_explore: ["id"],
 };

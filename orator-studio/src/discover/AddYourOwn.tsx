@@ -6,7 +6,6 @@
  * or The Passion Translation typed by you).
  */
 import { useMemo, useState } from "react";
-import { paperPages } from "@/evidence/text";
 import { knowledge } from "@/knowledge/client";
 import type { Source } from "@/knowledge/types";
 import { BiblePanel, type KeptPassage, type ScriptureHost } from "@/components/research/BiblePanel";
@@ -59,12 +58,13 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
   async function pick(f: File) {
     setError("");
     setDoc(null);
-    setStatus("Reading the PDF…");
+    setStatus("Reading the file…");
     try {
-      const { readPdf } = await import("@/documents/pdf");
-      setDoc({ name: f.name, pages: paperPages(await readPdf(new Uint8Array(await f.arrayBuffer()))) });
-    } catch {
-      setError("This file couldn't be read. It needs to be a PDF with selectable text.");
+      const { readAnyDocument } = await import("@/documents/office");
+      const d = await readAnyDocument(f);
+      setDoc({ name: f.name, pages: d.pages, labels: d.labels, context: d.context });
+    } catch (e) {
+      setError(e instanceof Error && e.message && !/pdf/i.test(e.name) ? e.message : "This file couldn't be read. A PDF needs selectable text.");
     } finally {
       setStatus("");
     }
@@ -95,15 +95,15 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
   return (
     <section className="stack" style={{ gap: 12 }} aria-label="Add your own">
       <div className="row">
-        <button className={mode === "pdf" ? "small primary" : "small"} onClick={() => setMode(mode === "pdf" ? null : "pdf")}>Upload a PDF</button>
+        <button className={mode === "pdf" ? "small primary" : "small"} onClick={() => setMode(mode === "pdf" ? null : "pdf")}>Upload a file</button>
         <button className={mode === "know" ? "small primary" : "small"} onClick={() => setMode(mode === "know" ? null : "know")}>Something you know</button>
         <button className={mode === "bible" ? "small primary" : "small"} onClick={() => setMode(mode === "bible" ? null : "bible")}>Scripture</button>
       </div>
       {mode === "pdf" && (
         <div className="add-box stack" style={{ gap: 10 }}>
           <label>
-            A paper, report or your own writing (PDF)
-            <input type="file" accept="application/pdf,.pdf" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
+            A paper, report or your own writing (PDF, Word, PowerPoint or Excel)
+            <input type="file" accept=".pdf,.docx,.pptx,.xlsx" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
           </label>
           {status && <p className="small" role="status">{status}</p>}
           {doc && (

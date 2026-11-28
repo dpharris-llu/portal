@@ -38,6 +38,7 @@ type Work = {
   cited_by_count?: number | null;
   abstract_inverted_index?: Record<string, number[]> | null;
   ids?: { pmid?: string | null; pmcid?: string | null } | null;
+  referenced_works?: string[] | null;
 };
 
 const tail = (url: string | null | undefined, re: RegExp) => (url ? re.exec(url)?.[1] : undefined);
@@ -74,7 +75,59 @@ export function parseOpenAlex(json: unknown): Candidate[] {
         access: pmcid && w.open_access?.is_oa ? "full text" : abstract ? "abstract" : "link only",
         url: doi ? `https://doi.org/${doi}` : w.primary_location?.landing_page_url || `https://openalex.org/${key}`,
         badges,
+        ...(w.referenced_works ? { referenced: w.referenced_works.flatMap((r) => tail(r, /(W\d+)$/) ?? []) } : {}),
       },
     ];
   });
 }
+
+// ---- The ingestion engine: an author's own works, a library's DOIs, cited works ----
+
+export type Author = { id: string; name: string; orcid?: string; works: number; cited: number; institution?: string; topics: string[] };
+
+const AUTHOR_FIELDS = "id,display_name,orcid,works_count,cited_by_count,last_known_institutions,topics";
+
+/** Authors by name, or the one with this ORCID ("0000-0002-1825-0097"). */
+export function openAlexAuthorsUrl(base: string, q: string, apiKey?: string): string {
+  const orcid = /\b(\d{4}-\d{4}-\d{4}-\d{3}[\dX])\b/i.exec(q)?.[1];
+  const p = new URLSearchParams({ select: AUTHOR_FIELDS, "per-page": "10" });
+  if (orcid) p.set("filter", `orcid:${orcid.toUpperCase()}`);
+  else p.set("search", q);
+  if (apiKey) p.set("api_key", apiKey);
+  return `${base}/authors?${p.toString()}`;
+}
+
+export function parseAuthors(json: unknown): Author[] {
+  type A = { id?: string; display_name?: string; orcid?: string | null; works_count?: number; cited_by_count?: number; last_known_institutions?: { display_name?: string }[] | null; topics?: { display_name?: string }[] | null };
+  return (((json as { results?: A[] })?.results ?? []) as A[]).flatMap((a) => {
+    const id = tail(a.id, /(A\d+)$/);
+    if (!id || !a.display_name) return [];
+    return [
+      {
+        id,
+        name: a.display_name,
+        ...(a.orcid ? { orcid: tail(a.orcid, /(\d{4}-\d{4}-\d{4}-\d{3}[\dX])/i) } : {}),
+        works: a.works_count ?? 0,
+        cited: a.cited_by_count ?? 0,
+        ...(a.last_known_institutions?.[0]?.display_name ? { institution: a.last_known_institutions[0].display_name } : {}),
+        topics: (a.topics ?? []).slice(0, 3).flatMap((t) => (t.display_name ? [t.display_name] : [])),
+      },
+    ];
+  });
+}
+
+/** One page of an author's works, newest first, with what each cites. `cursor` "*" starts. */
+export function openAlexWorksByAuthorUrl(base: string, authorId: string, cursor = "*", apiKey?: string): string {
+  const p = new URLSearchParams({ filter: `author.id:${authorId}`, sort: "publication_year:desc", "per-page": "100", cursor, select: `${FIELDS},referenced_works` });
+  if (apiKey) p.set("api_key", apiKey);
+  return `${base}/works?${p.toString()}`;
+}
+
+/** Works by DOI or OpenAlex id, up to 50 at once (OpenAlex's limit for an OR filter). */
+export function openAlexWorksByIdsUrl(base: string, by: "doi" | "openalex", ids: string[], apiKey?: string, fields = FIELDS): string {
+  const p = new URLSearchParams({ filter: `${by}:${ids.slice(0, 50).join("|")}`, "per-page": "50", select: fields });
+  if (apiKey) p.set("api_key", apiKey);
+  return `${base}/works?${p.toString()}`;
+}
+
+export const nextCursor = (json: unknown): string | null => (json as { meta?: { next_cursor?: string | null } })?.meta?.next_cursor ?? null;

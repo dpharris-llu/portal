@@ -56,3 +56,12 @@ select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'stranger sees public source: ' || count(*) from sources;
 select 'stranger sees its facts: ' || count(*) from facts;
 select 'stranger still sees topic: ' || count(*) from topics;
+-- INGESTION (0009): an author's jobs, items and sources to explore are theirs alone
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into ingest_jobs (id, title) values ('ffffffff-0000-0000-0000-000000000001', 'My work') returning 'ingest job saved and returned: ' || title;
+insert into ingest_items (job_id, kind, origin, title) values ('ffffffff-0000-0000-0000-000000000001', 'own', 'upload', 'A made-up sermon') returning 'ingest item saved and returned: ' || title;
+insert into to_explore (title) values ('A cited work') returning 'source to explore saved and returned';
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select 'colleague sees ingest jobs: ' || count(*) from ingest_jobs;
+select 'colleague sees ingest items: ' || count(*) from ingest_items;
+select 'colleague sees sources to explore: ' || count(*) from to_explore;

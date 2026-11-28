@@ -32,6 +32,10 @@ export const TASK_MODELS: Record<string, TaskModel> = {
   annotate: { model: HAIKU, effort: "medium" },
   // Observations on a topic's facts: careful reading, checked citations.
   observe: { model: SONNET, effort: "high" },
+  // The ingestion engine: reading in the background, at batch prices, the same way as read_paper.
+  ingest_read: { model: SONNET, effort: "high" },
+  // Organizing what was read into proposed topics; the author accepts each.
+  propose_topics: { model: SONNET, effort: "medium" },
 };
 
 export function modelFor(task: string): TaskModel {

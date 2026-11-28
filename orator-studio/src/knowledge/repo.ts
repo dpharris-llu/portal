@@ -5,7 +5,7 @@
  * decides where the rows live.
  */
 import type { Backend } from "./backend";
-import type { Assertion, AssertionFact, Fact, Id, LinkRole, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
@@ -174,6 +174,63 @@ export function repo(db: Backend) {
 
     // ---------- Search record ----------
     recordSearch: (record: unknown, topicId: Id | null = null) => one(db.insert("search_runs", [{ record, topic_id: topicId }])),
+
+    // ---------- Ingestion (F-143 to F-147) ----------
+    listIngestJobs: () => db.select("ingest_jobs").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    createIngestJob: (title: string) => one(db.insert("ingest_jobs", [{ title: title.trim() || "Ingestion" }])),
+    updateIngestJob: (id: Id, patch: Partial<Pick<IngestJob, "title" | "status" | "topics" | "estimate_usd" | "error">>) => one(db.update("ingest_jobs", { id }, { ...patch, updated_at: new Date().toISOString() })),
+    async deleteIngestJob(id: Id) {
+      await db.remove("ingest_items", { job_id: id });
+      await db.remove("ingest_jobs", { id });
+    },
+    async ingestJob(id: Id): Promise<{ job: IngestJob; items: IngestItem[] }> {
+      const [job] = await db.select("ingest_jobs", { id });
+      if (!job) throw new Error("This ingestion isn't there, or isn't yours.");
+      const items = (await db.select("ingest_items", { job_id: id })).sort((a, b) => a.position - b.position);
+      return { job, items };
+    },
+    async addIngestItems(jobId: Id, items: Array<Pick<IngestItem, "kind" | "origin" | "title"> & Partial<IngestItem>>) {
+      if (!items.length) return [];
+      const have = await db.select("ingest_items", { job_id: jobId });
+      const start = have.reduce((n, i) => Math.max(n, i.position + 1), 0);
+      return db.insert("ingest_items", items.map((x, i) => ({ ...x, job_id: jobId, position: start + i })));
+    },
+    updateIngestItem: (id: Id, patch: Partial<Omit<IngestItem, "id" | "owner_id" | "job_id" | "created_at">>) => one(db.update("ingest_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
+    removeIngestItem: (id: Id) => db.remove("ingest_items", { id }),
+
+    /**
+     * Keep an ingested item (F-144, F-145): the source and the facts the author
+     * chose into the Body of Knowledge, linked to the topics chosen; and each
+     * statement from their own writing that they still hold, as their
+     * assertion in the topics they chose for it. The statement's quote is kept
+     * as a fact of the source, so the assertion cites where they wrote it.
+     */
+    async keepIngested(
+      item: IngestItem,
+      source: NewSource,
+      facts: NewFact[],
+      opts: { topicIds?: Id[]; statements?: Array<{ text: string; quote: string; page: number | null; topicIds: Id[] }> } = {},
+    ) {
+      const statements = (opts.statements ?? []).filter((s) => s.text.trim() && s.topicIds.length);
+      const kept: { source: Source; facts: Fact[] } = await api.keepSource({ ...source, origin: "ingested" }, [...(facts ?? []), ...statements.map((s) => ({ kind: "statement" as const, text: s.quote, quote: s.quote, page: s.page, checked: true }))]);
+      const ownFacts = kept.facts.slice(kept.facts.length - statements.length);
+      const topics = new Set([...(opts.topicIds ?? []), ...statements.flatMap((s) => s.topicIds)]);
+      for (const t of topics) await db.insert("topic_sources", [{ topic_id: t, source_id: kept.source.id, note: "", linked_by: "author" }]);
+      const assertions: Assertion[] = [];
+      for (const [i, s] of statements.entries())
+        for (const t of s.topicIds) assertions.push(await one(db.insert("assertions", [{ topic_id: t, text: s.text.trim(), origin: "own_writing" as const, own_fact_id: ownFacts[i]?.id ?? null }])));
+      await db.update("ingest_items", { id: item.id }, { status: "kept", source_id: kept.source.id, updated_at: new Date().toISOString() });
+      return { ...kept, assertions };
+    },
+
+    listToExplore: (status: ToExplore["status"] = "waiting") => db.select("to_explore", { status }).then((r) => r.sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    async addToExplore(rows: Array<Pick<ToExplore, "title"> & Partial<ToExplore>>) {
+      const have = await db.select("to_explore");
+      const seen = new Set(have.flatMap((r) => [r.ids?.openalex, r.ids?.doi?.toLowerCase(), r.title.toLowerCase()].filter(Boolean)));
+      const fresh = rows.filter((r) => ![r.ids?.openalex, r.ids?.doi?.toLowerCase(), r.title.toLowerCase()].some((k) => k && seen.has(k)));
+      return fresh.length ? db.insert("to_explore", fresh) : [];
+    },
+    setToExplore: (id: Id, status: ToExplore["status"]) => one(db.update("to_explore", { id }, { status })),
   };
   return api;
 }
