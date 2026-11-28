@@ -78,3 +78,14 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 insert into outline_item_facts (item_id, fact_id, presentation_id, role) select id, 'bbbbbbbb-0000-0000-0000-000000000002', presentation_id, 'qualifies' from outline_items limit 1 returning 'outline evidence linked and returned: ' || role;
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'stranger sees outline evidence: ' || count(*) from outline_item_facts;
+-- LIBRARY (0013): personal items and files are private; LLU's are readable by all, added by administrators only
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into library_items (kind, title, storage_path) values ('image', 'My photo', '11111111-1111-1111-1111-111111111111/a.jpg') returning 'library item saved and returned: ' || title;
+insert into storage.objects (bucket_id, name) values ('library', '11111111-1111-1111-1111-111111111111/a.jpg') returning 'own file stored: ' || name;
+insert into storage.objects (bucket_id, name) values ('library', '22222222-2222-2222-2222-222222222222/x.jpg');
+select 'files in another person''s folder after attempt: ' || count(*) from storage.objects where name like '2222%';
+insert into library_items (scope, kind, title, storage_path) values ('llu', 'image', 'LLU logo', 'llu/logo.png');
+select 'LLU items added by a non-administrator: ' || count(*) from library_items where scope = 'llu';
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'stranger sees library items: ' || count(*) from library_items;
+select 'stranger sees files: ' || count(*) from storage.objects;

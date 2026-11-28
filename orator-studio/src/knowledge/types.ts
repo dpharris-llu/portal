@@ -304,6 +304,32 @@ export interface OutlineItemFact {
   created_at: string;
 }
 
+/** The Library (0013): images, files and links that aren't evidence (F-160). */
+export type LibraryKind = "image" | "file" | "link" | "video";
+export interface LibraryItem {
+  id: Id;
+  owner_id: Id | null;
+  /** A person's own, or the LLU library (added by administrators, used by everyone). */
+  scope: "personal" | "llu";
+  kind: LibraryKind;
+  role: "illustration" | "evidence";
+  title: string;
+  tags: string[];
+  url: string | null;
+  /** The file's name in storage: "<user>/<id>-<name>" online, "local:<id>" in local mode. */
+  storage_path: string | null;
+  mime: string | null;
+  size_bytes: number | null;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  credit: string;
+  /** For an image kept as evidence: its source in the Body of Knowledge. */
+  source_id: Id | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -327,6 +353,7 @@ export interface Tables {
   outline_sections: OutlineSection;
   outline_items: OutlineItem;
   outline_item_facts: OutlineItemFact;
+  library_items: LibraryItem;
 }
 export type TableName = keyof Tables;
 
@@ -353,4 +380,5 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   outline_sections: ["id"],
   outline_items: ["id"],
   outline_item_facts: ["item_id", "fact_id"],
+  library_items: ["id"],
 };

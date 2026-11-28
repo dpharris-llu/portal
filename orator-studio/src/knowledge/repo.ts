@@ -6,7 +6,7 @@
  */
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
-import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
@@ -237,6 +237,13 @@ export function repo(db: Backend) {
       const items = draft.sections.flatMap((s, si) => s.items.map((i, position) => ({ presentation_id: presentationId, section_id: sections.find((x) => x.position === si)!.id, position, page_type: i.page_type, intent: i.intent, label: i.label ?? "", minutes: i.minutes ?? null, suggested_by: suggestedBy })));
       if (items.length) await db.insert("outline_items", items);
     },
+
+    // ---------- The Library (0013) ----------
+    /** Your items and the LLU library's, newest first. */
+    listLibrary: () => db.select("library_items").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    addLibraryItem: (item: Pick<LibraryItem, "kind" | "title"> & Partial<Omit<LibraryItem, "id" | "owner_id" | "created_at" | "updated_at">>) => one(db.insert("library_items", [item])),
+    updateLibraryItem: (id: Id, patch: Partial<Pick<LibraryItem, "title" | "tags" | "alt" | "credit" | "role" | "source_id" | "url" | "kind">>) => one(db.update("library_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
+    removeLibraryItem: (id: Id) => db.remove("library_items", { id }),
 
     // ---------- Evidence for the outline (0012) ----------
     /** The facts linked to a presentation's outline items, with their sources. */

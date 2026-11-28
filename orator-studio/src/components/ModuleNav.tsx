@@ -44,6 +44,11 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
           <span>{m.name}</span>
         </Link>
       ))}
+      {/* Not a module: images, files and links used across them (F-160). */}
+      <Link href="/library" className="side-link side-extra" aria-current={/^\/library(\/|$)/.test(path) ? "page" : undefined}>
+        <Icon name="library" size={22} />
+        <span>Library</span>
+      </Link>
     </nav>
   );
 }

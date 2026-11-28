@@ -83,8 +83,10 @@ export function BlockEditor({
       )}
       {block.type === "image" && (
         <>
-          {block.src.startsWith("asset:") ? (
-            <p className="muted small">Imported image (stored on this device)</p>
+          {block.src.startsWith("library:") ? (
+            <p className="muted small">From your Library</p>
+          ) : block.src.startsWith("asset:") ? (
+            <p className="muted small">Imported image, kept only in this browser: Library → “Bring them into your Library” makes it available everywhere</p>
           ) : (
             <input aria-label="Image URL" placeholder="https://…" value={block.src} onChange={(e) => set({ src: e.target.value })} />
           )}
