@@ -16,7 +16,7 @@ drop table if exists
   public.presentation_ops, public.presentations,
   public.deck_ops, public.decks,
   public.live_votes, public.live_questions, public.live_responses, public.live_devices, public.live_polls, public.live_sessions,
-  public.ai_usage, public.invitations, public.app_admins,
+  public.ai_usage, public.invitations, public.app_admins, public.shared_readings,
   public.memberships, public.tenants
   cascade;
 

@@ -14,6 +14,9 @@ import { normalize, numbersInText, numbersNotOn, quoteFound, type PaperPage } fr
 // ---- 1. Reading a paper ----
 
 const Quoted = z.object({ text: z.string(), quote: z.string(), page: z.number().int() });
+/** The reading instructions' version: change it when readPaperPrompt changes, so shared readings are made afresh. */
+export const READING_VERSION = "2026-11-28";
+
 export const PaperReading = z.object({
   citation: z.object({ title: z.string(), authors: z.array(z.string()), year: z.string().optional(), venue: z.string().optional(), doi: z.string().optional() }),
   design: z.string(),
@@ -23,7 +26,15 @@ export const PaperReading = z.object({
 });
 export type PaperReading = z.infer<typeof PaperReading>;
 
-export const ReadRequest = z.object({ fileName: z.string().max(300), text: z.string().max(200_000) });
+export const ReadRequest = z.object({
+  fileName: z.string().max(300),
+  text: z.string().max(200_000),
+  /** A text from the public databases: its reading is shared, and it isn't charged to the person. */
+  shared: z.boolean().optional(),
+  /** Read afresh, replacing any shared reading (for example, because it was wrong). */
+  fresh: z.boolean().optional(),
+  freshReason: z.string().max(300).optional(),
+});
 
 export function readPaperPrompt(fileName: string, text: string, context?: string): string {
   return [

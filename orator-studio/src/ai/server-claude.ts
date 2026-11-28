@@ -11,11 +11,12 @@ import { fallbackParams, modelFor } from "./models";
 import { overBudget, recordUsage, type UsageRecord } from "./usage";
 
 
-export async function guard(): Promise<NextResponse | null> {
+/** `shared` requests (reading public papers) are the institution's, so the personal monthly limit doesn't apply. */
+export async function guard(opts: { shared?: boolean } = {}): Promise<NextResponse | null> {
   if (!aiConfigured()) return NextResponse.json({ error: "Claude isn't connected to this server. Set ANTHROPIC_API_KEY.", code: "not_configured" }, { status: 501 });
   const access = await serverAccess();
   if (!access.ok) return NextResponse.json({ error: access.error, code: "not_granted" }, { status: access.status });
-  const budget = await overBudget();
+  const budget = opts.shared ? null : await overBudget();
   if (budget) return NextResponse.json({ error: budget, code: "over_budget" }, { status: 402 });
   return null;
 }
@@ -25,8 +26,19 @@ export async function guard(): Promise<NextResponse | null> {
  * where the answer goes in the response.
  */
 export async function claudeJson<T extends z.ZodType>(prompt: string, schema: T, key: string, task: string): Promise<NextResponse> {
+  const r = await claudeValue(prompt, schema, task);
+  return "value" in r ? NextResponse.json({ [key]: r.value }) : r.response;
+}
+
+/**
+ * Ask Claude and get back the checked value, or the error response to send.
+ * `shared` marks the request as institutional (reading a public paper): it is
+ * recorded, but doesn't count toward anyone's monthly limit.
+ */
+export async function claudeValue<T extends z.ZodType>(prompt: string, schema: T, task: string, opts: { shared?: boolean } = {}): Promise<{ value: z.infer<T> } | { response: NextResponse }> {
   const started = Date.now();
-  const record = (r: Omit<UsageRecord, "task" | "latencyMs">) => recordUsage({ task, latencyMs: Date.now() - started, ...r });
+  const record = (r: Omit<UsageRecord, "task" | "latencyMs">) => recordUsage({ task, latencyMs: Date.now() - started, shared: opts.shared, ...r });
+  const fail = (body: Record<string, string>, status: number) => ({ response: NextResponse.json(body, { status }) });
   const { model, effort } = modelFor(task);
   try {
     const client = new Anthropic();
@@ -41,11 +53,11 @@ export async function claudeJson<T extends z.ZodType>(prompt: string, schema: T,
     const usage = { requestId: stream.request_id ?? null, summary: summarize(model, response.model, response.usage) };
     if (response.stop_reason === "refusal") {
       await record({ ...usage, status: "refused" });
-      return NextResponse.json({ error: "Claude declined this request.", code: "refused" }, { status: 422 });
+      return fail({ error: "Claude declined this request.", code: "refused" }, 422);
     }
     if (response.stop_reason === "max_tokens") {
       await record({ ...usage, status: "too_long" });
-      return NextResponse.json({ error: "Claude's answer was too long. Try fewer papers or rows.", code: "invalid_json" }, { status: 502 });
+      return fail({ error: "Claude's answer was too long. Try fewer papers or rows.", code: "invalid_json" }, 502);
     }
     const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
     const json = safeJson(text);
@@ -53,13 +65,13 @@ export async function claudeJson<T extends z.ZodType>(prompt: string, schema: T,
     // Which fields failed (paths only, never the content), so a paid but unusable answer can be fixed.
     const why = parsed.success ? undefined : json === null ? "not JSON" : parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.code}`).join("; ");
     await record({ ...usage, status: parsed.success ? "ok" : "unreadable", error: why });
-    if (!parsed.success) return NextResponse.json({ error: "Claude's answer couldn't be read. Try again.", code: "invalid_json" }, { status: 502 });
-    return NextResponse.json({ [key]: parsed.data });
+    if (!parsed.success) return fail({ error: "Claude's answer couldn't be read. Try again.", code: "invalid_json" }, 502);
+    return { value: parsed.data };
   } catch (e) {
     await record({ status: "error", requestId: (e as { requestID?: string }).requestID ?? null, error: explain(e) });
-    if (e instanceof Anthropic.RateLimitError) return NextResponse.json({ error: "Claude is busy. Try again shortly.", code: "rate_limited" }, { status: 429 });
+    if (e instanceof Anthropic.RateLimitError) return fail({ error: "Claude is busy. Try again shortly.", code: "rate_limited" }, 429);
     console.error("Claude request failed", e);
-    return NextResponse.json({ error: explain(e), code: "upstream_error" }, { status: 502 });
+    return fail({ error: explain(e), code: "upstream_error" }, 502);
   }
 }
 

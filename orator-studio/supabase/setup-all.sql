@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0007). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0008). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -21,7 +21,7 @@ drop table if exists
   public.presentation_ops, public.presentations,
   public.deck_ops, public.decks,
   public.live_votes, public.live_questions, public.live_responses, public.live_devices, public.live_polls, public.live_sessions,
-  public.ai_usage, public.invitations, public.app_admins,
+  public.ai_usage, public.invitations, public.app_admins, public.shared_readings,
   public.memberships, public.tenants
   cascade;
 
@@ -1160,3 +1160,32 @@ create policy "read presentations" on public.presentations for select using (
   owner_id = (select auth.uid())
   or exists (select 1 from public.members m where m.object_type = 'presentation' and m.object_id = id and m.user_id = (select auth.uid()))
 );
+
+-- ===== Part 2: migrations/0008_shared_readings.sql =====
+-- Shared readings of public papers. A paper from the public databases
+-- (PubMed, PubMed Central, OpenAlex, ClinicalTrials.gov) reads the same for
+-- everyone, so Claude's reading of a given text is kept once and reused by
+-- anyone who opens the same text. Keyed by a hash of the exact text and the
+-- reading method (model and instructions), so a new method reads afresh.
+-- Only Claude's proposed findings are shared: which facts a person keeps,
+-- their annotations and assertions stay theirs. Uploaded files are never
+-- shared. Written and read only by the server (service key); no access for
+-- signed-in users directly.
+--
+-- Reading public papers is an institutional cost: those requests are marked
+-- shared in ai_usage and don't count toward anyone's monthly limit.
+
+create table if not exists public.shared_readings (
+  key text primary key,
+  method text not null,
+  reading jsonb not null,
+  title text,
+  uses integer not null default 0,
+  created_at timestamptz not null default now(),
+  last_used_at timestamptz,
+  replaced_reason text
+);
+alter table public.shared_readings enable row level security;
+grant all on public.shared_readings to service_role;
+
+alter table public.ai_usage add column if not exists shared boolean not null default false;

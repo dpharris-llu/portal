@@ -17,7 +17,9 @@ import type { UsageSummary } from "./pricing";
 
 export type UsageRecord = {
   task: string;
-  status: "ok" | "refused" | "too_long" | "unreadable" | "error";
+  status: "ok" | "refused" | "too_long" | "unreadable" | "error" | "reused";
+  /** Institutional, not personal: reading a public paper. Recorded, but not counted toward the monthly limit. */
+  shared?: boolean;
   latencyMs: number;
   requestId?: string | null;
   summary?: UsageSummary | null;
@@ -73,11 +75,12 @@ export async function recordUsage(r: UsageRecord): Promise<void> {
       thinking_tokens: s?.thinking ?? null,
       cache_read_tokens: s?.cacheRead ?? 0,
       cache_write_tokens: s?.cacheWrite ?? 0,
-      cost_usd: s?.costUsd ?? null,
+      cost_usd: r.status === "reused" ? 0 : (s?.costUsd ?? null),
       attempts: s?.attempts ?? [],
       latency_ms: Math.round(r.latencyMs),
       request_id: r.requestId ?? null,
       error: r.error?.slice(0, 300) ?? null,
+      shared: Boolean(r.shared),
     };
     // One line per request in the server log (Vercel → Logs), whatever else happens.
     console.info("[ai-usage]", JSON.stringify({ ...row, attempts: undefined }));
@@ -115,7 +118,8 @@ export async function overBudget(): Promise<string | null> {
 async function monthCost(db: SupabaseClient, tenantId: string): Promise<number> {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const { data, error } = await db.from("ai_usage").select("cost_usd").eq("tenant_id", tenantId).gte("created_at", start);
+  // Shared requests (reading public papers) are the institution's, not the person's.
+  const { data, error } = await db.from("ai_usage").select("cost_usd").eq("tenant_id", tenantId).eq("shared", false).gte("created_at", start);
   if (error) throw new Error(error.message);
   return (data ?? []).reduce((n, r) => n + Number(r.cost_usd ?? 0), 0);
 }

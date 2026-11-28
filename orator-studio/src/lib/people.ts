@@ -76,7 +76,7 @@ export async function listPeople(): Promise<Person[]> {
     allUsers(db),
     db.from("app_admins").select("user_id"),
     db.from("invitations").select("email,user_id,invited_by,created_at").order("created_at", { ascending: false }),
-    db.from("ai_usage").select("user_id,cost_usd").gte("created_at", monthStart),
+    db.from("ai_usage").select("user_id,cost_usd").eq("shared", false).gte("created_at", monthStart),
   ]);
   const adminIds = new Set((admins.data ?? []).map((r) => r.user_id as string));
   const emailOf = new Map(users.map((u) => [u.id, u.email ?? ""]));

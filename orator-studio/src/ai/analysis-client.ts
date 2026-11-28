@@ -59,6 +59,8 @@ export async function askClaudeFor<T>(opts: {
   key: string;
   signal?: AbortSignal;
   onProgress?: (chars: number) => void;
+  /** The server's whole answer, for routes that say more than the value (a shared reading reused). */
+  onResponse?: (json: Record<string, unknown>) => void;
 }): Promise<{ value: T; via: Transport }> {
   const sample = await claudeSample();
   if (sample) {
@@ -91,6 +93,7 @@ export async function askClaudeFor<T>(opts: {
   }
   const value = opts.parse(json[opts.key]);
   if (value === null) throw new ClaudeError(MESSAGES.invalid_json, "invalid_json");
+  opts.onResponse?.(json);
   return { value, via: "api" };
 }
 

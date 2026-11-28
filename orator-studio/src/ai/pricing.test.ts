@@ -65,3 +65,21 @@ describe("standard models", () => {
     expect(summarize("claude-haiku-5-5", "claude-haiku-5-5", { input_tokens: 200_000, output_tokens: 1_000_000 }).costUsd).toBeCloseTo(0.1 + 2.5, 10);
   });
 });
+
+describe("shared public-paper reading", () => {
+  it("keeps the institution's reading apart from what counts toward a person's limit", () => {
+    const base = { presentation_id: null, task: "read_paper", served_model: "claude-sonnet-5-5", fell_back: false, input_tokens: 1000, output_tokens: 500, thinking_tokens: null, cache_read_tokens: 0, cache_write_tokens: 0, latency_ms: 1000, created_at: "2026-11-20T10:00:00Z" };
+    const r = report(
+      [
+        { ...base, status: "ok", cost_usd: 0.05, shared: true },
+        { ...base, status: "reused", cost_usd: 0, shared: true },
+        { ...base, task: "probe", status: "ok", cost_usd: 0.04 },
+      ],
+      new Date("2026-11-28T00:00:00Z"),
+    );
+    expect(r.personal.cost).toBeCloseTo(0.04, 10);
+    expect(r.shared.cost).toBeCloseTo(0.05, 10);
+    expect(r.reused).toBe(1);
+    expect(r.thisMonth.failed).toBe(0);
+  });
+});

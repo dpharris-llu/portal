@@ -66,7 +66,7 @@ export default async function UsagePage() {
     if (!auth.user) problem = "Sign in to see Claude usage.";
     else {
       const [u, p] = await Promise.all([
-        sb.from("ai_usage").select("created_at,presentation_id,task,status,served_model,fell_back,input_tokens,output_tokens,thinking_tokens,cache_read_tokens,cache_write_tokens,cost_usd,latency_ms").order("created_at", { ascending: false }).limit(5000),
+        sb.from("ai_usage").select("created_at,presentation_id,task,status,served_model,fell_back,input_tokens,output_tokens,thinking_tokens,cache_read_tokens,cache_write_tokens,cost_usd,latency_ms,shared").order("created_at", { ascending: false }).limit(5000),
         sb.from("presentations").select("id,title"),
       ]);
       if (u.error) problem = /ai_usage/.test(u.error.message) ? "The usage table isn't in the database yet. Run supabase/migrations/0004_ai_usage.sql in the Supabase SQL Editor." : `Usage couldn't be read (${u.error.message}).`;
@@ -98,14 +98,14 @@ export default async function UsagePage() {
           <>
             <div className="usage-stats">
               <div>
-                <span>This month</span>
-                <strong>{dollars(r.thisMonth.cost)}</strong>
-                <em>{n(r.thisMonth.requests)} requests</em>
+                <span>This month, yours</span>
+                <strong>{dollars(r.personal.cost)}</strong>
+                <em>{n(r.personal.requests)} requests, counted toward the limit</em>
               </div>
               <div>
                 <span>Monthly limit</span>
                 <strong>{budget ? `$${budget.toFixed(2)}` : "None set"}</strong>
-                <em>{budget ? `${Math.min(100, Math.round((r.thisMonth.cost / budget) * 100))}% used` : "Set AI_MONTHLY_BUDGET_USD to add one"}</em>
+                <em>{budget ? `${Math.min(100, Math.round((r.personal.cost / budget) * 100))}% used` : "Set AI_MONTHLY_BUDGET_USD to add one"}</em>
               </div>
               <div>
                 <span>Average request</span>
@@ -118,9 +118,14 @@ export default async function UsagePage() {
                 <em>{n(r.all.requests)} requests</em>
               </div>
             </div>
-            {budget && r.thisMonth.cost >= budget * 0.8 && (
+            {r.shared.requests > 0 && (
+              <p className="small" style={{ margin: 0 }}>
+                <strong>Reading public papers, shared:</strong> {dollars(r.shared.cost)} this month for {n(r.shared.requests - r.reused)} reading{r.shared.requests - r.reused === 1 ? "" : "s"}, plus {n(r.reused)} reused at no cost. Public papers are read once for everyone and aren&apos;t counted toward anyone&apos;s limit.
+              </p>
+            )}
+            {budget && r.personal.cost >= budget * 0.8 && (
               <p className="notice">
-                {r.thisMonth.cost >= budget ? "The monthly limit has been reached: Claude requests are paused until the 1st." : "Over 80% of this month's limit is used."}
+                {r.personal.cost >= budget ? "The monthly limit has been reached: Claude requests are paused until the 1st." : "Over 80% of this month's limit is used."}
               </p>
             )}
             {r.fallbacks > 0 && <p className="muted">{r.fallbacks} request(s) this month were answered by a fallback model after the first model declined; they are priced at that model&apos;s rates.</p>}
@@ -162,7 +167,8 @@ export default async function UsagePage() {
                           <td>{TASK_LABEL[x.task] ?? x.task}</td>
                           <td>{x.presentation_id ? titles.get(x.presentation_id) ?? "Deleted" : "-"}</td>
                           <td>
-                            {x.status === "ok" ? "Answered" : x.status.replace("_", " ")}
+                            {x.status === "ok" ? "Answered" : x.status === "reused" ? "Reused a shared reading" : x.status.replace("_", " ")}
+                            {x.shared ? " (public paper, shared)" : ""}
                             {x.fell_back ? " (fallback)" : ""}
                           </td>
                           <td>

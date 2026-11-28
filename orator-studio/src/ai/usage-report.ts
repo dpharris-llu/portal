@@ -14,6 +14,8 @@ export type UsageRow = {
   cache_write_tokens: number;
   cost_usd: number | string | null;
   latency_ms: number | null;
+  /** Reading a public paper: the institution's cost, not counted toward a person's limit. */
+  shared?: boolean;
 };
 
 export type Totals = { requests: number; input: number; output: number; thinking: number; cost: number; unpriced: number; failed: number; latencyMs: number };
@@ -44,7 +46,7 @@ function add(t: Totals, r: UsageRow): void {
   t.thinking += r.thinking_tokens ?? 0;
   if (r.cost_usd === null) t.unpriced += 1;
   else t.cost += Number(r.cost_usd);
-  if (r.status !== "ok") t.failed += 1;
+  if (r.status !== "ok" && r.status !== "reused") t.failed += 1;
   t.latencyMs += r.latency_ms ?? 0;
 }
 
@@ -63,11 +65,22 @@ export function report(rows: UsageRow[], now = new Date()) {
   const month = rows.filter((r) => new Date(r.created_at).getTime() >= monthStart);
   const all = empty();
   const thisMonth = empty();
+  /** What counts toward the person's limit: everything but shared public-paper reading. */
+  const personal = empty();
+  const shared = empty();
+  let reused = 0;
   for (const r of rows) add(all, r);
-  for (const r of month) add(thisMonth, r);
+  for (const r of month) {
+    add(thisMonth, r);
+    add(r.shared ? shared : personal, r);
+    if (r.status === "reused") reused += 1;
+  }
   return {
     all,
     thisMonth,
+    personal,
+    shared,
+    reused,
     byMonth: group(rows, (r) => r.created_at.slice(0, 7)).sort((a, b) => b[0].localeCompare(a[0])),
     byPresentation: group(month, (r) => r.presentation_id ?? ""),
     byTask: group(month, (r) => r.task),

@@ -34,6 +34,9 @@ export function ReadSource({ doc, onKeep, onCancel, busy }: { doc: SourceDoc; on
   const [reading, setReading] = useState<CheckedReading | null>(null);
   const [keep, setKeep] = useState<Set<string>>(new Set());
   const [cachedAt, setCachedAt] = useState<string | null>(null);
+  const [sharedAt, setSharedAt] = useState<string | null>(null);
+  // Texts from the public databases are read once for everyone (shared readings).
+  const isPublic = doc.meta?.origin === "discovered";
   const [fresh, setFresh] = useState(0);
   const where = (page: number) => doc.labels?.[page] ?? `p. ${page}`;
   // Section pages start with their heading line; it isn't part of any sentence.
@@ -73,8 +76,12 @@ export function ReadSource({ doc, onKeep, onCancel, busy }: { doc: SourceDoc; on
             return r.success ? r.data : null;
           },
           route: "/api/evidence/read",
-          payload: { fileName: doc.name, text },
+          payload: { fileName: doc.name, text, ...(isPublic ? { shared: true } : {}), ...(fresh ? { fresh: true, freshReason: "Read again by the author" } : {}) },
           key: "value",
+          onResponse: (json) => {
+            const sh = json.shared as { reused?: boolean; at?: string } | undefined;
+            setSharedAt(sh?.reused && sh.at ? sh.at : null);
+          },
         });
         if (!live) return;
         const r = verifyReading(value, doc.pages);
@@ -126,6 +133,13 @@ export function ReadSource({ doc, onKeep, onCancel, busy }: { doc: SourceDoc; on
       {error && <p className="small error" role="alert">{error}</p>}
       {mode === "claude" && reading && (
         <>
+          {sharedAt && !cachedAt && (
+            <p className="small muted" style={{ margin: 0 }}>
+              This paper was read for OratorStudio on {new Date(sharedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}; the reading is shared, at no cost to anyone. The quotes were checked again just now.{" "}
+              <button className="small ghost" onClick={() => { setReading(null); setSharedAt(null); setFresh((n) => n + 1); }}>This reading looks wrong: read it again</button>
+            </p>
+          )}
+          {isPublic && !sharedAt && !cachedAt && <p className="small muted" style={{ margin: 0 }}>A public paper: this reading is shared, so colleagues who open it won&apos;t need it read again. Reading public papers isn&apos;t counted toward your monthly limit.</p>}
           {cachedAt && (
             <p className="small muted" style={{ margin: 0 }}>
               Claude read this on {new Date(cachedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}; shown again at no cost.{" "}
