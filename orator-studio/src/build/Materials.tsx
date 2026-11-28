@@ -39,7 +39,7 @@ export function Materials({ k, presentationId, onCount, onPlace, placeOn }: { k:
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <p className="small muted" style={{ margin: 0 }}>Images, handouts, links and videos gathered for this talk, from your Library. Put them on pages, or share them with the room.</p>
+      <p className="small muted" style={{ margin: 0 }}>Images, handouts, links and videos gathered for this talk, from your Library. Put them on pages, or share them with the room: shared materials appear on the audience&apos;s phones during the talk and stay there after it. A shared file&apos;s download link lasts 7 days.</p>
       {error && <p className="small error" role="alert">{error}</p>}
       {rows === null ? (
         <p className="small muted">Loading…</p>
@@ -47,7 +47,7 @@ export function Materials({ k, presentationId, onCount, onPlace, placeOn }: { k:
         <p className="small muted">No materials yet.</p>
       ) : (
         <ul className="mat-list">
-          {rows.map(({ item }) => (
+          {rows.map(({ material, item }) => (
             <li key={item.id}>
               <span className="mat-thumb"><Thumb item={item} /></span>
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
@@ -58,6 +58,9 @@ export function Materials({ k, presentationId, onCount, onPlace, placeOn }: { k:
                   {item.kind === "image" && !item.alt ? " · needs alt text" : ""}
                 </span>
               </span>
+              <label className="inline small" title="Shown on the audience's phones, during and after the talk">
+                <input type="checkbox" checked={material.shared} onChange={async (e) => { await k.setMaterialShared(presentationId, item.id, e.target.checked); void load(); }} /> Share with the room
+              </label>
               <span className="row" style={{ gap: 4 }}>
                 {onPlace && item.kind !== "file" && <button className="small" title={placeOn ? `Put it on “${placeOn}”` : undefined} onClick={() => onPlace(item)}>Put on this page</button>}
                 <button className="small ghost" onClick={() => void open(item)}>Open</button>

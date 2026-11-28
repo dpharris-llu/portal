@@ -68,6 +68,25 @@ function Presenter({ deck }: { deck: Deck }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
   const videoControl = useMemo(() => ({ play: setPlaying }), []);
+  // Materials shared with the room (F-163): sent to phones once the audience session is live, and on request.
+  const [materialsShared, setMaterialsShared] = useState<{ count: number; skipped: number } | null>(null);
+  const shareMaterials = useCallback(async () => {
+    const pid = deck.meta.presentationId;
+    if (!pid) return;
+    try {
+      const { sharedMaterialsFor } = await import("@/library/share");
+      const { materials, skipped } = await sharedMaterialsFor(pid);
+      await live.act({ type: "materials", materials });
+      setMaterialsShared({ count: materials.length, skipped });
+    } catch {
+      setMaterialsShared({ count: 0, skipped: 0 });
+    }
+  }, [deck.meta.presentationId, live]);
+  const liveCode = live.creds?.code;
+  useEffect(() => {
+    if (liveCode) void shareMaterials();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveCode]);
   // Moving on stops the video.
   const shownKey = JSON.stringify(state.audience);
   useEffect(() => setPlaying(null), [shownKey]);
@@ -250,7 +269,7 @@ function Presenter({ deck }: { deck: Deck }) {
               <SlideView slide={liveSlide} theme={theme} />
             </div>
           )}
-          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
+          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
           <div>
             <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>Notes · {current?.claim}</h2>
             <div className="notes">{current?.notes || <span className="muted">No notes.</span>}</div>

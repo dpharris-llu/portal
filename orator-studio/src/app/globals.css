@@ -709,3 +709,5 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .b-video-note { font-size: 0.7em; background: rgba(0, 0, 0, 0.6); padding: 0.1em 0.5em; border-radius: 0.3em; }
 .b-video-note [role="link"] { text-decoration: underline; cursor: pointer; }
 .b-video-stop { position: absolute; top: 0.4em; right: 0.4em; min-height: 0; padding: 0.2em 0.7em; font-size: 0.7em; }
+.phone-materials { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.phone-materials a { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; background: #fff; }

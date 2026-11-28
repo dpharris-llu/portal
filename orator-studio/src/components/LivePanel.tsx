@@ -32,6 +32,8 @@ export function LivePanel({
   dispatch,
   revealed = [],
   onReveal,
+  materialsShared,
+  onShareMaterials,
 }: {
   live: Live;
   deck: Deck;
@@ -41,6 +43,9 @@ export function LivePanel({
   /** Knowledge checks whose answer is shown on screen; toggled by the presenter. */
   revealed?: string[];
   onReveal?: (blockId: string, show: boolean) => void;
+  /** Materials sent to the phones (F-163); undefined when the deck isn't a presentation's pages. */
+  materialsShared?: { count: number; skipped: number } | null;
+  onShareMaterials?: () => Promise<void>;
 }) {
   const { creds, view, status, error, start, end, act } = live;
   const polls = (liveSlide?.blocks ?? []).filter((b): b is PollBlock => b.type === "poll");
@@ -115,6 +120,16 @@ export function LivePanel({
         <button className="danger" onClick={() => confirm("End the audience session? Phones will be disconnected.") && end()}>End</button>
       </div>
 
+      {materialsShared !== undefined && onShareMaterials && (
+        <div className="row small">
+          <span style={{ flex: 1 }}>
+            <strong>Materials on phones: </strong>
+            {materialsShared === null ? "sending…" : materialsShared.count ? `${materialsShared.count} shared` : "none shared (mark them in Build → Materials)"}
+            {materialsShared?.skipped ? <span className="muted"> · {materialsShared.skipped} file{materialsShared.skipped === 1 ? "" : "s"} kept in this browser only can&apos;t be shared</span> : null}
+          </span>
+          <button className="small" onClick={() => void onShareMaterials()}>Send again</button>
+        </div>
+      )}
       {(polls.length > 0 || view?.activePoll) && (
         <div className="stack" style={{ gap: 6 }}>
           <strong className="small">Polls</strong>

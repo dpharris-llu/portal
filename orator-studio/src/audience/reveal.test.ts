@@ -41,3 +41,18 @@ describe("revealing a knowledge check", () => {
     expect(v.ok && v.value.reveal).toEqual(reveal);
   });
 });
+
+describe("materials on phones (F-163)", () => {
+  const materials = [{ title: "Sign up for the pilot", kind: "link" as const, url: "https://example.org/signup" }];
+  it("reaches every phone, survives the online relay's merge, and takes only web addresses", async () => {
+    const s = newSession("s1", "ABC234", "key", 0);
+    join(s, "device-0001", 0);
+    const before = participantView(s, "device-0001");
+    expect(before.materials).toEqual([]);
+    s.materials = materials;
+    expect(participantView(s, "device-0001").materials).toEqual(materials);
+    expect(mergeRoom(before, roomView(s), new Set())?.materials).toEqual(materials);
+    expect(HostAction.safeParse({ type: "materials", materials }).success).toBe(true);
+    expect(HostAction.safeParse({ type: "materials", materials: [{ ...materials[0], url: "javascript:alert(1)" }] }).success).toBe(false);
+  });
+});

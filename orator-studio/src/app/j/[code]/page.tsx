@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomView } from "@/audience/model";
+import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomView, type SharedMaterial } from "@/audience/model";
 import { browserSupabase } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/Wordmark";
 
@@ -22,6 +22,16 @@ function deviceId(): string {
 }
 
 const mineKey = (code: string) => `lectern-mine-${code.toUpperCase()}`;
+/** The talk's shared materials, kept on this phone so they're still here after the session ends (F-163). */
+const materialsKey = (code: string) => `orator-materials-${code.toUpperCase()}`;
+function readMaterials(code: string): SharedMaterial[] {
+  try {
+    return JSON.parse(localStorage.getItem(materialsKey(code)) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
 /** This phone's own choices, by poll, so it can say after a knowledge check's reveal whether they were right. */
 const answersKey = (code: string) => `orator-answers-${code.toUpperCase()}`;
 function readAnswers(code: string): Record<string, number> {
@@ -45,7 +55,7 @@ export default function ParticipantPage() {
   const [device, setDevice] = useState<string | null>(null);
   const [view, setView] = useState<ParticipantView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [tab, setTab] = useState<"poll" | "qa">("poll");
+  const [tab, setTab] = useState<"poll" | "qa" | "materials">("poll");
   const [msg, setMsg] = useState<string | null>(null);
   const mine = useRef<Set<string>>(new Set());
   const viewRef = useRef<ParticipantView | null>(null);
@@ -176,6 +186,16 @@ export default function ParticipantPage() {
     return true;
   }
 
+  // Keep the latest shared materials on this phone.
+  const sharedJson = JSON.stringify(view?.materials ?? []);
+  useEffect(() => {
+    const list = JSON.parse(sharedJson) as SharedMaterial[];
+    if (list.length) {
+      try { localStorage.setItem(materialsKey(code), sharedJson); } catch {}
+    }
+  }, [sharedJson, code]);
+  const materials: SharedMaterial[] = view?.materials?.length ? view.materials : typeof window === "undefined" ? [] : readMaterials(code);
+
   // A revealed answer brings the poll tab forward, so nobody misses it.
   const revealId = view?.reveal?.blockId ?? null;
   useEffect(() => {
@@ -187,12 +207,20 @@ export default function ParticipantPage() {
       <main className="phone">
         <Wordmark size={22} />
         <p role="alert">{problem}</p>
+        {materials.length > 0 && <MaterialsCard materials={materials} after />}
         <Link href="/join">Enter a different code</Link>
       </main>
     );
   }
   if (!view) return <main className="phone"><p role="status">Joining…</p></main>;
-  if (view.ended) return <main className="phone"><Wordmark size={22} /><p>This session has ended. Thank you.</p></main>;
+  if (view.ended)
+    return (
+      <main className="phone">
+        <Wordmark size={22} />
+        <p>This session has ended. Thank you.</p>
+        {materials.length > 0 && <MaterialsCard materials={materials} after />}
+      </main>
+    );
 
   return (
     <main className="phone">
@@ -204,6 +232,7 @@ export default function ParticipantPage() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "poll"} onClick={() => setTab("poll")}>Poll{view.poll && !view.poll.responded ? " •" : ""}</button>
         <button role="tab" aria-selected={tab === "qa"} onClick={() => setTab("qa")}>Questions ({view.questions.length})</button>
+        {materials.length > 0 && <button role="tab" aria-selected={tab === "materials"} onClick={() => setTab("materials")}>Materials ({materials.length})</button>}
       </div>
       {msg && <p role="alert" className="error">{msg}</p>}
       {tab === "poll" ? (
@@ -211,10 +240,33 @@ export default function ParticipantPage() {
           {view.reveal && <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} />}
           {!(view.reveal && view.poll?.blockId === view.reveal.blockId) && <PollCard view={view} send={send} />}
         </>
+      ) : tab === "materials" ? (
+        <MaterialsCard materials={materials} />
       ) : (
         <QaCard view={view} send={send} />
       )}
     </main>
+  );
+}
+
+/** The talk's shared materials: links, videos, and files to download (F-163). */
+function MaterialsCard({ materials, after }: { materials: SharedMaterial[]; after?: boolean }) {
+  const label = { link: "Link", video: "Video", file: "Download", image: "Image" } as const;
+  return (
+    <section className="card">
+      <p className="b-poll-q">{after ? "Materials from this talk" : "Materials"}</p>
+      <ul className="phone-materials">
+        {materials.map((m, i) => (
+          <li key={i}>
+            <a href={m.url} target="_blank" rel="noreferrer">
+              <strong>{m.title}</strong>
+              <span className="small muted">{label[m.kind]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="small muted">They stay on this phone after the talk. Downloads work for 7 days.</p>
+    </section>
   );
 }
 

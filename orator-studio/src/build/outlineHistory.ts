@@ -96,6 +96,11 @@ export function undoableOutline(k: Repo, record: (s: Step) => void): Repo {
       await k.detachMaterial(presentationId, itemId);
       if (row) record({ label: "Removed a material", undo: () => k.db.insert("presentation_materials", [row]), redo: () => k.detachMaterial(presentationId, itemId) });
     },
+    async setMaterialShared(presentationId: Id, itemId: Id, shared: boolean) {
+      const row = await k.setMaterialShared(presentationId, itemId, shared);
+      record({ label: shared ? "Shared a material with the room" : "Stopped sharing a material", undo: () => k.setMaterialShared(presentationId, itemId, !shared), redo: () => k.setMaterialShared(presentationId, itemId, shared) });
+      return row;
+    },
     async setItemFactRole(itemId: Id, factId: Id, role: LinkRole) {
       const [link] = await k.db.select("outline_item_facts", { item_id: itemId, fact_id: factId });
       const row = await k.setItemFactRole(itemId, factId, role);

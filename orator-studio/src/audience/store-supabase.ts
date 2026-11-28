@@ -122,7 +122,8 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
           await rpc("live_set", { p_session: id, p_ended: true });
           return done(null, id);
         case "reveal":
-          // Not stored: the presenter's browser adds the reveal to the room view it relays to phones.
+        case "materials":
+          // Not stored: the presenter's browser adds these to the room view it relays to phones.
           return done(null, id);
       }
     },

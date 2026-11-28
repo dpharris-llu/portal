@@ -65,6 +65,13 @@ export interface Reveal {
   explanation: string;
 }
 
+/** A material the presenter shares with the room (F-163): a link, a video, or a file's 7-day private link. */
+export interface SharedMaterial {
+  title: string;
+  kind: "image" | "file" | "link" | "video";
+  url: string;
+}
+
 export interface Session {
   id: string;
   code: string;
@@ -79,6 +86,8 @@ export interface Session {
   devices: Record<string, { joinedAt: number; lastSubmit: number; lastAsk: number }>;
   /** The knowledge-check answer on show, if any. */
   reveal?: Reveal | null;
+  /** Materials shared with the room. */
+  materials?: SharedMaterial[];
 }
 
 export const LIMITS = {
@@ -336,6 +345,7 @@ export interface RoomView {
   poll: PollSpec | null;
   questions: { id: string; text: string; votes: number; answered: boolean }[];
   reveal?: Reveal | null;
+  materials?: SharedMaterial[];
 }
 
 export function roomView(s: Session): RoomView {
@@ -349,6 +359,7 @@ export function roomView(s: Session): RoomView {
       .filter((q) => q.status === "approved" || q.status === "answered")
       .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, answered: q.status === "answered" })),
     reveal: s.reveal ?? null,
+    materials: s.materials ?? [],
   };
 }
 
@@ -386,6 +397,8 @@ export interface ParticipantView {
   myPending: number;
   /** A knowledge-check answer the presenter has revealed. */
   reveal?: Reveal | null;
+  /** Materials the presenter shares with the room. */
+  materials?: SharedMaterial[];
 }
 
 export function participantView(s: Session, device: string): ParticipantView {
@@ -401,6 +414,7 @@ export function participantView(s: Session, device: string): ParticipantView {
       .sort(byRoomOrder),
     myPending: s.questions.filter((q) => q.device === device && q.status === "pending").length,
     reveal: s.reveal ?? null,
+    materials: s.materials ?? [],
   };
 }
 
@@ -439,6 +453,7 @@ export function mergeRoom(prev: ParticipantView, room: RoomView, mine: ReadonlyS
     ended: false,
     qaOpen: room.qaOpen,
     reveal: room.reveal ?? null,
+    materials: room.materials ?? prev.materials ?? [],
     poll,
     questions: room.questions
       .map((q) => ({ ...q, voted: before.get(q.id)?.voted ?? false, mine: mine.has(q.id) }))

@@ -127,6 +127,9 @@ export const memoryStore: LiveStore = {
         case "reveal":
           sess.reveal = a.reveal;
           return { ok: true, value: undefined };
+        case "materials":
+          sess.materials = a.materials;
+          return { ok: true, value: undefined };
       }
     });
   },
