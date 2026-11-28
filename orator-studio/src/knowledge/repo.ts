@@ -287,44 +287,6 @@ export function repo(db: Backend) {
     setItemFactRole: (itemId: Id, factId: Id, role: LinkRole) => one(db.update("outline_item_facts", { item_id: itemId, fact_id: factId }, { role })),
     unlinkItemFact: (itemId: Id, factId: Id) => db.remove("outline_item_facts", { item_id: itemId, fact_id: factId }),
 
-    /**
-     * Save a section to the Topic Library: the section becomes a topic (or the
-     * one chosen, or the one it was saved as before), and each assertion item
-     * the author has written becomes their assertion in it, with the item's
-     * facts linked in the same roles. Saving again updates: changed wording is
-     * revised, new facts are linked, nothing is duplicated.
-     */
-    async saveSectionToLibrary(section: OutlineSection, items: OutlineItem[], links: OutlineItemFact[], opts: { topicId?: Id } = {}) {
-      let topic: Topic | undefined;
-      const want = section.topic_id ?? opts.topicId;
-      if (want) [topic] = await db.select("topics", { id: want });
-      if (!topic) topic = await one(db.insert("topics", [{ name: section.title.trim() || "Untitled topic" }]));
-      let created = 0;
-      let updated = 0;
-      let unwritten = 0;
-      for (const item of items.filter((i) => i.section_id === section.id && i.page_type === "assertion")) {
-        const text = item.label.trim();
-        if (!text) {
-          unwritten++;
-          continue;
-        }
-        const mine = links.filter((l) => l.item_id === item.id);
-        const [existing] = item.assertion_id ? await db.select("assertions", { id: item.assertion_id }) : [];
-        if (existing) {
-          if (existing.text !== text) await db.update("assertions", { id: existing.id }, { text, updated_at: new Date().toISOString() });
-          const have = new Set((await db.select("assertion_facts", { assertion_id: existing.id })).map((l) => l.fact_id));
-          const add = mine.filter((l) => !have.has(l.fact_id));
-          if (add.length) await db.insert("assertion_facts", add.map((l) => ({ assertion_id: existing.id, fact_id: l.fact_id, role: l.role })));
-          if (existing.text !== text || add.length) updated++;
-        } else {
-          const a = await api.assert({ topic_id: topic.id, text }, mine.map((l) => ({ fact_id: l.fact_id, role: l.role })));
-          await db.update("outline_items", { id: item.id }, { assertion_id: a.id });
-          created++;
-        }
-      }
-      if (section.topic_id !== topic.id) await db.update("outline_sections", { id: section.id }, { topic_id: topic.id });
-      return { topic, created, updated, unwritten };
-    },
 
     // ---------- Ingestion (F-143 to F-147) ----------
     listIngestJobs: () => db.select("ingest_jobs").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),

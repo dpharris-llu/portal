@@ -31,7 +31,7 @@ import { paceOf, typeOf } from "@/build/presentationTypes";
 import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
-import { CheckDrafter, ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
+import { CheckDrafter, ItemEvidence, SectionEvidence } from "@/build/EvidencePanel";
 import { undoableOutline, type Step } from "@/build/outlineHistory";
 import { Materials } from "@/build/Materials";
 import { Drawer } from "@/components/Drawer";
@@ -388,7 +388,6 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                     <strong style={{ flex: 1 }}>Evidence for this section <span className="small muted">· {o.items.filter((i) => i.section_id === section.id && i.page_type === "assertion" && evidenceFor(i.id, ev).length).length} of {o.items.filter((i) => i.section_id === section.id && i.page_type === "assertion").length} assertions supported</span></strong>
                     <SectionEvidence k={k} section={section} items={o.items} onChanged={() => void loadEvidence()} />
                   </div>
-                  <SaveToLibrary k={k} section={section} items={o.items} links={ev.links} onSaved={() => void loadOutline()} />
                 </div>
               }
             />

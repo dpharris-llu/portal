@@ -5,7 +5,6 @@
  * capability, which asks the viewer's permission first. Elsewhere it uses the
  * app's server route, which needs an ANTHROPIC_API_KEY.
  */
-import { Analysis, analysisPrompt, type AnalysisRequest } from "./analysis";
 
 export type Transport = "claude.ai" | "api";
 
@@ -24,7 +23,7 @@ function claudeSample(): Promise<SampleFn | null> {
 export async function claudeAvailable(): Promise<Transport | null> {
   if (await claudeSample()) return "claude.ai";
   try {
-    const res = await fetch("/api/analyze", { cache: "no-store" });
+    const res = await fetch("/api/claude", { cache: "no-store" });
     if (res.ok && (await res.json()).available) return "api";
   } catch {}
   return null;
@@ -99,24 +98,10 @@ export async function askClaudeFor<T>(opts: {
 
 /**
  * Which presentation a request is for, so its Claude use is counted against it
- * (the usage record). Read from the page address: /curate/<id> or /research/<id>.
+ * (the usage record). Read from the page address: /build/p/<id>, or its page editor.
  */
 function presentationHeader(): Record<string, string> {
-  const m = /^\/(?:curate|research)\/([\w-]{1,80})/.exec(window.location.pathname);
+  const m = /^\/build\/p\/([\w-]{1,80})/.exec(window.location.pathname);
   return m ? { "x-presentation-id": m[1] } : {};
 }
 
-export async function askClaude(req: AnalysisRequest, opts: { signal?: AbortSignal; onProgress?: (chars: number) => void } = {}): Promise<{ analysis: Analysis; via: Transport }> {
-  const { value, via } = await askClaudeFor({
-    prompt: analysisPrompt(req),
-    parse: (raw) => {
-      const r = Analysis.safeParse(raw);
-      return r.success ? r.data : null;
-    },
-    route: "/api/analyze",
-    payload: req,
-    key: "analysis",
-    ...opts,
-  });
-  return { analysis: value, via };
-}

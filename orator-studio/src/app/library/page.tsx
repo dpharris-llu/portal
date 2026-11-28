@@ -12,7 +12,6 @@ import { knowledge } from "@/knowledge/client";
 import type { LibraryItem, LibraryKind } from "@/knowledge/types";
 import { browserSupabase } from "@/lib/supabase/client";
 import { cleanUrl, kindOfFile, looksLikeVideo, storeFile } from "@/library/files";
-import { bringInDeckImages } from "@/library/fromDecks";
 import { ItemEditor } from "@/library/ItemEditor";
 import { Thumb } from "@/library/Thumb";
 
@@ -92,20 +91,6 @@ export default function LibraryPage() {
     }
   }
 
-  async function fromDecks() {
-    setError("");
-    setBusy("Looking through your decks…");
-    try {
-      const r = await bringInDeckImages(k, setBusy);
-      setMessage(r.images ? `Brought ${r.images} image${r.images === 1 ? "" : "s"} into your Library, used on ${r.pages} page${r.pages === 1 ? "" : "s"}.${r.missing ? ` ${r.missing} couldn't be found in this browser.` : ""}` : r.missing ? `${r.missing} image${r.missing === 1 ? "" : "s"} couldn't be found in this browser: open the deck on the computer it was made on.` : "No images left in this browser only: they're all in the Library.");
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy("");
-    }
-  }
-
   return (
     <>
       <TopBar />
@@ -165,12 +150,6 @@ export default function LibraryPage() {
               </ol>
             </details>
             {scope === "llu" && <p className="small muted" style={{ margin: 0 }}>You&apos;re an administrator: what you add here is available to everyone.</p>}
-            {scope === "personal" && online && (
-              <p className="small muted" style={{ margin: 0 }}>
-                Images in decks made before the Library are kept only in the browser they were added in.{" "}
-                <button className="small ghost" disabled={Boolean(busy)} onClick={fromDecks}>Bring them into your Library</button>
-              </p>
-            )}
           </section>
         ) : (
           <p className="small muted">The LLU library holds brand images and logos for everyone; administrators add to it.</p>

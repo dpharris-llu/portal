@@ -10,7 +10,6 @@ import { knowledge } from "@/knowledge/client";
 import type { Source } from "@/knowledge/types";
 import { BiblePanel, type KeptPassage, type ScriptureHost } from "@/components/research/BiblePanel";
 import { ReadSource, type SourceDoc } from "./ReadSource";
-import { LinkToTopics } from "./LinkToTopics";
 
 /** A Bible passage as a Scripture source with the passage as its one fact. */
 export async function keepPassage(p: KeptPassage) {
@@ -37,7 +36,6 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [fact, setFact] = useState({ text: "", from: "" });
-  const [justKept, setJustKept] = useState<Source | null>(null);
 
   const host: ScriptureHost = useMemo(() => {
     const scripture = sources.filter((s) => s.kind === "scripture" && s.status === "active");
@@ -90,8 +88,6 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
     }
   }
 
-  if (justKept) return <LinkToTopics source={justKept} onDone={() => setJustKept(null)} />;
-
   return (
     <section className="stack" style={{ gap: 12 }} aria-label="Add your own">
       <div className="row">
@@ -116,7 +112,6 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
                   onKept(s);
                   setDoc(null);
                   setMode(null);
-                  setJustKept(s);
                 } catch (e) {
                   setError(e instanceof Error ? e.message : String(e));
                 }

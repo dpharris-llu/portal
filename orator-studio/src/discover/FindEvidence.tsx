@@ -15,7 +15,6 @@ import { knowledge } from "@/knowledge/client";
 import type { Source, Fact } from "@/knowledge/types";
 import { candidateDoc, post } from "./candidates";
 import { ReadSource, type SourceDoc } from "./ReadSource";
-import { LinkToTopics } from "./LinkToTopics";
 import { Drawer } from "@/components/Drawer";
 
 /** A saved search: what was asked, where, and what came back, so it can be reopened without running again. */
@@ -75,11 +74,8 @@ function ResultCard({ c, kept, busy, onKeep }: { c: Candidate; kept: boolean; bu
   );
 }
 
-/**
- * `onKept` gets the kept source and its facts. From the outline, `linkToTopics`
- * is false: the outline links the facts to its item instead.
- */
-export function FindEvidence({ start = "", kept, onKept, onSearched, linkToTopics = true }: { start?: string; kept: Set<string>; onKept: (s: Source, facts: Fact[]) => void; onSearched?: (topic: string) => void; linkToTopics?: boolean }) {
+/** `onKept` gets the kept source and its facts. */
+export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?: string; kept: Set<string>; onKept: (s: Source, facts: Fact[]) => void; onSearched?: (topic: string) => void }) {
   const k = knowledge();
   const [want, setWant] = useState(start);
   const [transport, setTransport] = useState<Transport | null | undefined>(undefined);
@@ -96,7 +92,6 @@ export function FindEvidence({ start = "", kept, onKept, onSearched, linkToTopic
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [reading, setReading] = useState<{ c: Candidate; doc: SourceDoc } | null>(null);
-  const [justKept, setJustKept] = useState<Source | null>(null);
   const [recent, setRecent] = useState<SearchRecord[]>([]);
   const [shownFrom, setShownFrom] = useState<string | null>(null);
 
@@ -253,7 +248,6 @@ export function FindEvidence({ start = "", kept, onKept, onSearched, linkToTopic
                 const { source: kept, facts: keptFacts } = await k.keepSource(source, facts);
                 onKept(kept, keptFacts);
                 setReading(null);
-                if (linkToTopics) setJustKept(kept);
               } catch (e) {
                 setError(e instanceof Error ? e.message : String(e));
               } finally {
@@ -262,11 +256,6 @@ export function FindEvidence({ start = "", kept, onKept, onSearched, linkToTopic
             }}
           />
           {error && <p className="small error" role="alert">{error}</p>}
-        </Drawer>
-      )}
-      {justKept && (
-        <Drawer title="Link it to topics" onClose={() => setJustKept(null)}>
-          <LinkToTopics source={justKept} hint={want} onDone={() => setJustKept(null)} />
         </Drawer>
       )}
       <form

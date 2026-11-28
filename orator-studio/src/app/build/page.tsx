@@ -62,7 +62,7 @@ export default function BuildHome() {
           <div>
             <p className="eyebrow">Orator Build</p>
             <h1>What will you say, and to whom?</h1>
-            <p className="lede">Start with the talk: what kind it is, what it should change, and who will hear it. Then choose the topics and assertions it draws on, shape the outline, and draft the pages.</p>
+            <p className="lede">Start with the talk: what kind it is, what it should change, and who will hear it. Then shape the outline, find evidence for each part, and build the pages.</p>
           </div>
         </header>
 

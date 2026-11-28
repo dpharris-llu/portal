@@ -1,7 +1,7 @@
 "use client";
 /**
  * One source in the Body of Knowledge: its details, annotation (F-135), the
- * facts kept from it, the topics it bears on, whether others can discover it
+ * facts kept from it, whether others can discover it
  * (F-139), and discard. Discarding a fact or the source flags every assertion
  * that relies on it (F-138).
  */
@@ -10,11 +10,10 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { knowledge } from "@/knowledge/client";
-import type { Fact, Source, Topic, TopicSource } from "@/knowledge/types";
+import type { Fact, Source } from "@/knowledge/types";
 import { Annotation, annotatePrompt } from "@/ai/annotate";
 import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
 import { KIND_LABEL } from "@/discover/labels";
-import { LinkToTopics } from "@/discover/LinkToTopics";
 
 const where = (s: Source, page: number | null) => (page ? (s.page_labels?.[String(page)] ?? `p. ${page}`) : "");
 
@@ -36,13 +35,10 @@ export default function SourcePage() {
   const k = knowledge();
   const [source, setSource] = useState<Source | null>(null);
   const [facts, setFacts] = useState<Fact[]>([]);
-  const [links, setLinks] = useState<TopicSource[]>([]);
-  const [topics, setTopics] = useState<Topic[]>([]);
   const [uses, setUses] = useState(0);
   const [me, setMe] = useState("");
   const [annotation, setAnnotation] = useState("");
   const [newFact, setNewFact] = useState("");
-  const [linking, setLinking] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [hasClaude, setHasClaude] = useState(false);
@@ -51,13 +47,11 @@ export default function SourcePage() {
     try {
       const [s] = await k.db.select("sources", { id });
       if (!s) throw new Error("This source isn't in your Body of Knowledge.");
-      const [f, l, user] = await Promise.all([k.factsOf([id]), k.db.select("topic_sources", { source_id: id }), k.userId()]);
-      const [t, af] = await Promise.all([k.db.select("topics", { id: l.map((x) => x.topic_id) }), k.db.select("assertion_facts", { fact_id: f.map((x) => x.id) })]);
+      const [f, user] = await Promise.all([k.factsOf([id]), k.userId()]);
+      const af = await k.db.select("assertion_facts", { fact_id: f.map((x) => x.id) });
       setSource(s);
       setAnnotation(s.annotation);
       setFacts(f.sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || a.created_at.localeCompare(b.created_at)));
-      setLinks(l);
-      setTopics(t);
       setUses(new Set(af.map((x) => x.assertion_id)).size);
       setMe(user);
     } catch (e) {
@@ -180,21 +174,6 @@ export default function SourcePage() {
               </ul>
             </details>
           )}
-        </section>
-
-        <section className="stack" style={{ gap: 8 }}>
-          <h2 className="section-h">Topics</h2>
-          {links.length === 0 ? <p className="small muted">Not linked to a topic yet.</p> : (
-            <ul className="small">
-              {links.map((l) => (
-                <li key={l.topic_id}>
-                  {topics.find((t) => t.id === l.topic_id)?.name ?? "A topic shared with you"} <span className="muted">{l.linked_by === "auto" ? "(linked when an assertion cited it)" : ""}</span>
-                  {l.note && <> · {l.note}</>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {mine && source.status === "active" && (linking ? <LinkToTopics source={source} onDone={() => { setLinking(false); load(); }} /> : <button className="small" style={{ alignSelf: "flex-start" }} onClick={() => setLinking(true)}>Link to a topic</button>)}
         </section>
 
         {mine && (

@@ -6,16 +6,13 @@
  *    drawer (kept facts link to the item), or link facts already kept.
  *  - SectionEvidence: Find evidence for a whole section; what is kept is
  *    linked to the assertion items the author picks.
- *  - SaveToLibrary: file the section as a topic, its assertions with their
- *    facts, in the Topic Library.
  */
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Drawer } from "@/components/Drawer";
 import { FindEvidence } from "@/discover/FindEvidence";
-import type { Fact, LinkRole, OutlineItem, OutlineItemFact, OutlineSection, Source, Topic } from "@/knowledge/types";
+import type { Fact, LinkRole, OutlineItem, OutlineSection, Source } from "@/knowledge/types";
 import type { Repo } from "@/knowledge/repo";
-import { similarTopics } from "@/knowledge/logic";
 import { evidenceLine, numberIn, type Evidence } from "./fromEvidence";
 
 const ROLES: LinkRole[] = ["supports", "qualifies", "contradicts"];
@@ -95,7 +92,7 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
       {finding && (
         <Drawer title={`Find evidence: ${query}`} onClose={() => setFinding(false)}>
           <p className="small muted" style={{ marginTop: 0 }}>What you keep goes into your Body of Knowledge and is linked to this item.</p>
-          <FindEvidence start={query} kept={new Set()} linkToTopics={false} onKept={(s, facts) => void linked(facts, s.short || s.title)} />
+          <FindEvidence start={query} kept={new Set()} onKept={(s, facts) => void linked(facts, s.short || s.title)} />
         </Drawer>
       )}
       {picking && (
@@ -180,67 +177,13 @@ export function SectionEvidence({ k, section, items, onChanged }: { k: Repo; sec
               </div>
             </div>
           )}
-          <FindEvidence start={section.title} kept={new Set()} linkToTopics={false} onKept={(s, facts) => setKept({ facts, from: s.short || s.title })} />
+          <FindEvidence start={section.title} kept={new Set()} onKept={(s, facts) => setKept({ facts, from: s.short || s.title })} />
         </Drawer>
       )}
     </>
   );
 }
 
-/** Save the section to the Topic Library: a topic, with the section's written assertions and their facts. */
-export function SaveToLibrary({ k, section, items, links, onSaved }: { k: Repo; section: OutlineSection; items: OutlineItem[]; links: OutlineItemFact[]; onSaved: () => void }) {
-  const [topics, setTopics] = useState<Topic[] | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ topic: Topic; created: number; updated: number; unwritten: number } | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    k.listTopics().then(setTopics).catch(() => setTopics([]));
-  }, [k, section.topic_id]);
-  const savedAs = topics?.find((t) => t.id === section.topic_id);
-  const same = !section.topic_id && topics ? similarTopics(section.title, [], topics)[0]?.topic : undefined;
-
-  async function save(topicId?: string) {
-    setBusy(true);
-    setError("");
-    try {
-      setResult(await k.saveSectionToLibrary(section, items, links, topicId ? { topicId } : {}));
-      setAsking(false);
-      onSaved();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      <div className="row" style={{ alignItems: "center" }}>
-        {savedAs ? (
-          <span className="small" style={{ flex: 1 }}>Saved as the topic <Link href={`/curate/topics/${savedAs.id}`}>{savedAs.name}</Link>.</span>
-        ) : (
-          <span className="small muted" style={{ flex: 1 }}>Keep this section for other talks: its assertions and their evidence become a topic in your Topic Library.</span>
-        )}
-        <button className="small" disabled={busy || !section.title.trim()} onClick={() => (same && !savedAs ? setAsking(true) : void save())}>{savedAs ? "Save again to update" : "Save to Topic Library"}</button>
-      </div>
-      {asking && same && (
-        <p className="small notice row" style={{ margin: 0, alignItems: "center" }}>
-          <span style={{ flex: 1 }}>You have a topic “{same.name}”. Add to it, or make a new one?</span>
-          <button className="small primary" onClick={() => void save(same.id)}>Add to “{same.name}”</button>
-          <button className="small" onClick={() => void save()}>New topic</button>
-        </p>
-      )}
-      {result && (
-        <p className="small muted" style={{ margin: 0 }}>
-          {result.created ? `${result.created} assertion${result.created === 1 ? "" : "s"} added` : "No new assertions"}{result.updated ? `, ${result.updated} updated` : ""} in <Link href={`/curate/topics/${result.topic.id}`}>{result.topic.name}</Link>.
-          {result.unwritten ? ` ${result.unwritten} assertion${result.unwritten === 1 ? " isn't" : "s aren't"} written yet and ${result.unwritten === 1 ? "was" : "were"} left out.` : ""}
-        </p>
-      )}
-      {error && <p className="small error" style={{ margin: 0 }}>{error}</p>}
-    </div>
-  );
-}
 
 /**
  * Draft a knowledge check with Claude (F-155), from the facts linked to the

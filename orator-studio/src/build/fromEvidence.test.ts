@@ -57,32 +57,3 @@ describe("evidence for the outline", () => {
     expect(queryFor({ label: "", intent: "Your assertion: cost?" }, "Why rest matters")).toBe("cost Why rest matters");
   });
 });
-
-describe("Save to Topic Library", () => {
-  it("files the section as a topic, written assertions with their facts, and updates on saving again", async () => {
-    const { k, p, o, facts } = await setup();
-    const { section, items } = ordered(o)[0];
-    await k.linkItemFacts(items[0], [facts[0].id]);
-    await k.linkItemFacts(items[0], [facts[1].id], "qualifies");
-    let ev = await k.outlineEvidence(p.id);
-    const r = await k.saveSectionToLibrary(section, o.items, ev.links);
-    expect(r).toMatchObject({ created: 1, updated: 0, unwritten: 1 });
-    expect(r.topic.name).toBe("Why rest matters");
-    let view = await k.topicView(r.topic.id);
-    expect(view.assertions.map((a) => a.text)).toEqual(["Weekly rest lowers burnout"]);
-    expect(view.assertionFacts.map((l) => l.role).sort()).toEqual(["qualifies", "supports"]);
-
-    // Write the second assertion, reword the first, save again: no duplicates.
-    const o2 = await k.outlineOf(p.id);
-    const [a1, a2] = ordered(o2)[0].items;
-    await k.updateItem(a1.id, { label: "Protected weekly rest lowers burnout" });
-    await k.updateItem(a2.id, { label: "Burnout costs more than rest" });
-    const o3 = await k.outlineOf(p.id);
-    ev = await k.outlineEvidence(p.id);
-    const again = await k.saveSectionToLibrary(ordered(o3)[0].section, o3.items, ev.links);
-    expect(again).toMatchObject({ created: 1, updated: 1, unwritten: 0 });
-    expect(again.topic.id).toBe(r.topic.id);
-    view = await k.topicView(r.topic.id);
-    expect(view.assertions.map((a) => a.text).sort()).toEqual(["Burnout costs more than rest", "Protected weekly rest lowers burnout"]);
-  });
-});

@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { forAnthropic, outputSchema } from "./schema";
 import { PaperReading, Synthesis, SynthesisRequest } from "./evidence";
-import { Analysis } from "./analysis";
-import { ProbeAnswer } from "./probe";
-import { MessageCandidates } from "./messages";
-import { Proposal } from "./argument";
 import { SearchPlan } from "./search";
 import { Outline } from "./outline";
 
@@ -26,7 +22,7 @@ function walk(v: unknown, path: string, found: string[]) {
 
 describe("schemas sent to Anthropic", () => {
   // Every schema the app sends as structured output.
-  const all = { PaperReading, Synthesis, Analysis, ProbeAnswer, MessageCandidates, Proposal, SearchPlan, Outline };
+  const all = { PaperReading, Synthesis, SearchPlan, Outline };
   for (const [name, schema] of Object.entries(all)) {
     it(`${name} uses only what structured output accepts`, () => {
       const found: string[] = [];
@@ -46,20 +42,12 @@ describe("schemas sent to Anthropic", () => {
 
 import { fitToLimits } from "./schema";
 import { SearchPlan as Plan } from "./search";
-import { ProbeAnswer as Answer } from "./probe";
 
 describe("fitToLimits", () => {
   it("trims over-long text instead of rejecting a paid answer", () => {
     const v = fitToLimits(Plan, { query: "a", note: "x".repeat(2000) }) as { note: string };
     expect(v.note.length).toBe(600);
     expect(Plan.safeParse(v).success).toBe(true);
-  });
-  it("trims lists and reaches into union branches", () => {
-    const raw = { answer: "ok", cites: [], proposals: Array.from({ length: 12 }, () => ({ why: "w", action: { kind: "set_thesis", text: "t".repeat(900) } })) };
-    const v = fitToLimits(Answer, raw) as { proposals: Array<{ action: { text: string } }> };
-    expect(v.proposals).toHaveLength(8);
-    expect(v.proposals[0].action.text.length).toBe(400);
-    expect(Answer.safeParse(v).success).toBe(true);
   });
 });
 

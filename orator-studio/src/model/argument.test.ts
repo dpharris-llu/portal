@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { applyArgOp, changesSince, emptyArgument, invertArgOp, isSupported, makeArgOp, newEvidence, newPoint, type ArgOp, type ArgOpBody, type Argument } from "./argument";
-import { draftFromArgument, slidesFor } from "@/build/fromArgument";
-import { briefMarkdown } from "@/research/brief";
 
 const me = { kind: "human" as const, id: "u1" };
 
@@ -58,45 +56,3 @@ describe("argument operations", () => {
   });
 });
 
-describe("drafting slides from an argument", () => {
-  const supported = newPoint("Readmissions are rising", { evidence: [newEvidence("Up 12% since 2024", { source: "Quality report, p. 3", kind: "figure" })], detail: "Each costs about a week of bed time." });
-  const quoted = newPoint("Calls work elsewhere", { evidence: [newEvidence("Calls cut readmissions", { kind: "finding", quote: "readmissions fell by a third", source: "[1] Lee et al., 2023, p. 5" })] });
-  const bare = newPoint("Staff can absorb the calls", { byAi: true });
-  const arg: Argument = {
-    ...emptyArgument("t1", { thesis: "A follow-up call pilot is worth funding.", audience: "Quality committee", purpose: "Approve the pilot", recommendation: "Fund a 6-month pilot.", nextSteps: ["Pick two units"], openQuestions: ["Does it work for surgical patients?"] }),
-    points: [supported, quoted, bare],
-  };
-
-  it("makes a thesis slide, a slide per point, and the closing slides, each point slide linked to its point", () => {
-    const d = draftFromArgument(arg);
-    expect(d.narrative.map((s) => s.claim)).toEqual([
-      "A follow-up call pilot is worth funding",
-      "Readmissions are rising",
-      "Calls work elsewhere",
-      "Staff can absorb the calls",
-      "What we don't know yet",
-      "Recommendation",
-      "Next steps",
-    ]);
-    expect(d.narrative.slice(1, 4).map((s) => s.pointId)).toEqual([supported.id, quoted.id, bare.id]);
-    expect(d.narrative[1].blocks[0]).toMatchObject({ type: "bullets", items: ["Up 12% since 2024 (Quality report, p. 3)"] });
-    expect(d.narrative[1].notes).toBe("Each costs about a week of bed time.");
-    expect(d.narrative[2].blocks[1]).toMatchObject({ type: "quote", text: "readmissions fell by a third", attribution: "[1] Lee et al., 2023, p. 5" });
-    expect(d.narrative[3].importNotes).toEqual(["This point had no evidence in Research. Add it there, or here, before presenting.", "Claude wrote or proposed this point. Make it your own."]);
-  });
-
-  it("sends points left out of the talk to backup", () => {
-    const d = draftFromArgument(arg, (p) => p.id !== quoted.id);
-    expect(d.narrative.some((s) => s.pointId === quoted.id)).toBe(false);
-    expect(d.backup.map((s) => s.pointId)).toEqual([quoted.id]);
-    expect(slidesFor(20)).toBe(10);
-  });
-
-  it("writes the argument as a brief", () => {
-    const md = briefMarkdown(arg);
-    expect(md).toContain("## Points");
-    expect(md).toContain('- Calls cut readmissions ("readmissions fell by a third") ([1] Lee et al., 2023, p. 5)');
-    expect(md).toContain("_No evidence yet._");
-    expect(md).toContain("proposed by Claude");
-  });
-});

@@ -9,15 +9,9 @@ import "@fontsource-variable/source-serif-4";
 import "../src/app/globals.css";
 import { ParamsContext, usePath } from "./router";
 import Home from "../src/app/page";
-import NewDeck from "../src/app/new/page";
 import ImportPage from "../src/app/import/page";
-import DocumentsPage from "../src/app/documents/page";
-import DataUrlPage from "../src/app/data/page";
-import EvidencePage from "../src/app/evidence/page";
 import KnowledgePage from "../src/app/knowledge/page";
 import SourcePage from "../src/app/discover/sources/[id]/page";
-import TopicLibrary from "../src/app/curate/page";
-import TopicPage from "../src/app/curate/topics/[id]/page";
 import BuildHome from "../src/app/build/page";
 import PresentationPage from "../src/app/build/p/[id]/page";
 import EngageHome from "../src/app/engage/page";
@@ -40,17 +34,11 @@ window.fetch = async (input, init) => {
     });
   }
   // Pages on claude.ai can't make requests to other sites, so URLs are fetched only by the full app's server.
-  if (/\/api\/sources\/(search|fulltext|plan|landscape)$/.test(url)) {
+  if (/\/api\/sources\/(fulltext|landscape)$/.test(url)) {
     return new Response(JSON.stringify({ error: "Searching databases needs the full app: this demo can't reach outside sites. Upload a PDF or add a fact instead." }), { status: 501 });
   }
-  if (url.endsWith("/api/sources/fetch")) {
-    return new Response(
-      JSON.stringify({ error: "This demo can't fetch URLs: pages on claude.ai can't reach other sites. Open the URL in your browser, save the response, and upload or paste it below." }),
-      { status: 501, headers: { "content-type": "application/json" } },
-    );
-  }
   // The demo has no server: Claude is reached through the page's claude.ai capability instead.
-  if (url.endsWith("/api/analyze") || url.includes("/api/evidence/") || url.includes("/api/argument/")) {
+  if (url.endsWith("/api/claude") || url.includes("/api/build/") || url.includes("/api/evidence/")) {
     return init?.method === "POST"
       ? new Response(JSON.stringify({ error: "Open this page in claude.ai to use your Claude account.", code: "not_configured" }), { status: 501 })
       : new Response(JSON.stringify({ available: false }), { headers: { "content-type": "application/json" } });
@@ -60,15 +48,9 @@ window.fetch = async (input, init) => {
 
 const routes: { pattern: RegExp; keys: string[]; Page: () => React.ReactNode }[] = [
   { pattern: /^\/$/, keys: [], Page: Home },
-  { pattern: /^\/new$/, keys: [], Page: NewDeck },
   { pattern: /^\/import$/, keys: [], Page: ImportPage },
-  { pattern: /^\/documents$/, keys: [], Page: DocumentsPage },
-  { pattern: /^\/data$/, keys: [], Page: DataUrlPage },
-  { pattern: /^\/evidence$/, keys: [], Page: EvidencePage },
   { pattern: /^\/knowledge$/, keys: [], Page: KnowledgePage },
   { pattern: /^\/discover\/sources\/([^/]+)$/, keys: ["id"], Page: SourcePage },
-  { pattern: /^\/curate$/, keys: [], Page: TopicLibrary },
-  { pattern: /^\/curate\/topics\/([^/]+)$/, keys: ["id"], Page: TopicPage },
   { pattern: /^\/build$/, keys: [], Page: BuildHome },
   { pattern: /^\/build\/p\/([^/]+)$/, keys: ["id"], Page: PresentationPage },
   { pattern: /^\/engage$/, keys: [], Page: EngageHome },

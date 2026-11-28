@@ -135,7 +135,7 @@ export default async function UsagePage() {
             {r.byPresentation.length > 0 && <h2 className="section-h">By presentation, this month</h2>}
             <Table
               head="Presentation"
-              rows={r.byPresentation.map(([id, t]) => [id ? <Link href={`/curate/${id}`}>{titles.get(id) ?? "Deleted presentation"}</Link> : <span className="muted">Not tied to a presentation</span>, t])}
+              rows={r.byPresentation.map(([id, t]) => [id ? <Link href={`/build/p/${id}`}>{titles.get(id) ?? "Deleted presentation"}</Link> : <span className="muted">Not tied to a presentation</span>, t])}
             />
             {r.byTask.length > 0 && <h2 className="section-h">By task, this month</h2>}
             <Table head="Task" rows={r.byTask.map(([k, t]) => [TASK_LABEL[k] ?? k, t])} />

@@ -1,5 +1,5 @@
 "use client";
-/** Home: the five modules (spec 3) and recent work: presentations, topics and slide decks. */
+/** Home: Build and Engage, your collections, and recent work: presentations and slide decks. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
@@ -30,8 +30,8 @@ function when(iso: string) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-type Recent = { kind: "presentation" | "topic" | "deck"; href: string; title: string; updatedAt: string };
-const LABEL: Record<Recent["kind"], string> = { presentation: "Presentation", topic: "Topic", deck: "Slides" };
+type Recent = { kind: "presentation" | "deck"; href: string; title: string; updatedAt: string };
+const LABEL: Record<Recent["kind"], string> = { presentation: "Presentation", deck: "Slides" };
 
 export default function Home() {
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -39,11 +39,10 @@ export default function Home() {
   useEffect(() => {
     setHello(greeting());
     const k = knowledge();
-    Promise.all([k.listPresentations().catch(() => []), k.listTopics().catch(() => []), getRepo().list().catch(() => [])]).then(([p, t, d]) =>
+    Promise.all([k.listPresentations().catch(() => []), getRepo().list().catch(() => [])]).then(([p, d]) =>
       setRecent(
         [
           ...p.map((x) => ({ kind: "presentation" as const, href: `/build/p/${x.id}`, title: x.title, updatedAt: x.updated_at })),
-          ...t.map((x) => ({ kind: "topic" as const, href: `/curate/topics/${x.id}`, title: x.name, updatedAt: x.updated_at })),
           ...d.map((x) => ({ kind: "deck" as const, href: `/decks/${x.id}`, title: x.title, updatedAt: x.updatedAt })),
         ]
           .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))

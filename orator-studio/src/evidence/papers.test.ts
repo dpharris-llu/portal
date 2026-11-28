@@ -91,12 +91,4 @@ describe("checking a synthesis", () => {
     expect([v.points[0].problems, v.recommendation.problems, v.nextSteps[0].problems]).toEqual([[], [], []]);
   });
 
-  it("removes claim tags from slide text", async () => {
-    const { draftFromEvidence } = await import("./build");
-    const paper = { id: "P1", fileName: "a.pdf", pages: 2, citation: { title: "T", authors: ["Maria Delgado"], year: "2025" }, claims: [{ id: "P1-C1", kind: "finding" as const, text: "x", quote: "q", page: 1, confirmedAt: "" }], readAt: "", via: "claude.ai" as const };
-    const d = draftFromEvidence([paper], { points: [{ conclusion: "C", evidence: "Fell 0.5 points [P1-C1], as in [P1-C1, P1-C1].", cites: ["P1-C1"], agreement: "single study", strength: "weak", strengthReason: "", soWhat: "S", verified: true, problems: [], contextProblems: [] }], nextSteps: [], openQuestions: [], via: "claude.ai" });
-    const text = JSON.stringify(d.narrative);
-    expect(text).toContain("Fell 0.5 points, as in. [1]");
-    expect(text).not.toContain("P1-C1]");
-  });
 });

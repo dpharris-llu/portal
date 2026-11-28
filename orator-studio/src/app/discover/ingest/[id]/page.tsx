@@ -284,7 +284,7 @@ export default function IngestJobPage({ params }: { params: Promise<{ id: string
                 </div>
               );
             })}
-            {job.topics && !proposals.length && <p className="small muted" style={{ margin: 0 }}>All proposed topics decided. <Link href="/curate">Open the Topic Library</Link></p>}
+            {job.topics && !proposals.length && <p className="small muted" style={{ margin: 0 }}>All proposed topics decided.</p>}
           </section>
         )}
 
