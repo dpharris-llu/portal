@@ -86,6 +86,10 @@ Run `supabase/migrations/0010_presentation_types.sql` once in the SQL Editor. It
 
 Run `supabase/migrations/0011_outline.sql` once in the SQL Editor. It only adds two tables (outline sections and items), readable by anyone with a role on the presentation and changed by its owner and collaborators.
 
+## Materials of a presentation
+
+Run `supabase/migrations/0014_materials.sql` once in the SQL Editor (after 0013). It only adds the table linking presentations to Library items.
+
 ## The Library (images, files and links)
 
 Run `supabase/migrations/0013_library.sql` once in the SQL Editor. It adds the library table, creates a private storage bucket called `library` (50 MB a file), and sets who can read and write it: each person their own folder, everyone the LLU folder, administrators alone adding to it. Nothing else to set: the files are shown through links that expire after an hour. The free plan includes 1 GB of storage in all.

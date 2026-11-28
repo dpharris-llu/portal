@@ -6,7 +6,7 @@
  */
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
-import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, PresentationMaterial, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
@@ -244,6 +244,22 @@ export function repo(db: Backend) {
     addLibraryItem: (item: Pick<LibraryItem, "kind" | "title"> & Partial<Omit<LibraryItem, "id" | "owner_id" | "created_at" | "updated_at">>) => one(db.insert("library_items", [item])),
     updateLibraryItem: (id: Id, patch: Partial<Pick<LibraryItem, "title" | "tags" | "alt" | "credit" | "role" | "source_id" | "url" | "kind">>) => one(db.update("library_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
     removeLibraryItem: (id: Id) => db.remove("library_items", { id }),
+
+    /** A presentation's materials, in order, with their Library items (F-161). */
+    async materialsOf(presentationId: Id): Promise<Array<{ material: PresentationMaterial; item: LibraryItem }>> {
+      const rows = (await db.select("presentation_materials", { presentation_id: presentationId })).sort((a, b) => a.position - b.position);
+      const items = rows.length ? await db.select("library_items", { id: rows.map((r) => r.item_id) }) : [];
+      const byId = new Map(items.map((i) => [i.id, i]));
+      return rows.flatMap((material) => (byId.has(material.item_id) ? [{ material, item: byId.get(material.item_id)! }] : []));
+    },
+    async attachMaterial(presentationId: Id, itemId: Id, shared = false) {
+      const have = await db.select("presentation_materials", { presentation_id: presentationId });
+      const same = have.find((m) => m.item_id === itemId);
+      if (same) return same;
+      return one(db.insert("presentation_materials", [{ presentation_id: presentationId, item_id: itemId, shared, position: have.reduce((n, m) => Math.max(n, m.position + 1), 0) }]));
+    },
+    detachMaterial: (presentationId: Id, itemId: Id) => db.remove("presentation_materials", { presentation_id: presentationId, item_id: itemId }),
+    setMaterialShared: (presentationId: Id, itemId: Id, shared: boolean) => one(db.update("presentation_materials", { presentation_id: presentationId, item_id: itemId }, { shared })),
 
     // ---------- Evidence for the outline (0012) ----------
     /** The facts linked to a presentation's outline items, with their sources. */

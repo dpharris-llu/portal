@@ -81,3 +81,23 @@ describe("undo and redo for the outline", () => {
     expect((await outline()).sections.find((x) => x.id === s.id)?.title).toBe("Extra");
   });
 });
+
+describe("materials (F-161)", () => {
+  it("attaches Library items once, in order, and undoes attaching and removing", async () => {
+    const { k, base, p, last } = await setup();
+    const a = await base.addLibraryItem({ kind: "image", title: "Campus", storage_path: "local:lib-a" });
+    const b = await base.addLibraryItem({ kind: "video", title: "A made-up talk", url: "https://youtu.be/dQw4w9WgXcQ" });
+    await k.attachMaterial(p.id, a.id);
+    await k.attachMaterial(p.id, b.id);
+    await k.attachMaterial(p.id, a.id); // again: no duplicate, nothing recorded
+    expect((await base.materialsOf(p.id)).map((m) => m.item.title)).toEqual(["Campus", "A made-up talk"]);
+    await last("undo");
+    expect((await base.materialsOf(p.id)).map((m) => m.item.title)).toEqual(["Campus"]);
+    await k.detachMaterial(p.id, a.id);
+    expect(await base.materialsOf(p.id)).toEqual([]);
+    await last("undo");
+    expect((await base.materialsOf(p.id)).map((m) => m.item.title)).toEqual(["Campus"]);
+    await base.removeLibraryItem(a.id); // removed from the Library: gone from materials too
+    expect(await base.materialsOf(p.id)).toEqual([]);
+  });
+});

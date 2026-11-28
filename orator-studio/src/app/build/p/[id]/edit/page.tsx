@@ -33,6 +33,8 @@ import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
 import { CheckDrafter, ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
 import { undoableOutline, type Step } from "@/build/outlineHistory";
+import { Materials } from "@/build/Materials";
+import { Drawer } from "@/components/Drawer";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
 
@@ -105,6 +107,12 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   const theme = getTheme(deck?.meta.themeId ?? "llu");
 
   const [ev, setEv] = useState<OutlineEvidence>({ links: [], facts: [], sources: [] });
+  const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [materialCount, setMaterialCount] = useState(0);
+  const [materialsVersion, setMaterialsVersion] = useState(0);
+  useEffect(() => {
+    k.materialsOf(p.id).then((r) => setMaterialCount(r.length)).catch(() => undefined);
+  }, [k, p.id]);
   const [note, setNote] = useState("");
   const loadOutline = useCallback(async () => setO(await k.outlineOf(p.id)), [k, p.id]);
   const loadEvidence = useCallback(async () => setEv(await k.outlineEvidence(p.id)), [k, p.id]);
@@ -148,6 +156,8 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
         setPast((l) => [...l, step]);
       }
       await Promise.all([loadOutline(), loadEvidence()]);
+      setMaterialsVersion((n) => n + 1);
+      k.materialsOf(p.id).then((r) => setMaterialCount(r.length)).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -272,6 +282,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
       <TopBar compact>
         <Link href={`/build/p/${p.id}`} className="small">← {p.title}</Link>
         <span className="status" role="status">{busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
+        <button onClick={() => setMaterialsOpen(true)}>Materials{materialCount ? ` (${materialCount})` : ""}</button>
         <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
         <button onClick={() => void travel("redo")} disabled={!future.length || Boolean(busy)} title={future.length ? `Redo: ${future[future.length - 1].label} (Ctrl+Shift+Z)` : "Nothing to redo"}>Redo</button>
         <Link href={`/decks/${deckId}/present`}><button className="primary" disabled={!deck.narrative.length}>Present</button></Link>
@@ -385,6 +396,11 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
           {!item && !section && <p className="muted">Choose an item in the outline.</p>}
         </main>
       </div>
+      {materialsOpen && (
+        <Drawer title="Materials" onClose={() => setMaterialsOpen(false)}>
+          <Materials key={materialsVersion} k={k} presentationId={p.id} onCount={setMaterialCount} />
+        </Drawer>
+      )}
     </>
   );
 }

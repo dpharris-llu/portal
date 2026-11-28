@@ -11,7 +11,7 @@ drop table if exists
   public.assertion_facts, public.presentation_assertions, public.presentation_topics,
   public.observations, public.assertions, public.topic_sources, public.topic_relations,
   public.facts, public.sources, public.topics, public.members, public.comments,
-  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
+  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.presentation_materials, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
   public.argument_ops, public.arguments,
   public.presentation_ops, public.presentations,
   public.deck_ops, public.decks,

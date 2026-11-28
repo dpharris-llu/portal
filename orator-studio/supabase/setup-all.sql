@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0013). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0014). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -16,7 +16,7 @@ drop table if exists
   public.assertion_facts, public.presentation_assertions, public.presentation_topics,
   public.observations, public.assertions, public.topic_sources, public.topic_relations,
   public.facts, public.sources, public.topics, public.members, public.comments,
-  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
+  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.presentation_materials, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
   public.argument_ops, public.arguments,
   public.presentation_ops, public.presentations,
   public.deck_ops, public.decks,
@@ -1427,3 +1427,26 @@ create policy "library: change my folder" on storage.objects for update to authe
   using (bucket_id = 'library' and ((storage.foldername(name))[1] = (select auth.uid())::text or ((storage.foldername(name))[1] = 'llu' and public.is_app_admin())));
 create policy "library: remove from my folder" on storage.objects for delete to authenticated
   using (bucket_id = 'library' and ((storage.foldername(name))[1] = (select auth.uid())::text or ((storage.foldername(name))[1] = 'llu' and public.is_app_admin())));
+
+-- ===== Part 2: migrations/0014_materials.sql =====
+-- Materials of a presentation (spec F-161, F-163): Library items attached to
+-- a presentation, for gathering while building, for handouts, and (when
+-- marked shared) for the audience's phones. Only items the person can read
+-- (their own, or the LLU library's) can be attached.
+
+create table public.presentation_materials (
+  presentation_id uuid not null references public.presentations(id) on delete cascade,
+  item_id uuid not null references public.library_items(id) on delete cascade,
+  position integer not null default 0,
+  shared boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (presentation_id, item_id)
+);
+
+alter table public.presentation_materials enable row level security;
+create policy "read materials" on public.presentation_materials for select using (public.presentation_role(presentation_id) is not null);
+create policy "attach materials" on public.presentation_materials for all
+  using (public.presentation_role(presentation_id) in ('owner', 'collaborator'))
+  with check (public.presentation_role(presentation_id) in ('owner', 'collaborator') and exists (select 1 from public.library_items i where i.id = item_id));
+grant select, insert, update, delete on public.presentation_materials to authenticated;
+grant all on public.presentation_materials to service_role;

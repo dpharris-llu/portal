@@ -89,3 +89,8 @@ select 'LLU items added by a non-administrator: ' || count(*) from library_items
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'stranger sees library items: ' || count(*) from library_items;
 select 'stranger sees files: ' || count(*) from storage.objects;
+-- MATERIALS (0014): the owner attaches their own item; a stranger can't see or attach
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into presentation_materials (presentation_id, item_id) select 'eeeeeeee-0000-0000-0000-000000000001', id from library_items where title = 'My photo' returning 'material attached and returned';
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'stranger sees materials: ' || count(*) from presentation_materials;

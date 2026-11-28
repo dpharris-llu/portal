@@ -85,6 +85,17 @@ export function undoableOutline(k: Repo, record: (s: Step) => void): Repo {
       await k.unlinkItemFact(itemId, factId);
       if (link) record({ label: "Unlinked a fact", undo: () => k.linkItemFacts({ id: itemId, presentation_id: link.presentation_id }, [factId], link.role), redo: () => k.unlinkItemFact(itemId, factId) });
     },
+    async attachMaterial(presentationId: Id, itemId: Id, shared = false) {
+      const had = (await k.db.select("presentation_materials", { presentation_id: presentationId, item_id: itemId }))[0];
+      const row = await k.attachMaterial(presentationId, itemId, shared);
+      if (!had) record({ label: "Attached a material", undo: () => k.detachMaterial(presentationId, itemId), redo: () => k.db.insert("presentation_materials", [row]) });
+      return row;
+    },
+    async detachMaterial(presentationId: Id, itemId: Id) {
+      const [row] = await k.db.select("presentation_materials", { presentation_id: presentationId, item_id: itemId });
+      await k.detachMaterial(presentationId, itemId);
+      if (row) record({ label: "Removed a material", undo: () => k.db.insert("presentation_materials", [row]), redo: () => k.detachMaterial(presentationId, itemId) });
+    },
     async setItemFactRole(itemId: Id, factId: Id, role: LinkRole) {
       const [link] = await k.db.select("outline_item_facts", { item_id: itemId, fact_id: factId });
       const row = await k.setItemFactRole(itemId, factId, role);

@@ -689,3 +689,8 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .lib-help summary { cursor: pointer; color: var(--navy); font-weight: 600; }
 .lib-help ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .lib-help p { margin: 6px 0 0; }
+.mat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mat-list li { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: #fff; }
+.mat-thumb { width: 72px; flex: none; }
+.mat-thumb .lib-img, .mat-thumb .lib-icon { aspect-ratio: 4 / 3; }
+.small-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }

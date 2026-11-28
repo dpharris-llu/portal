@@ -330,6 +330,15 @@ export interface LibraryItem {
   updated_at: string;
 }
 
+/** A Library item attached to a presentation (0014); `shared` puts it on the audience's phones. */
+export interface PresentationMaterial {
+  presentation_id: Id;
+  item_id: Id;
+  position: number;
+  shared: boolean;
+  created_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -354,6 +363,7 @@ export interface Tables {
   outline_items: OutlineItem;
   outline_item_facts: OutlineItemFact;
   library_items: LibraryItem;
+  presentation_materials: PresentationMaterial;
 }
 export type TableName = keyof Tables;
 
@@ -381,4 +391,5 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   outline_items: ["id"],
   outline_item_facts: ["item_id", "fact_id"],
   library_items: ["id"],
+  presentation_materials: ["presentation_id", "item_id"],
 };

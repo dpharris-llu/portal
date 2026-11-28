@@ -147,6 +147,9 @@ export default function LibraryPage() {
               </label>
               <button className="small" disabled={!link.url.trim()}>Add link</button>
             </form>
+            <p className="small muted" style={{ margin: 0 }}>
+              A paper, report, spreadsheet or document to draw <em>facts</em> from belongs in your Body of Knowledge instead: <a href="/discover">Discover → Add your own</a>, where it&apos;s read and every fact keeps its place in the file.
+            </p>
             <details className="small lib-help">
               <summary>A video you took yourself?</summary>
               <p>The Library keeps videos as links, so they play smoothly from wherever they&apos;re hosted. To use your own:</p>
