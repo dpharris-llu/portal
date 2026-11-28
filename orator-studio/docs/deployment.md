@@ -86,6 +86,10 @@ Run `supabase/migrations/0010_presentation_types.sql` once in the SQL Editor. It
 
 Run `supabase/migrations/0011_outline.sql` once in the SQL Editor. It only adds two tables (outline sections and items), readable by anyone with a role on the presentation and changed by its owner and collaborators.
 
+## Lasting links to shared files
+
+Run `supabase/migrations/0015_material_links.sql` once (after 0014). It adds the private token behind each shared file's lasting link (`/m/<token>`). The link is resolved on the server with `SUPABASE_SERVICE_ROLE_KEY`, already set in Vercel.
+
 ## Materials of a presentation
 
 Run `supabase/migrations/0014_materials.sql` once in the SQL Editor (after 0013). It only adds the table linking presentations to Library items.

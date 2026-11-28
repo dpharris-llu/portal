@@ -265,7 +265,7 @@ function MaterialsCard({ materials, after }: { materials: SharedMaterial[]; afte
           </li>
         ))}
       </ul>
-      <p className="small muted">They stay on this phone after the talk. Downloads work for 7 days.</p>
+      <p className="small muted">They stay on this phone after the talk, for as long as the presenter shares them.</p>
     </section>
   );
 }

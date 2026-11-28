@@ -336,6 +336,8 @@ export interface PresentationMaterial {
   item_id: Id;
   position: number;
   shared: boolean;
+  /** While shared, the private token in its lasting link (/m/<token>); cleared when unshared. */
+  share_token: string | null;
   created_at: string;
 }
 

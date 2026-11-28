@@ -43,6 +43,13 @@ export type PresentationView = {
 
 const byMap = <T extends { id: Id }>(rows: T[]) => new Map(rows.map((r) => [r.id, r]));
 
+/** A private, unguessable token for a material's lasting link (144 random bits, URL-safe). */
+export function newShareToken(): string {
+  const bytes = new Uint8Array(18);
+  globalThis.crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 export function repo(db: Backend) {
   const one = async <T>(p: Promise<T[]>): Promise<T> => {
     const [row] = await p;
@@ -259,7 +266,9 @@ export function repo(db: Backend) {
       return one(db.insert("presentation_materials", [{ presentation_id: presentationId, item_id: itemId, shared, position: have.reduce((n, m) => Math.max(n, m.position + 1), 0) }]));
     },
     detachMaterial: (presentationId: Id, itemId: Id) => db.remove("presentation_materials", { presentation_id: presentationId, item_id: itemId }),
-    setMaterialShared: (presentationId: Id, itemId: Id, shared: boolean) => one(db.update("presentation_materials", { presentation_id: presentationId, item_id: itemId }, { shared })),
+    /** Share or stop sharing: sharing issues a new private token for the lasting link; stopping clears it, so old copies stop working. */
+    setMaterialShared: (presentationId: Id, itemId: Id, shared: boolean) =>
+      one(db.update("presentation_materials", { presentation_id: presentationId, item_id: itemId }, { shared, share_token: shared ? newShareToken() : null })),
 
     // ---------- Evidence for the outline (0012) ----------
     /** The facts linked to a presentation's outline items, with their sources. */

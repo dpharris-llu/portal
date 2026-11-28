@@ -50,3 +50,21 @@ describe("links and videos on pages (F-162)", async () => {
     expect(chooseLayout([{ id: "t", type: "text", text: "Scan to sign up" }, { id: "l", type: "link", url: "x", title: "y" }])).toBe("split");
   });
 });
+
+describe("lasting links to shared files", async () => {
+  const { newShareToken } = await import("@/knowledge/repo");
+  it("issues a new unguessable token on sharing and clears it on unsharing", async () => {
+    const t = newShareToken();
+    expect(t).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    expect(newShareToken()).not.toBe(t);
+    const k = repo(localBackend({ store: "memory", user: "u1" }));
+    const p = await k.createPresentation({ title: "Rest" });
+    const item = await k.addLibraryItem({ kind: "file", title: "Handout", storage_path: "u1/handout.pdf" });
+    await k.attachMaterial(p.id, item.id);
+    const on = await k.setMaterialShared(p.id, item.id, true);
+    expect(on.share_token).toMatch(/^[A-Za-z0-9_-]{24}$/);
+    expect((await k.setMaterialShared(p.id, item.id, false)).share_token).toBeNull();
+    const again = await k.setMaterialShared(p.id, item.id, true);
+    expect(again.share_token).not.toBe(on.share_token); // the old link stays withdrawn
+  });
+});

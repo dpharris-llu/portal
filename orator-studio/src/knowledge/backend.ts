@@ -122,7 +122,7 @@ function defaults(table: TableName, user: string): Row {
     outline_sections: { id: uuid(), position: 0, title: "", section_page: true, topic_id: null, created_at: t },
     outline_items: { id: uuid(), position: 0, page_type: "key_points", label: "", intent: "", minutes: null, suggested_by: "author", assertion_id: null, created_at: t, updated_at: t },
     outline_item_facts: { role: "supports", created_at: t },
-    presentation_materials: { position: 0, shared: false, created_at: t },
+    presentation_materials: { position: 0, shared: false, share_token: null, created_at: t },
     library_items: { id: uuid(), owner_id: user, scope: "personal", role: "illustration", title: "", tags: [], url: null, storage_path: null, mime: null, size_bytes: null, width: null, height: null, alt: "", credit: "", source_id: null, created_at: t, updated_at: t },
     to_explore: { id: uuid(), owner_id: user, year: null, ids: {}, url: null, came_from: "", came_from_item: null, status: "waiting", created_at: t },
   };

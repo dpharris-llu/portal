@@ -1,34 +1,34 @@
 "use client";
 /**
  * The materials a presentation shares with the room (F-163), ready for
- * phones: links and videos as they are; files and images as private links
- * that last 7 days, so a handout can be downloaded after the talk without
- * making the file public. In local mode files can't reach phones (they live
- * in this browser), so only links are shared.
+ * phones: links and videos as they are; files and images through their
+ * lasting OratorStudio link (/m/<token>), which works for as long as they're
+ * shared and stops when the presenter unshares them. The file itself is never
+ * public. In local mode files can't reach phones (they live in this browser),
+ * so only links are shared.
  */
 import { browserSupabase } from "@/lib/supabase/client";
 import { knowledge } from "@/knowledge/client";
 import type { SharedMaterial } from "@/audience/model";
-import { BUCKET } from "./files";
-
-export const SHARE_DAYS = 7;
 
 export async function sharedMaterialsFor(presentationId: string): Promise<{ materials: SharedMaterial[]; skipped: number }> {
-  const rows = (await knowledge().materialsOf(presentationId)).filter((r) => r.material.shared);
-  const sb = browserSupabase();
+  const k = knowledge();
+  const rows = (await k.materialsOf(presentationId)).filter((r) => r.material.shared);
+  const online = Boolean(browserSupabase());
   const out: SharedMaterial[] = [];
   let skipped = 0;
-  for (const { item } of rows) {
+  for (const { material, item } of rows) {
     if (item.url) {
       out.push({ title: item.title || item.url, kind: item.kind, url: item.url });
       continue;
     }
-    if (!item.storage_path || item.storage_path.startsWith("local:") || !sb) {
+    if (!online || !item.storage_path || item.storage_path.startsWith("local:")) {
       skipped++;
       continue;
     }
-    const { data } = await sb.storage.from(BUCKET).createSignedUrl(item.storage_path, SHARE_DAYS * 24 * 3600, { download: item.kind === "file" ? item.title || true : false });
-    if (data?.signedUrl) out.push({ title: item.title || "File", kind: item.kind, url: data.signedUrl });
+    // Shared before lasting links existed: give it a token now.
+    const token = material.share_token ?? (await k.setMaterialShared(presentationId, item.id, true)).share_token;
+    if (token) out.push({ title: item.title || "File", kind: item.kind, url: `${window.location.origin}/m/${token}` });
     else skipped++;
   }
   return { materials: out, skipped };

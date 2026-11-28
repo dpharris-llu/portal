@@ -39,7 +39,7 @@ export function Materials({ k, presentationId, onCount, onPlace, placeOn }: { k:
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <p className="small muted" style={{ margin: 0 }}>Images, handouts, links and videos gathered for this talk, from your Library. Put them on pages, or share them with the room: shared materials appear on the audience&apos;s phones during the talk and stay there after it. A shared file&apos;s download link lasts 7 days.</p>
+      <p className="small muted" style={{ margin: 0 }}>Images, handouts, links and videos gathered for this talk, from your Library. Put them on pages, or share them with the room: shared materials appear on the audience&apos;s phones during the talk and stay there after it. Their links work for as long as they&apos;re shared: untick to withdraw them, and every copy stops working.</p>
       {error && <p className="small error" role="alert">{error}</p>}
       {rows === null ? (
         <p className="small muted">Loading…</p>
