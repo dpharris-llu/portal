@@ -29,6 +29,7 @@ export function evidenceFor(itemId: string, ev: OutlineEvidence): Evidence[] {
     });
 }
 
+export const whereOf = (e: Evidence) => where(e);
 const where = (e: Evidence) => {
   const label = e.fact.page !== null && e.fact.page !== undefined ? e.source?.page_labels?.[String(e.fact.page)] ?? `p. ${e.fact.page}` : "";
   return [e.source?.short || e.source?.title, label].filter(Boolean).join(", ");

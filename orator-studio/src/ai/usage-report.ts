@@ -37,6 +37,7 @@ export const TASK_LABEL: Record<string, string> = {
   propose_topics: "Propose topics from your work",
   suggest_outline: "Suggest an outline",
   knowledge_check: "Draft a knowledge check",
+  draft_page: "Draft a page from its evidence",
 };
 
 function empty(): Totals {

@@ -28,7 +28,7 @@ export function queryFor(item: Pick<OutlineItem, "label" | "intent">, sectionTit
 
 const whereOf = (fact: Fact, source?: Source) => [source?.short || source?.title, fact.page !== null && fact.page !== undefined ? source?.page_labels?.[String(fact.page)] ?? `p. ${fact.page}` : ""].filter(Boolean).join(", ");
 
-export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick }: {
+export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude }: {
   k: Repo;
   item: OutlineItem;
   sectionTitle: string;
@@ -36,12 +36,15 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
   onChanged: () => void;
   /** Draft the page from the evidence; `pick` chooses which fact's number a big number uses. */
   onDraft?: (pick?: string) => void;
+  /** Ask Claude to suggest the form and draft the page from the evidence. */
+  onClaude?: () => Promise<void>;
   canDraft?: boolean;
   numberPick?: boolean;
 }) {
   const [finding, setFinding] = useState(false);
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState("");
+  const [thinking, setThinking] = useState(false);
   const query = queryFor(item, sectionTitle);
 
   async function linked(facts: Fact[], from: string) {
@@ -79,7 +82,15 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
         </ul>
       )}
       {canDraft && onDraft && items.length > 0 && (
-        <div className="row"><button className="small primary" onClick={() => onDraft()}>Draft the page from this evidence</button><span className="small muted">Uses only what the facts say; Undo brings the page back.</span></div>
+        <div className="row" style={{ alignItems: "center" }}>
+          {onClaude && (
+            <button className="small primary" disabled={thinking} onClick={async () => { setThinking(true); try { await onClaude(); } finally { setThinking(false); } }}>
+              {thinking ? "Claude is drafting…" : "Ask Claude to choose the form and draft it"}
+            </button>
+          )}
+          <button className="small" onClick={() => onDraft()}>Draft in this form</button>
+          <span className="small muted">Only what the facts say, every number checked; Undo brings the page back.</span>
+        </div>
       )}
       {finding && (
         <Drawer title={`Find evidence: ${query}`} onClose={() => setFinding(false)}>

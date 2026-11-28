@@ -40,6 +40,8 @@ export const TASK_MODELS: Record<string, TaskModel> = {
   suggest_outline: { model: SONNET, effort: "medium" },
   // A question and its answer from linked facts; checked by the app, approved by the author.
   knowledge_check: { model: SONNET, effort: "medium" },
+  // An assertion page's form and content from its facts; every number checked by the app.
+  draft_page: { model: SONNET, effort: "medium" },
 };
 
 export function modelFor(task: string): TaskModel {

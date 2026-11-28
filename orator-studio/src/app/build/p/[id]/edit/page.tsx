@@ -28,7 +28,9 @@ import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/page
 import { blocksForForm, FORMS, formOf, guessForm, pageInForm, type FormId } from "@/build/forms";
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
-import { draftFromEvidence, evidenceFor, evidenceLine, referencesFrom, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
+import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
+import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
+import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
 import { CheckDrafter, ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
@@ -166,6 +168,30 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
     replacePage(old, { ...old, id: newId("s"), blocks: r.blocks, notes: r.notes }, "Drafted from the evidence");
     setNote(r.note ?? "");
   }
+  /** Claude chooses the form and drafts the page from the facts; every number is checked before it's used. */
+  async function claudeDraft(old: Slide, items: Evidence[]) {
+    if (!old.claim.trim()) return setNote("Write your assertion as the headline first: Claude drafts the page to support it.");
+    const use = items.slice(0, 30);
+    const req = { assertion: old.claim, audience: p.audience, facts: use.map((e) => ({ text: e.fact.text, ...(e.fact.quote ? { quote: e.fact.quote } : {}), source: whereOf(e), role: e.link.role })) };
+    try {
+      const { value } = await askClaudeFor({
+        prompt: pageDraftPrompt(req),
+        parse: (raw) => {
+          const r = PageDraft.safeParse(raw);
+          return r.success ? r.data : null;
+        },
+        route: "/api/build/draft-page",
+        payload: req,
+        key: "value",
+      });
+      const built = buildFromDraft(value, req.facts, use.map(whereOf));
+      const blocks = built.blocks.map((b) => ({ ...b, provenance: { author: { kind: "ai" as const, id: "claude", via: "draft_page" }, at: new Date().toISOString() } }));
+      replacePage(old, { ...old, id: newId("s"), form: built.form, blocks, notes: notesWith(old.notes, items) }, `Claude drafted the page as ${formOf(built.form).name}`);
+      setNote([`Claude suggested ${formOf(value.form).name}${built.why ? `: ${built.why}` : "."}`, ...built.problems].join(" "));
+    } catch (e) {
+      setNote(e instanceof ClaudeError ? e.message : "Claude couldn't draft this page. Try again, or draft it in its form yourself.");
+    }
+  }
   function fillReferences(old: Slide) {
     const refs = referencesFrom(ev);
     if (!refs.length) return setNote("No evidence is linked anywhere in the outline yet.");
@@ -275,6 +301,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
                     canDraft={Boolean(page && page.pageType === "assertion")}
                     numberPick={Boolean(page && page.pageType === "assertion" && guessForm(page) === "big_number")}
                     onDraft={(pick) => page && draftFromFacts(page, evidenceFor(item.id, ev), pick)}
+                    onClaude={page ? () => claudeDraft(page, evidenceFor(item.id, ev)) : undefined}
                   />
                 )}
                 onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}
