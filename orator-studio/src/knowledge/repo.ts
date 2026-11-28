@@ -10,6 +10,9 @@ import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRol
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
 
+/** What the author sets about a presentation (F-148). */
+export type PresentationDetails = Pick<Presentation, "title" | "kind" | "purpose" | "audience" | "minutes" | "event" | "presented_on" | "pace">;
+
 export type TopicView = {
   topic: Topic;
   links: TopicSource[];
@@ -124,8 +127,8 @@ export function repo(db: Backend) {
 
     // ---------- Presentations (Build) ----------
     listPresentations: () => db.select("presentations").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
-    createPresentation: (p: Partial<Pick<Presentation, "title" | "purpose" | "audience" | "minutes">>) => one(db.insert("presentations", [p])),
-    updatePresentation: (id: Id, patch: Partial<Pick<Presentation, "title" | "purpose" | "audience" | "minutes">>) => one(db.update("presentations", { id }, patch)),
+    createPresentation: (p: Partial<PresentationDetails>) => one(db.insert("presentations", [p])),
+    updatePresentation: (id: Id, patch: Partial<PresentationDetails>) => one(db.update("presentations", { id }, { ...patch, updated_at: new Date().toISOString() })),
     deletePresentation: (id: Id) => db.remove("presentations", { id }),
 
     /** The presentation's series of topics, in this order. Assertions of a topic that leaves go with it. */

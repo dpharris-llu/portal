@@ -11,12 +11,13 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { knowledge } from "@/knowledge/client";
-import type { PresentationView, TopicView } from "@/knowledge/repo";
+import type { PresentationDetails, PresentationView, TopicView } from "@/knowledge/repo";
+import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
+import { describeBudget, pageBudget, typeOf } from "@/build/presentationTypes";
 import { describeEvidence, evidenceSummary, parseKeywords, similarTopics } from "@/knowledge/logic";
 import type { Assertion, LinkRole, Topic } from "@/knowledge/types";
 import { AssertionComposer, factRefs } from "@/curate/parts";
 import { draftFromPresentation } from "@/build/fromPresentation";
-import { MINUTES_PER_SLIDE, slidesFor } from "@/build/fromArgument";
 import { applyOp, makeOp, type OpBody, type Operation } from "@/model/ops";
 import { emptyDeck } from "@/model/factory";
 import type { Author } from "@/model/types";
@@ -128,45 +129,44 @@ export default function PresentationPage() {
   );
 }
 
-function Details({ v, onSave, onDelete }: { v: PresentationView; onSave: (p: { title: string; purpose: string; audience: string; minutes: number | null }) => void; onDelete: () => void }) {
+function Details({ v, onSave, onDelete }: { v: PresentationView; onSave: (p: PresentationDetails) => void; onDelete: () => void }) {
   const p = v.presentation;
-  const [title, setTitle] = useState(p.title);
-  const [purpose, setPurpose] = useState(p.purpose);
-  const [audience, setAudience] = useState(p.audience);
-  const [minutes, setMinutes] = useState(p.minutes ? String(p.minutes) : "");
+  const [draft, setDraft] = useState(() => draftOf(p));
+  const [open, setOpen] = useState(!p.purpose && !p.audience);
   const [confirming, setConfirming] = useState(false);
-  const changed = title !== p.title || purpose !== p.purpose || audience !== p.audience || (minutes ? Number(minutes) : null) !== p.minutes;
+  const saved = draftOf(p);
+  const changed = JSON.stringify(detailsOf(draft)) !== JSON.stringify(detailsOf(saved));
+  const type = typeOf(p.kind);
   return (
     <header className="stack" style={{ gap: 8 }}>
-      <p className="eyebrow">Presentation</p>
-      <input className="title-input-plain" aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <div className="row" style={{ alignItems: "flex-end" }}>
-        <label style={{ flex: "2 1 260px" }}>
-          Purpose
-          <input value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="What should happen because of it?" />
-        </label>
-        <label style={{ flex: "1 1 200px" }}>
-          Audience
-          <input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Who will hear it?" />
-        </label>
-        <label style={{ flex: "0 0 120px" }}>
-          Minutes
-          <input type="number" min={1} max={240} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        </label>
-      </div>
-      <div className="row">
-        <button className="small primary" disabled={!changed || title.trim().length < 1} onClick={() => onSave({ title: title.trim(), purpose: purpose.trim(), audience: audience.trim(), minutes: minutes ? Math.max(1, Math.min(240, Number(minutes))) : null })}>Save</button>
-        <span className="spacer" />
-        {confirming ? (
-          <span className="discard-ask">
-            <span className="small">Delete this presentation? Its topics and assertions stay in your library.</span>
-            <button className="small danger" onClick={onDelete}>Delete</button>
-            <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
-          </span>
-        ) : (
-          <button className="small ghost danger" onClick={() => setConfirming(true)}>Delete presentation</button>
-        )}
-      </div>
+      <p className="eyebrow">{type.name}</p>
+      <h1 style={{ margin: 0 }}>{p.title}</h1>
+      {!open && (
+        <p className="small" style={{ margin: 0 }}>
+          {[p.purpose && `Purpose: ${p.purpose}`, p.audience && `For ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(" · ") || "No purpose or audience yet."}{" "}
+          <span className="muted">{describeBudget(p)}</span>{" "}
+          <button className="small ghost" onClick={() => { setDraft(draftOf(p)); setOpen(true); }}>Edit details</button>
+        </p>
+      )}
+      {open && (
+        <div className="add-box stack" style={{ gap: 10 }}>
+          <PresentationForm value={draft} onChange={setDraft} />
+          <div className="row">
+            <button className="small primary" disabled={!changed} onClick={() => { onSave(detailsOf(draft)); setOpen(false); }}>Save details</button>
+            <button className="small ghost" onClick={() => { setDraft(saved); setOpen(false); }}>{changed ? "Cancel" : "Close"}</button>
+            <span className="spacer" />
+            {confirming ? (
+              <span className="discard-ask">
+                <span className="small">Delete this presentation? Its topics and assertions stay in your library.</span>
+                <button className="small danger" onClick={onDelete}>Delete</button>
+                <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
+              </span>
+            ) : (
+              <button className="small ghost danger" onClick={() => setConfirming(true)}>Delete presentation</button>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }
@@ -289,7 +289,7 @@ function Draft({ v, flagged }: { v: PresentationView; flagged: Set<string> }) {
   const [error, setError] = useState("");
   const draft = useMemo(() => draftFromPresentation(v, flagged), [v, flagged]);
   const minutes = v.presentation.minutes ?? 20;
-  const fits = slidesFor(minutes);
+  const fits = pageBudget({ ...v.presentation, minutes })!;
   const chosen = Object.values(v.chosen).flat();
   const unsupported = chosen.filter((a) => !v.assertionFacts.some((l) => l.assertion_id === a.id)).length;
 
@@ -318,12 +318,12 @@ function Draft({ v, flagged }: { v: PresentationView; flagged: Set<string> }) {
 
   return (
     <section className="add-box stack" style={{ gap: 8 }} aria-labelledby="draft-h">
-      <h2 id="draft-h" className="section-h" style={{ margin: 0 }}>Draft the slides</h2>
+      <h2 id="draft-h" className="section-h" style={{ margin: 0 }}>Draft the pages</h2>
       <p className="small" style={{ margin: 0 }}>
-        {draft.narrative.length} slides in the talk ({chosen.length} assertion{chosen.length === 1 ? "" : "s"}, a title slide{v.topics.length > 1 ? ", a slide per topic" : ""} and the sources), {draft.backup.length} backup slide{draft.backup.length === 1 ? "" : "s"} from assertions left out.
-        {" "}At about {MINUTES_PER_SLIDE} minutes a slide, {minutes} minutes fits about {fits}.
+        {draft.narrative.length} pages in the talk ({chosen.length} assertion{chosen.length === 1 ? "" : "s"}, a title page{v.topics.length > 1 ? ", a page per topic" : ""} and the sources), {draft.backup.length} backup page{draft.backup.length === 1 ? "" : "s"} from assertions left out.
+        {" "}{describeBudget({ ...v.presentation, minutes })}{v.presentation.minutes ? "" : " (No minutes set; 20 assumed.)"}
       </p>
-      {draft.narrative.length > fits && <p className="small warn-text" style={{ margin: 0 }}>That&apos;s more than fits: leave some assertions out, or allow more time.</p>}
+      {draft.narrative.length > fits && <p className="small warn-text" style={{ margin: 0 }}>That&apos;s more than fits: leave some assertions out, allow more time, or change the pace in the details.</p>}
       {unsupported > 0 && <p className="small warn-text" style={{ margin: 0 }}>{unsupported} chosen assertion{unsupported === 1 ? " is" : "s are"} unsupported; the slides will say so until evidence is linked in Curate.</p>}
       {error && <p className="small error" role="alert">{error}</p>}
       <div className="row">

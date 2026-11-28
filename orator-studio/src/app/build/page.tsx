@@ -12,6 +12,8 @@ import { DeckList, useOpenSample } from "@/components/DeckList";
 import { Icon } from "@/components/Icon";
 import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
+import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
+import { describeBudget, typeOf } from "@/build/presentationTypes";
 
 export default function BuildHome() {
   const k = knowledge();
@@ -19,9 +21,7 @@ export default function BuildHome() {
   const openSample = useOpenSample();
   const [list, setList] = useState<Presentation[] | null>(null);
   const [flags, setFlags] = useState<Record<string, number>>({});
-  const [title, setTitle] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [audience, setAudience] = useState("");
+  const [draft, setDraft] = useState(draftOf());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,7 +44,7 @@ export default function BuildHome() {
     setBusy(true);
     setError("");
     try {
-      const p = await k.createPresentation({ title: title.trim() || "Untitled presentation", purpose: purpose.trim(), audience: audience.trim() });
+      const p = await k.createPresentation(detailsOf(draft));
       router.push(`/build/p/${p.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -60,26 +60,13 @@ export default function BuildHome() {
           <div>
             <p className="eyebrow">Orator Build</p>
             <h1>What will you say, and to whom?</h1>
-            <p className="lede">A presentation has a purpose and an audience. Build it from a series of topics and the assertions that suit them, then draft the slides.</p>
+            <p className="lede">Start with the talk: what kind it is, what it should change, and who will hear it. Then choose the topics and assertions it draws on, shape the outline, and draft the pages.</p>
           </div>
         </header>
 
         <form className="add-box stack" style={{ gap: 10 }} onSubmit={create}>
           <strong>New presentation</strong>
-          <label>
-            Title
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Why weekly rest matters for clinicians" />
-          </label>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <label style={{ flex: "1 1 260px" }}>
-              Purpose
-              <input value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Persuade the wellness committee to fund protected rest" />
-            </label>
-            <label style={{ flex: "1 1 220px" }}>
-              Audience
-              <input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Hospital wellness committee" />
-            </label>
-          </div>
+          <PresentationForm value={draft} onChange={setDraft} />
           <div className="row">
             <button className="primary" disabled={busy}>Create presentation</button>
           </div>
@@ -97,7 +84,7 @@ export default function BuildHome() {
               {list.map((p) => (
                 <Link key={p.id} href={`/build/p/${p.id}`} className="list-row">
                   <span className="title">{p.title}</span>
-                  <span className="meta">{[p.purpose, p.audience && `for ${p.audience}`].filter(Boolean).join(" · ")}</span>
+                  <span className="meta">{[typeOf(p.kind).name, p.purpose, p.audience && `for ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), p.minutes && describeBudget(p).split(":")[1]?.replace(/\.$/, "").trim()].filter(Boolean).join(" · ")}</span>
                   {flags[p.id] ? <span className="pill warn">{flags[p.id]} to review</span> : null}
                 </Link>
               ))}

@@ -9,6 +9,8 @@
  *   Presentation (Build): purpose, audience ─▶ topics ─▶ chosen assertions
  */
 
+import type { PresentationKind } from "@/build/presentationTypes";
+
 export type Id = string;
 
 export type SourceKind = "paper" | "report" | "trial" | "statistic" | "scripture" | "document" | "data" | "web" | "own_writing" | "own_knowledge";
@@ -129,9 +131,16 @@ export interface Presentation {
   id: Id;
   owner_id: Id;
   title: string;
+  /** What kind of talk (F-148): shapes the suggested outline and the default pace. */
+  kind: PresentationKind;
   purpose: string;
   audience: string;
   minutes: number | null;
+  /** Where it is given ("Nursing Grand Rounds"), and when. */
+  event: string;
+  presented_on: string | null;
+  /** Minutes per page, when the author sets their own; null uses the type's default. */
+  pace: number | null;
   created_at: string;
   updated_at: string;
 }

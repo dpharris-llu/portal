@@ -46,7 +46,9 @@ export function draftFromPresentation(v: PresentationView, flaggedAssertions: Se
   const p = v.presentation;
   const narrative: Slide[] = [];
   const title = newSlide(p.title || "Untitled presentation", "inform", []);
-  if (p.audience) title.blocks.push(block({ type: "bullets", items: [`For: ${p.audience}`] } as Omit<Block, "id">));
+  const when = p.presented_on ? new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+  const line = [p.event, when].filter(Boolean).join(" · ");
+  if (p.audience || line) title.blocks.push(block({ type: "bullets", items: [...(line ? [line] : []), ...(p.audience ? [`For: ${p.audience}`] : [])] } as Omit<Block, "id">));
   title.notes = p.purpose ? `Purpose: ${p.purpose}` : "";
   narrative.push(title);
 

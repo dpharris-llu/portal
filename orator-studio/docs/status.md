@@ -62,7 +62,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 
 ## Next, in order
 
-**Now: Build first** (spec section 3, "Orator Build in detail"; F-148 to F-159). In order: presentation details and types; the outline (suggested by Claude, edited by the author); page types and forms with drafting; the two-pane editor; knowledge checks in Build and Engage. Then topics and evidence as supporting functions reached from the outline. The list below is paused behind it, with the pinned TODO.
+**Now: Build first** (spec section 3, "Orator Build in detail"; F-148 to F-159). In order: presentation details and types (**done**; migration 0010 to run); the outline (suggested by Claude, edited by the author); page types and forms with drafting; the two-pane editor; knowledge checks in Build and Engage. Then topics and evidence as supporting functions reached from the outline. The list below is paused behind it, with the pinned TODO.
 
 0. **Rebuild on the knowledge model**: phases A (database and data layer), B (Discover), C (Curate), D (Build) and E (ingestion) are done. The live database was switched to the knowledge model on November 28, 2026 (0004 to 0008 run; **0009 to run** for ingestion). Next: a GitHub Action that applies migrations, so they no longer need pasting. Older flows not yet on the new model: documents and data URLs make decks without keeping sources; the old Curate components remain in the code until a cleanup.
    **Review the knowledge model in the spec** (sections 2, 3, 5 and F-130 to F-147), then rebuild onto it (F-141), including the ingestion engine.
