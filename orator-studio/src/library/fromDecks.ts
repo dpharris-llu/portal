@@ -10,7 +10,7 @@ import { currentAuthorId, getRepo } from "@/lib/repo";
 import { applyOp, makeOp, type Operation } from "@/model/ops";
 import type { ImageBlock } from "@/model/types";
 import type { Repo } from "@/knowledge/repo";
-import { imageSize, storeFile } from "./files";
+import { storeFile } from "./files";
 
 export async function bringInDeckImages(k: Repo, onProgress?: (msg: string) => void): Promise<{ images: number; pages: number; missing: number }> {
   const repo = getRepo();
@@ -37,8 +37,7 @@ export async function bringInDeckImages(k: Repo, onProgress?: (msg: string) => v
           onProgress?.(`Storing image ${stored.size + 1}…`);
           const file = new File([blob], `${assetId}.${(blob.type.split("/")[1] || "png").replace("jpeg", "jpg")}`, { type: blob.type || "image/png" });
           const where = await storeFile(file);
-          const size = await imageSize(file);
-          const item = await k.addLibraryItem({ kind: "image", title: block.alt || slide.claim || summary.title, alt: block.alt, credit: block.attribution ?? "", tags: ["from a deck"], ...where, ...(size ?? {}) });
+          const item = await k.addLibraryItem({ kind: "image", title: block.alt || slide.claim || summary.title, alt: block.alt, credit: block.attribution ?? "", tags: ["from a deck"], ...where });
           itemId = item.id;
           stored.set(assetId, itemId);
         }

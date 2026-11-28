@@ -11,7 +11,7 @@ import { Drawer } from "@/components/Drawer";
 import { knowledge } from "@/knowledge/client";
 import type { LibraryItem, LibraryKind } from "@/knowledge/types";
 import { browserSupabase } from "@/lib/supabase/client";
-import { cleanUrl, imageSize, kindOfFile, looksLikeVideo, storeFile } from "@/library/files";
+import { cleanUrl, kindOfFile, looksLikeVideo, storeFile } from "@/library/files";
 import { bringInDeckImages } from "@/library/fromDecks";
 import { ItemEditor } from "@/library/ItemEditor";
 import { Thumb } from "@/library/Thumb";
@@ -68,9 +68,7 @@ export default function LibraryPage() {
       for (const file of files) {
         setBusy(`Storing ${file.name} (${++n} of ${files.length})…`);
         const where = await storeFile(file, scope);
-        const k2 = kindOfFile(file);
-        const size = k2 === "image" ? await imageSize(file) : null;
-        await k.addLibraryItem({ kind: k2, scope, title: file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " "), ...where, ...(size ?? {}) });
+        await k.addLibraryItem({ kind: kindOfFile(file), scope, title: file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " "), ...where });
       }
       setMessage(`Added ${files.length} file${files.length === 1 ? "" : "s"}. Give images alt text and credit: open each one.`);
       await load();
@@ -136,7 +134,7 @@ export default function LibraryPage() {
                 Upload images or files
                 <input type="file" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
               </label>
-              <span className="small muted">Up to 50 MB each. No patient images or identifiable patient information.</span>
+              <span className="small muted">Images are brought to projector quality (1920 pixels at most) and their hidden details, such as location, removed. Files up to 50 MB. No patient images or identifiable patient information.</span>
             </div>
             <form className="row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void addLink(); }}>
               <label style={{ flex: "2 1 260px" }}>

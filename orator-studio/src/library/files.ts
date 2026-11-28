@@ -26,21 +26,33 @@ function friendly(message: string): string {
   return `The file couldn't be stored (${message}).`;
 }
 
-/** Store a file; returns where it went. */
-export async function storeFile(file: File, scope: LibraryItem["scope"] = "personal"): Promise<{ storage_path: string; mime: string; size_bytes: number }> {
+/**
+ * Store a file; returns where it went. Images are first brought to projector
+ * quality (src/library/downsample.ts), so a print-quality original is never
+ * stored, and their hidden details (such as GPS location) are removed.
+ */
+export async function storeFile(input: File, scope: LibraryItem["scope"] = "personal"): Promise<{ storage_path: string; mime: string; size_bytes: number; width?: number; height?: number }> {
+  let file = input;
+  let size: { width: number; height: number } | null = null;
+  if (input.type.startsWith("image/") || /\.hei[cf]$/i.test(input.name)) {
+    const { toProjectorQuality } = await import("./downsample");
+    const out = await toProjectorQuality(input);
+    file = out.file;
+    if (out.width) size = { width: out.width, height: out.height };
+  }
   if (file.size > MAX_BYTES) throw new Error("That file is larger than 50 MB, the most the Library takes.");
   const id = crypto.randomUUID();
   const sb = browserSupabase();
   if (!sb) {
     await putAsset(`lib-${id}`, file);
-    return { storage_path: `local:lib-${id}`, mime: file.type, size_bytes: file.size };
+    return { storage_path: `local:lib-${id}`, mime: file.type, size_bytes: file.size, ...(size ?? {}) };
   }
   const { data } = await sb.auth.getUser();
   if (!data.user) throw new Error("Sign in to add to your Library.");
   const path = `${scope === "llu" ? "llu" : data.user.id}/${id}-${safeName(file.name)}`;
   const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
   if (error) throw new Error(friendly(error.message));
-  return { storage_path: path, mime: file.type, size_bytes: file.size };
+  return { storage_path: path, mime: file.type, size_bytes: file.size, ...(size ?? {}) };
 }
 
 const urls = new Map<string, { url: string; until: number }>();
@@ -90,7 +102,7 @@ export async function imageSize(file: File): Promise<{ width: number; height: nu
 }
 
 /** Kind of a file by its type. */
-export const kindOfFile = (f: File): LibraryKind => (f.type.startsWith("image/") ? "image" : "file");
+export const kindOfFile = (f: File): LibraryKind => (f.type.startsWith("image/") || /\.hei[cf]$/i.test(f.name) ? "image" : "file");
 
 /** A video link (YouTube, Vimeo, or one the author marks as video), with YouTube's own still where there is one. */
 export function videoInfo(url: string): { provider: "youtube" | "vimeo" | null; id: string | null; still: string | null } {
