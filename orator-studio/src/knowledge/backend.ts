@@ -52,7 +52,7 @@ export function supabaseBackend(sb: SupabaseClient): Backend {
     },
     async insert(table, rows) {
       if (!rows.length) return [];
-      const { data, error } = await sb.from(table).insert(rows as never).select("*");
+      const { data, error } = await sb.from(table).insert(rows as never, { defaultToNull: false }).select("*");
       fail(table, error);
       return (data ?? []) as never;
     },
