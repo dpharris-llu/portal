@@ -29,7 +29,8 @@ import { blocksForForm, FORMS, formOf, guessForm, pageInForm, type FormId } from
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
 import { draftFromEvidence, evidenceFor, evidenceLine, referencesFrom, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
-import { ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
+import { CheckDrafter, ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
+import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
 
 const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll"];
@@ -243,7 +244,28 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
             <>
               {note && <p className="small notice" style={{ marginTop: 0 }}>{note}</p>}
               <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit}
-                evidence={
+                evidence={item.page_type === "knowledge_check" ? (
+                  (() => {
+                    const inSection = o.items.filter((x) => x.section_id === item.section_id && x.page_type === "assertion");
+                    const sectionFacts = inSection.flatMap((x) => evidenceFor(x.id, ev));
+                    const facts = sectionFacts.length ? sectionFacts : o.items.flatMap((x) => evidenceFor(x.id, ev));
+                    const unique = facts.filter((e, i) => facts.findIndex((f) => f.fact.id === e.fact.id) === i);
+                    return (
+                      <CheckDrafter
+                        facts={unique}
+                        assertions={inSection.map((x) => x.label).filter((t) => t.trim())}
+                        request={{ title: p.title, audience: p.audience, section: o.sections.find((s) => s.id === item.section_id)?.title ?? "" }}
+                        onDraft={(d, problems) => {
+                          if (!page) return;
+                          const old = page.blocks.find((b): b is PollBlock => b.type === "poll");
+                          const block: PollBlock = { id: old?.id ?? newId("b"), type: "poll", poll: "choice", question: d.question, options: d.options, check: { correct: d.correct, explanation: d.explanation, cites: d.cites, approved: false }, provenance: { author: { kind: "ai", id: "claude" }, at: new Date().toISOString() } } as PollBlock;
+                          replacePage(page, { ...page, id: newId("s"), blocks: [block, ...page.blocks.filter((b) => b.type !== "poll")] }, "Claude drafted a knowledge check");
+                          setNote(problems.length ? `Check before approving: ${problems.join(" ")}` : "Drafted. Read it, edit if needed, then approve it below.");
+                        }}
+                      />
+                    );
+                  })()
+                ) : (
                   <ItemEvidence
                     k={k}
                     item={item}
@@ -254,7 +276,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
                     numberPick={Boolean(page && page.pageType === "assertion" && guessForm(page) === "big_number")}
                     onDraft={(pick) => page && draftFromFacts(page, evidenceFor(item.id, ev), pick)}
                   />
-                }
+                )}
                 onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}
               />
             </>

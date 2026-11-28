@@ -59,7 +59,7 @@ export function draftItemPage(item: OutlineItem, p: Presentation, o: Outline): S
     case "poll":
       return slide(claim, [b({ type: "poll", poll: "choice", question: claim, options: ["", ""] })], extra);
     case "knowledge_check":
-      return slide(claim, [b({ type: "poll", poll: "choice", question: claim, options: ["", "", ""] })], { ...extra, notes: [extra.notes, "Knowledge check: the correct answer and explanation come with knowledge checks (F-155)."].filter(Boolean).join("\n") });
+      return slide(claim || "Check your understanding", [b({ type: "poll", poll: "choice", question: "", options: ["", "", ""], check: { correct: -1, explanation: "", cites: [], approved: false } })], extra);
     case "assertion":
       return slide(claim, blocksForForm(DEFAULT_FORM), { ...extra, form: DEFAULT_FORM });
     case "qa":

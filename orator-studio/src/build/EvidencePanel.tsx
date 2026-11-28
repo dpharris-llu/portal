@@ -230,3 +230,59 @@ export function SaveToLibrary({ k, section, items, links, onSaved }: { k: Repo; 
     </div>
   );
 }
+
+/**
+ * Draft a knowledge check with Claude (F-155), from the facts linked to the
+ * assertions in its section (or anywhere in the outline, if the section has
+ * none). The draft is checked, then edited and approved by the author.
+ */
+export function CheckDrafter({ facts, assertions, request, onDraft }: {
+  facts: Evidence[];
+  assertions: string[];
+  request: { title: string; audience: string; section: string };
+  onDraft: (d: { question: string; options: string[]; correct: number; explanation: string; cites: string[] }, problems: string[]) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const usable = facts.filter((e) => e.link.role === "supports").slice(0, 40);
+  async function draft() {
+    setBusy(true);
+    setError("");
+    try {
+      const { askClaudeFor, ClaudeError } = await import("@/ai/analysis-client");
+      const { CheckDraft, checkPrompt, checkProblems } = await import("@/ai/knowledgeCheck");
+      const req = { ...request, assertions, facts: usable.map((e) => ({ text: e.fact.text, source: e.source?.short || e.source?.title || "" })) };
+      try {
+        const { value } = await askClaudeFor({
+          prompt: checkPrompt(req),
+          parse: (raw) => {
+            const r = CheckDraft.safeParse(raw);
+            return r.success ? r.data : null;
+          },
+          route: "/api/build/knowledge-check",
+          payload: req,
+          key: "value",
+        });
+        const cites = value.facts.filter((i) => i >= 0 && i < req.facts.length).map((i) => `${req.facts[i].text} (${req.facts[i].source})`);
+        onDraft({ question: value.question.trim(), options: value.options.map((o) => o.trim()).slice(0, 5), correct: value.correct, explanation: value.explanation.trim(), cites }, checkProblems(value, req.facts));
+      } catch (e) {
+        throw new Error(e instanceof ClaudeError ? e.message : "Claude couldn't draft a knowledge check. Try again.");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="pe-evidence stack" style={{ gap: 6 }} aria-label="Draft a knowledge check">
+      <div className="row" style={{ alignItems: "center" }}>
+        <strong style={{ flex: 1 }}>Knowledge check <span className="small muted">· from {usable.length} supporting fact{usable.length === 1 ? "" : "s"} in this section</span></strong>
+        <button className="small primary" disabled={busy || !usable.length} onClick={draft}>{busy ? "Claude is writing…" : "Draft with Claude"}</button>
+      </div>
+      {!usable.length && <p className="small muted" style={{ margin: 0 }}>Link evidence to the assertions in this section first: the question and its answer come from those facts.</p>}
+      {error && <p className="small error" style={{ margin: 0 }}>{error}</p>}
+      <p className="small muted" style={{ margin: 0 }}>Claude writes the question, the choices, the answer and why, citing the facts; numbers are checked against them. You edit and approve it below.</p>
+    </section>
+  );
+}

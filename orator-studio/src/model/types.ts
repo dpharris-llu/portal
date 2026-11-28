@@ -93,6 +93,8 @@ export interface ChartBlock extends BlockBase {
   shadow?: boolean;
   /** Rounded ends on bars (the tops of vertical bars, the ends of horizontal ones); stacked bars stay square. */
   rounded?: boolean;
+  /** Horizontal bars in the given order instead of largest first (poll results: A, B, C). */
+  keepOrder?: boolean;
   /** Text alternative describing what the chart shows. */
   alt: string;
   /** How value labels are written; plain numbers when omitted. */
@@ -114,6 +116,13 @@ export interface PollBlock extends BlockBase {
   options: string[];
   /** Rating polls: highest value. */
   scale?: number;
+  /**
+   * A knowledge check (F-155): the correct choice (index; -1 until chosen), a
+   * short explanation, the facts it rests on, and the author's approval. Only
+   * approved checks can be opened in the room; phones never receive the
+   * answer, which is revealed on the presenter's screen.
+   */
+  check?: { correct: number; explanation: string; cites: string[]; approved: boolean };
 }
 
 /** One number, large, with what it measures (the "big number" form). The value is the author's or a confirmed figure's, never invented. */

@@ -1,7 +1,7 @@
 "use client";
 /** Structured editing for one block: authors edit meaning, never position (principle 1). */
 import { useEffect, useState } from "react";
-import type { Binding, Block, ChartBlock, ChartKind, DataSource } from "@/model/types";
+import type { Binding, Block, ChartBlock, ChartKind, DataSource, PollBlock } from "@/model/types";
 import { CHART_KINDS, chartDataText, chartKind, chartProblems, parseChartData } from "@/charts/spec";
 import { provenanceLines } from "@/documents/build";
 
@@ -125,7 +125,8 @@ export function BlockEditor({
           {block.value && !block.source && <p className="small warn-text" style={{ margin: 0 }}>Say where this number comes from.</p>}
         </>
       )}
-      {block.type === "poll" && (
+      {block.type === "poll" && block.check && <CheckEditor block={block} onChange={onChange} />}
+      {block.type === "poll" && !block.check && (
         <>
           <select aria-label="Poll type" value={block.poll} onChange={(e) => set({ poll: e.target.value as typeof block.poll })} style={{ width: "auto" }}>
             <option value="choice">Multiple choice</option>
@@ -223,5 +224,54 @@ function ChartData({ block, onChange }: { block: ChartBlock; onChange: (d: Pick<
         onChange(parseChartData(e.target.value));
       }}
     />
+  );
+}
+
+/**
+ * A knowledge check (F-155): the question, its choices with the correct one
+ * marked, the explanation, and the facts it rests on. Any change to what the
+ * audience sees clears the approval, so the author approves what is shown.
+ */
+function CheckEditor({ block, onChange }: { block: PollBlock; onChange: (b: Block) => void }) {
+  const check = block.check!;
+  const edit = (patch: Partial<PollBlock>, keepApproval = false) =>
+    onChange({ ...block, ...patch, provenance: undefined, check: { ...check, ...(patch.check ?? {}), approved: keepApproval ? (patch.check?.approved ?? check.approved) : false } } as Block);
+  const filled = block.options.filter((o) => o.trim()).length;
+  const ready = block.question.trim() && filled >= 2 && filled === block.options.length && check.correct >= 0 && check.correct < block.options.length;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <label className="small">
+        Question
+        <input aria-label="Question" value={block.question} onChange={(e) => edit({ question: e.target.value })} />
+      </label>
+      <div className="stack" style={{ gap: 4 }} role="radiogroup" aria-label="Choices, with the correct one marked">
+        <span className="small">Choices (mark the correct one)</span>
+        {block.options.map((o, i) => (
+          <div key={i} className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+            <input type="radio" name={`correct-${block.id}`} aria-label={`Choice ${String.fromCharCode(65 + i)} is correct`} checked={check.correct === i} onChange={() => edit({ check: { ...check, correct: i } })} style={{ width: "auto" }} />
+            <span className="small" style={{ width: 18 }}>{String.fromCharCode(65 + i)}.</span>
+            <input aria-label={`Choice ${String.fromCharCode(65 + i)}`} value={o} onChange={(e) => edit({ options: block.options.map((x, j) => (j === i ? e.target.value : x)) })} />
+            <button className="ghost small" aria-label="Remove choice" disabled={block.options.length <= 2} onClick={() => edit({ options: block.options.filter((_, j) => j !== i), check: { ...check, correct: check.correct === i ? -1 : check.correct > i ? check.correct - 1 : check.correct } })}>✕</button>
+          </div>
+        ))}
+        {block.options.length < 5 && <button className="small ghost" style={{ justifySelf: "start" }} onClick={() => edit({ options: [...block.options, ""] })}>+ Choice</button>}
+      </div>
+      <label className="small">
+        Explanation, shown with the answer
+        <textarea rows={2} value={check.explanation} onChange={(e) => edit({ check: { ...check, explanation: e.target.value } })} />
+      </label>
+      {check.cites.length > 0 && (
+        <div className="small">
+          <span className="muted">Rests on:</span>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{check.cites.map((c, i) => <li key={i}>{c}</li>)}</ul>
+        </div>
+      )}
+      <label className="inline small">
+        <input type="checkbox" disabled={!ready} checked={check.approved} onChange={(e) => edit({ check: { ...check, approved: e.target.checked } }, true)} />
+        <strong>Approved</strong>: this can be opened in the room
+      </label>
+      {!ready && <p className="small warn-text" style={{ margin: 0 }}>Before approving: a question, at least two choices with none empty, and the correct one marked.</p>}
+      <p className="muted small" style={{ margin: 0 }}>Phones see the question and choices only. You reveal the answer on the screen when you&apos;re ready.</p>
+    </div>
   );
 }

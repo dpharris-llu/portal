@@ -6,7 +6,7 @@
  * are written on the chart, so color is never the only way to read it.
  * Drawn at 800 × 440 and scaled with the page.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Plot from "@observablehq/plot";
 import { arc as d3arc, pie as d3pie } from "d3-shape";
 import type { ChartBlock } from "@/model/types";
@@ -30,7 +30,7 @@ function palette(theme: Theme, n: number) {
 const labelRoom = (labels: string[], size: number, cap: number) => Math.min(cap, Math.max(40, ...labels.map((l) => l.length * size * 0.56)) + 16);
 
 /** The Plot options for a chart, by kind. Exported for testing what is drawn. */
-export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
+export function plotOptions(b: ChartBlock, theme: Theme, size: { width: number; height: number } = { width: W, height: H }): Plot.PlotOptions {
   const font = 20;
   const names = b.series.map((s, i) => s.name || `Series ${i + 1}`);
   const rows = rowsOf({ labels: b.labels, series: b.series.map((s, i) => ({ ...s, name: names[i] })) });
@@ -44,8 +44,8 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
   /** For lines and before-and-after: the range of the values, not from zero, so differences show. */
   const fit = (lo: number, hi: number, pad = 0.25) => [lo - (hi - lo || Math.abs(hi) || 1) * pad, hi + (hi - lo || Math.abs(hi) || 1) * pad];
   const common: Plot.PlotOptions = {
-    width: W,
-    height: H,
+    width: size.width,
+    height: size.height,
     style: { fontFamily: theme.fonts.body, fontSize: `${font}px`, color: theme.text, background: "transparent", overflow: "visible" },
     color: { domain: names, range: hex },
   };
@@ -63,7 +63,7 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
 
   switch (b.chart) {
     case "hbar": {
-      const sorted = [...rows].sort((a, c) => c.value - a.value);
+      const sorted = b.keepOrder ? rows : [...rows].sort((a, c) => c.value - a.value);
       const order = [...new Set(sorted.map((r) => r.label))];
       return {
         ...common,
@@ -192,13 +192,30 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
   }
 }
 
+/** Draw at the shape of the space given, so text stays readable in a short strip as in a tall box. */
+function useShape(el: React.RefObject<HTMLDivElement | null>): number {
+  const [height, setHeight] = useState(H);
+  useEffect(() => {
+    const node = el.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => {
+      const { width, height: h } = e.contentRect;
+      if (width > 0 && h > 0) setHeight(Math.round(Math.min(700, Math.max(170, (W * h) / width)) / 10) * 10);
+    });
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [el]);
+  return height;
+}
+
 function PlotChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
   const box = useRef<HTMLDivElement>(null);
+  const height = useShape(box);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     try {
-      const drawn = Plot.plot(plotOptions(block, theme));
+      const drawn = Plot.plot(plotOptions(block, theme, { width: W, height }));
       const svg = drawn instanceof SVGSVGElement ? drawn : drawn.querySelector("svg");
       if (svg && block.shadow) {
         svg.insertAdjacentHTML("afterbegin", `<defs>${shadowFilter}</defs>`);
@@ -210,7 +227,7 @@ function PlotChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
       el.textContent = "This chart couldn't be drawn: check its data.";
     }
     return () => el.replaceChildren();
-  }, [block, theme]);
+  }, [block, theme, height]);
   return <div ref={box} className="b-plot" />;
 }
 

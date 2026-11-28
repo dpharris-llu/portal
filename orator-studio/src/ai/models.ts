@@ -38,6 +38,8 @@ export const TASK_MODELS: Record<string, TaskModel> = {
   propose_topics: { model: SONNET, effort: "medium" },
   // The structure of a talk from its details: intents only, the author reshapes it.
   suggest_outline: { model: SONNET, effort: "medium" },
+  // A question and its answer from linked facts; checked by the app, approved by the author.
+  knowledge_check: { model: SONNET, effort: "medium" },
 };
 
 export function modelFor(task: string): TaskModel {

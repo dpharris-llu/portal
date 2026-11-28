@@ -365,10 +365,10 @@ a.list-row:hover, .list-row:has(> a:hover) { background: var(--panel); color: in
 .review-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #dd8800; margin-left: 6px; }
 
 /* Polls on slides */
-.b-poll { height: 100%; display: flex; flex-direction: column; gap: 0.3em; }
+.b-poll { height: 100%; display: flex; flex-direction: column; gap: 0.3em; min-height: 0; }
 .b-poll-q { margin: 0; font-weight: 600; }
 .b-poll-options { margin: 0; padding-left: 1.3em; }
-.b-poll-chart { flex: 1; min-height: 0; }
+.b-poll-chart { flex: 1 1 auto; min-height: 48%; }
 .b-poll-status { margin: 0; font-size: 0.5em; opacity: 0.8; }
 .b-poll-texts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3em; font-size: 0.75em; }
 .b-poll-texts li { border-left: 0.2em solid; padding-left: 0.5em; }
@@ -664,3 +664,10 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .pe-facts li { display: flex; gap: 10px; align-items: flex-start; padding-top: 8px; border-top: 1px solid #f1f3f6; }
 .pe-facts li:first-child { border-top: 0; padding-top: 0; }
 .pe-facts select { width: auto; font-size: 13px; }
+
+/* Knowledge checks (F-155, F-156) */
+.b-poll-options.lettered { list-style: upper-alpha; }
+.b-poll-options li.correct { font-weight: 700; color: var(--ok-text, #1e6b3a); }
+.b-poll-options li.correct::after { content: "  ✓"; }
+.b-check-answer { border-left: 4px solid var(--ok-text, #1e6b3a); padding: 0.3em 0.8em; margin: 0.4em 0; font-size: 0.9em; }
+.b-check-answer p { margin: 0.3em 0 0; }

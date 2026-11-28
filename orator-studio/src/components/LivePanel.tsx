@@ -30,12 +30,17 @@ export function LivePanel({
   index,
   liveSlide,
   dispatch,
+  revealed = [],
+  onReveal,
 }: {
   live: Live;
   deck: Deck;
   index: SearchIndex;
   liveSlide: Slide | null;
   dispatch: (a: PresenterAction) => void;
+  /** Knowledge checks whose answer is shown on screen; toggled by the presenter. */
+  revealed?: string[];
+  onReveal?: (blockId: string, show: boolean) => void;
 }) {
   const { creds, view, status, error, start, end, act } = live;
   const polls = (liveSlide?.blocks ?? []).filter((b): b is PollBlock => b.type === "poll");
@@ -115,15 +120,22 @@ export function LivePanel({
           <strong className="small">Polls</strong>
           {polls.map((p) => {
             const isOpen = view?.activePoll === p.id;
-            const ready = p.question.trim() && (!(p.poll === "choice" || p.poll === "ranking") || p.options.filter((o) => o.trim()).length >= 2);
+            const unapproved = Boolean(p.check && (!p.check.approved || p.check.correct < 0));
+            const ready = p.question.trim() && !unapproved && (!(p.poll === "choice" || p.poll === "ranking") || p.options.filter((o) => o.trim()).length >= 2);
+            const shown = revealed.includes(p.id);
             return (
               <div key={p.id} className="row small">
-                <span style={{ flex: 1 }}>{p.question || "Untitled poll"}</span>
+                <span style={{ flex: 1 }}>
+                  {p.check ? <strong>Knowledge check: </strong> : null}
+                  {p.question || "Untitled poll"}
+                  {unapproved && <span className="muted"> (not approved in Build yet)</span>}
+                </span>
                 {isOpen ? (
                   <button onClick={() => act({ type: "closePoll" })}>Close poll</button>
                 ) : (
                   <button className="primary" disabled={!ready} onClick={() => act({ type: "openPoll", spec: pollSpec(p) })}>Open poll</button>
                 )}
+                {p.check && !unapproved && onReveal && <button aria-pressed={shown} onClick={() => onReveal(p.id, !shown)}>{shown ? "Hide answer" : "Reveal answer"}</button>}
               </div>
             );
           })}

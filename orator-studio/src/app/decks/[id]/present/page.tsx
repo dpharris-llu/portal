@@ -62,13 +62,16 @@ function Presenter({ deck }: { deck: Deck }) {
     stage.current?.requestFullscreen?.().catch(() => dispatch({ type: "notice", message: "Full screen isn't available here." }));
   };
   const live = useLiveSession(deck.id);
+  // Knowledge-check answers the presenter has revealed: shown on the screen, never sent to phones.
+  const [revealed, setRevealed] = useState<string[]>([]);
   const liveInfo: LiveInfo = useMemo(
     () => ({
       results: live.view?.results ?? {},
       activePoll: live.view?.activePoll ?? null,
       join: live.creds ? { code: live.creds.code, host: window.location.host } : undefined,
+      revealed,
     }),
-    [live.view, live.creds],
+    [live.view, live.creds, revealed],
   );
   const liveRef = useRef(liveInfo);
   liveRef.current = liveInfo;
@@ -234,7 +237,7 @@ function Presenter({ deck }: { deck: Deck }) {
               <SlideView slide={liveSlide} theme={theme} />
             </div>
           )}
-          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} />
+          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
           <div>
             <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>Notes · {current?.claim}</h2>
             <div className="notes">{current?.notes || <span className="muted">No notes.</span>}</div>

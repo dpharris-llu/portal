@@ -85,17 +85,29 @@ function PollView({ block, theme }: { block: PollBlock; theme: Theme }) {
     </p>
   );
   const head = <p className="b-poll-q">{block.question || "Poll question"}</p>;
+  const check = block.check;
+  const revealed = Boolean(check && check.correct >= 0 && live.revealed?.includes(block.id));
+  const letter = (i: number) => String.fromCharCode(65 + i);
+  const share = r && r.kind === "counts" && r.total > 0 && check ? Math.round(((r.counts[check.correct] ?? 0) / r.total) * 100) : null;
+  const answer = revealed && check ? (
+    <div className="b-check-answer">
+      <strong>Answer: {letter(check.correct)}. {block.options[check.correct]}</strong>
+      {share !== null && <span> · {share}% answered correctly</span>}
+      {check.explanation && <p>{check.explanation}</p>}
+    </div>
+  ) : null;
 
   if (!r || r.total === 0) {
     return (
       <div className="b-poll">
         {head}
         {(block.poll === "choice" || block.poll === "ranking") && (
-          <ol className="b-poll-options">
-            {block.options.map((o, i) => <li key={i}>{o}</li>)}
+          <ol className={`b-poll-options${check ? " lettered" : ""}`}>
+            {block.options.map((o, i) => <li key={i} className={revealed && check?.correct === i ? "correct" : undefined}>{o}</li>)}
           </ol>
         )}
         {block.poll === "rating" && <p>Rate 1 to {block.scale ?? 5}</p>}
+        {answer}
         {status}
       </div>
     );
@@ -104,15 +116,18 @@ function PollView({ block, theme }: { block: PollBlock; theme: Theme }) {
     const chart: ChartBlock = {
       id: block.id,
       type: "chart",
-      chart: "bar",
-      labels: r.labels,
+      chart: check ? "hbar" : "bar",
+      keepOrder: true,
+      labels: check ? r.labels.map((l, i) => `${letter(i)}. ${l}`) : r.labels,
       series: [{ name: r.kind === "ranking" ? "Ranking points" : "Responses", values: r.kind === "ranking" ? r.scores : r.counts }],
+      ...(revealed && check ? { highlight: check.correct } : {}),
       alt: `${block.question}: ${r.labels.map((l, i) => `${l} ${r.kind === "ranking" ? r.scores[i] : r.counts[i]}`).join(", ")}`,
     };
     return (
       <div className="b-poll">
         {head}
         <div className="b-poll-chart"><Chart block={chart} theme={theme} /></div>
+        {answer}
         {status}
       </div>
     );
