@@ -13,6 +13,7 @@ import { Icon } from "@/components/Icon";
 import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
 import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
+import { ExploreIdea } from "@/discover/ExploreIdea";
 import { describeBudget, typeOf } from "@/build/presentationTypes";
 
 export default function BuildHome() {
@@ -22,6 +23,7 @@ export default function BuildHome() {
   const [list, setList] = useState<Presentation[] | null>(null);
   const [flags, setFlags] = useState<Record<string, number>>({});
   const [draft, setDraft] = useState(draftOf());
+  const [exploring, setExploring] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -63,6 +65,15 @@ export default function BuildHome() {
             <p className="lede">Start with the talk: what kind it is, what it should change, and who will hear it. Then choose the topics and assertions it draws on, shape the outline, and draft the pages.</p>
           </div>
         </header>
+
+        <details className="add-box explore-box" open={exploring} onToggle={(e) => setExploring((e.target as HTMLDetailsElement).open)}>
+          <summary><strong>Not sure what to say yet? Explore an idea</strong> <span className="small muted">Claude helps shape it into questions, what&apos;s known and debated, and searches to run.</span></summary>
+          {exploring && (
+            <div style={{ marginTop: 12 }}>
+              <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/knowledge?q=${encodeURIComponent(words)}`)} />
+            </div>
+          )}
+        </details>
 
         <form className="add-box stack" style={{ gap: 10 }} onSubmit={create}>
           <strong>New presentation</strong>

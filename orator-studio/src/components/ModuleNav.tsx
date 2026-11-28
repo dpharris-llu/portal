@@ -21,15 +21,15 @@ export const MODULES: { key: ModuleKey; name: string; href: string; job: string 
   { key: "present", name: "Present", href: "/present", job: "Deliver it" },
   { key: "engage", name: "Engage", href: "/engage", job: "Involve the audience" },
 ];
-/** Used all along, not steps in the flow. */
+/** Your collections: used all along, not steps in the flow. The Body of Knowledge is what every talk stands on. */
 export const SUPPORT: { key: string; name: string; href: string; job: string }[] = [
   { key: "library", name: "Library", href: "/library", job: "Images, files and links to show" },
-  { key: "discover", name: "Discover", href: "/discover", job: "Explore an idea, find evidence, and keep it in your Body of Knowledge" },
+  { key: "knowledge", name: "Body of Knowledge", href: "/knowledge", job: "Your sources and the facts drawn from them, checked and kept for every talk" },
 ];
 
-export function moduleFor(path: string): ModuleKey | "library" | null {
+export function moduleFor(path: string): ModuleKey | "library" | "knowledge" | null {
   if (/^\/library(\/|$)/.test(path)) return "library";
-  if (/^\/discover(\/|$)/.test(path)) return "discover";
+  if (/^\/(knowledge|discover)(\/|$)/.test(path)) return "knowledge";
   if (/^\/(research|curate|documents|data|evidence)(\/|$)/.test(path)) return "research";
   if (/^\/decks\/[^/]+\/present/.test(path) || /^\/present(\/|$)/.test(path)) return "present";
   if (/^\/(engage|join|j)(\/|$)/.test(path) || /^\/decks\/[^/]+\/audience/.test(path)) return "engage";
@@ -53,9 +53,10 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
           <span>{m.name}</span>
         </Link>
       ))}
-      {/* Used all along, not steps in the flow: the Library and Discover. */}
-      {SUPPORT.map((m, i) => (
-        <Link key={m.key} href={m.href} className={`side-link${i === 0 ? " side-extra" : ""}`} aria-current={current === m.key ? "page" : undefined}>
+      {/* Your collections: used all along, not steps in the flow. */}
+      <span className="side-group">Your collections</span>
+      {SUPPORT.map((m) => (
+        <Link key={m.key} href={m.href} className="side-link" aria-current={current === m.key ? "page" : undefined}>
           <Icon name={m.key} size={22} />
           <span>{m.name}</span>
         </Link>

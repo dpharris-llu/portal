@@ -161,7 +161,7 @@ function TopicHeader({ topic, isOwner, library, related, onChange, onDeleted }: 
                 {relate && <button className="small" onClick={async () => { await k.relateTopics(topic.id, relate); setRelate(""); onChange(); }}>Relate</button>}
               </span>
             )}
-            <Link className="small" href={`/discover?q=${encodeURIComponent(topic.name)}`}>Find evidence for this topic</Link>
+            <Link className="small" href={`/knowledge?q=${encodeURIComponent(topic.name)}`}>Find evidence for this topic</Link>
             <span className="spacer" />
             {isOwner && (confirming ? (
               <span className="discard-ask">
@@ -197,7 +197,7 @@ function SourcesSection({ view, facts, refs, canAdd, onChange }: { view: TopicVi
       {adding && (
         <div className="add-box stack" style={{ gap: 8 }}>
           <input aria-label="Find a source" placeholder="Find a source by words" value={q} onChange={(e) => setQ(e.target.value)} />
-          {mine === null ? <p className="small muted">Loading…</p> : candidates.length === 0 ? <p className="small muted">Nothing to link. <Link href="/discover">Find evidence in Discover.</Link></p> : (
+          {mine === null ? <p className="small muted">Loading…</p> : candidates.length === 0 ? <p className="small muted">Nothing to link. <Link href="/knowledge">Find evidence for your Body of Knowledge.</Link></p> : (
             <ul className="fact-list">
               {candidates.map((s) => (
                 <li key={s.id}>
@@ -209,7 +209,7 @@ function SourcesSection({ view, facts, refs, canAdd, onChange }: { view: TopicVi
           )}
         </div>
       )}
-      {view.sources.length === 0 && !adding && <p className="small muted">No sources linked yet. Link one from your Body of Knowledge, or <Link href={`/discover?q=${encodeURIComponent(view.topic.name)}`}>find evidence</Link>.</p>}
+      {view.sources.length === 0 && !adding && <p className="small muted">No sources linked yet. Link one from your Body of Knowledge, or <Link href={`/knowledge?q=${encodeURIComponent(view.topic.name)}`}>find evidence</Link>.</p>}
       {view.sources.map((s) => {
         const link = view.links.find((l) => l.source_id === s.id)!;
         const fs = facts.filter((f) => f.source_id === s.id && f.status === "active");

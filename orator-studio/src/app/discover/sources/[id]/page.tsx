@@ -116,7 +116,7 @@ export default function SourcePage() {
   return (
     <>
       <TopBar>
-        <Link href="/discover" className="small">← Discover</Link>
+        <Link href="/knowledge" className="small">← Body of Knowledge</Link>
       </TopBar>
       <main className="wide stack" style={{ gap: 20 }}>
         <header className="stack" style={{ gap: 6 }}>

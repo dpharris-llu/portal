@@ -10,7 +10,7 @@ import { getRepo } from "@/lib/repo";
 import { knowledge } from "@/knowledge/client";
 
 const BLURB: Record<string, string> = {
-  discover: "Explore an idea and find evidence in trusted databases, or add your own. What you keep becomes your Body of Knowledge.",
+  knowledge: "Your sources and the facts drawn from them, each checked and kept for every talk. Grow it from trusted databases, your own files, and your body of work.",
   library: "Images, files and links to show: on pages, in a talk's materials, and on the audience's phones.",
   build: "Describe the talk, let Claude suggest an outline, find evidence for each part, and build the pages from it.",
   present: "A private presenter view, and search to any slide during questions.",
@@ -62,7 +62,7 @@ export default function Home() {
           <div>
             <p className="eyebrow">Ideas first. Slides follow.</p>
             <h1>{hello}</h1>
-            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Discover and your Library are there all along.</p>
+            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Your collections, the Library and your Body of Knowledge, are there all along.</p>
           </div>
           <Link href="/build" className="button primary" style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
             <Icon name="plus" size={18} /> New presentation
@@ -78,7 +78,8 @@ export default function Home() {
             </Link>
           ))}
         </section>
-        <section className="module-grid support" aria-label="Used all along">
+        <h2 className="section-h" style={{ margin: "0 0 -24px" }}>Your collections</h2>
+        <section className="module-grid support" aria-label="Your collections">
           {SUPPORT.map((m) => (
             <Link key={m.key} href={m.href} className="module-card">
               <span className="icon-tile"><Icon name={m.key} /></span>
@@ -93,7 +94,7 @@ export default function Home() {
           {recent === null ? (
             <p className="muted">Loading…</p>
           ) : recent.length === 0 ? (
-            <p className="muted">Nothing yet. Start in Build with a new presentation, or in Discover if you&apos;re exploring an idea.</p>
+            <p className="muted">Nothing yet. Start in Build with a new presentation, or with an idea to explore there.</p>
           ) : (
             <div className="list-card">
               {recent.map((r) => (

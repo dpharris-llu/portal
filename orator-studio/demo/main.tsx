@@ -14,7 +14,7 @@ import ImportPage from "../src/app/import/page";
 import DocumentsPage from "../src/app/documents/page";
 import DataUrlPage from "../src/app/data/page";
 import EvidencePage from "../src/app/evidence/page";
-import DiscoverPage from "../src/app/discover/page";
+import KnowledgePage from "../src/app/knowledge/page";
 import SourcePage from "../src/app/discover/sources/[id]/page";
 import TopicLibrary from "../src/app/curate/page";
 import TopicPage from "../src/app/curate/topics/[id]/page";
@@ -66,7 +66,7 @@ const routes: { pattern: RegExp; keys: string[]; Page: () => React.ReactNode }[]
   { pattern: /^\/documents$/, keys: [], Page: DocumentsPage },
   { pattern: /^\/data$/, keys: [], Page: DataUrlPage },
   { pattern: /^\/evidence$/, keys: [], Page: EvidencePage },
-  { pattern: /^\/discover$/, keys: [], Page: DiscoverPage },
+  { pattern: /^\/(discover|knowledge)$/, keys: [], Page: KnowledgePage },
   { pattern: /^\/discover\/sources\/([^/]+)$/, keys: ["id"], Page: SourcePage },
   { pattern: /^\/(research|curate)$/, keys: [], Page: TopicLibrary },
   { pattern: /^\/curate\/topics\/([^/]+)$/, keys: ["id"], Page: TopicPage },
