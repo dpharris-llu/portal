@@ -15,6 +15,7 @@ import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client
 import { nextId, type ArgOpBody, type Argument, type Fact, type WorkspaceSource } from "@/model/argument";
 import { formatReference, needsRefresh, parseReference, TPT_NOTICE, VERSIONS, type Passage, type Version } from "@/find/bible";
 import { post } from "./FindSources";
+import { knowledge } from "@/knowledge/client";
 import { WordStudy } from "./WordStudy";
 
 type Choice = Version | "TPT";
@@ -236,6 +237,14 @@ async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promi
  * and the app fetches each one's text in the chosen version (a reference that
  * doesn't exist is left out and said so); or a word search of the version.
  */
+/**
+ * A saved "Ask Claude for passages": Claude's suggestions only (references,
+ * why each fits, cautions, the note). The wording is fetched afresh from
+ * API.Bible when reopened, as its terms require for stored text.
+ */
+type PassageRecord = { kind: "passages"; theme: string; at: string; ideas: PassageIdeas };
+const isPassages = (r: unknown): r is PassageRecord => Boolean(r && typeof r === "object" && (r as PassageRecord).kind === "passages");
+
 function FindPassages({ host, status }: { host: ScriptureHost; status: Status | null }) {
   const versions = status?.versions ?? [];
   const [version, setVersion] = useState<Version>("NIV");
@@ -248,6 +257,14 @@ function FindPassages({ host, status }: { host: ScriptureHost; status: Status | 
   const [found, setFound] = useState<Found[] | null>(null);
   const [note, setNote] = useState("");
   const [hasClaude, setHasClaude] = useState(false);
+  const [recent, setRecent] = useState<PassageRecord[]>([]);
+  const [shownFrom, setShownFrom] = useState<string | null>(null);
+  useEffect(() => {
+    knowledge()
+      .db.select("search_runs")
+      .then((rows) => setRecent(rows.sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => r.record).filter(isPassages)))
+      .catch(() => undefined);
+  }, []);
   useEffect(() => {
     claudeAvailable().then((t) => setHasClaude(Boolean(t)));
   }, []);
@@ -279,18 +296,40 @@ function FindPassages({ host, status }: { host: ScriptureHost; status: Status | 
         payload: req,
         key: "value",
       });
-      setNote(value.note);
-      setBusy(`Fetching ${value.passages.length} passages in the ${version}…`);
-      const rows = await pool(value.passages, 4, async (p): Promise<Found> => {
-        const parsed = parseReference(p.reference);
-        if (!parsed) return { ...p, failed: "Not a reference the app recognizes." };
-        const got = await fetchText(formatReference(parsed));
-        return typeof got === "string" ? { ...p, failed: got } : { ...p, reference: formatReference(parsed), passage: got };
-      });
-      setFound(rows);
-      rows.forEach((r) => reportView(r.passage?.fumsToken));
+      const record: PassageRecord = { kind: "passages", theme: req.theme, at: new Date().toISOString(), ideas: value };
+      setRecent((r) => [record, ...r.filter((x) => x.theme.toLowerCase() !== req.theme.toLowerCase())]);
+      await knowledge().recordSearch(record).catch(() => undefined);
+      setShownFrom(null);
+      await showIdeas(value);
     } catch (e) {
       setError(e instanceof ClaudeError ? e.message : e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  /** Fetch each suggested reference's wording in the chosen version; leave out any that can't be fetched. */
+  async function showIdeas(ideas: PassageIdeas) {
+    setNote(ideas.note);
+    setBusy(`Fetching ${ideas.passages.length} passages in the ${version}…`);
+    const rows = await pool(ideas.passages, 4, async (p): Promise<Found> => {
+      const parsed = parseReference(p.reference);
+      if (!parsed) return { ...p, failed: "Not a reference the app recognizes." };
+      const got = await fetchText(formatReference(parsed));
+      return typeof got === "string" ? { ...p, failed: got } : { ...p, reference: formatReference(parsed), passage: got };
+    });
+    setFound(rows);
+    rows.forEach((r) => reportView(r.passage?.fumsToken));
+  }
+
+  async function reopen(r: PassageRecord) {
+    setError("");
+    setWant(r.theme);
+    setShownFrom(r.at);
+    try {
+      await showIdeas(r.ideas);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy("");
     }
@@ -351,6 +390,20 @@ function FindPassages({ host, status }: { host: ScriptureHost; status: Status | 
       </div>
       <p className="small muted" style={{ margin: 0 }}>Claude suggests references by theme and why each fits; the wording always comes from the {version} itself. Word search finds verses containing all your words.</p>
       {error && <p className="small error" role="alert" style={{ margin: 0 }}>{error}</p>}
+      {recent.length > 0 && (
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="small muted">Recent passage searches (reopen without asking Claude again; the wording is fetched afresh):</span>
+          <div className="recent-list">
+            {recent.slice(0, 8).map((r) => <button key={r.at} className="small" disabled={Boolean(busy)} onClick={() => reopen(r)}>{r.theme.slice(0, 50)}</button>)}
+          </div>
+        </div>
+      )}
+      {shownFrom && found && (
+        <p className="small notice" style={{ margin: 0 }}>
+          Claude suggested these on {new Date(shownFrom).toLocaleDateString("en-US", { month: "short", day: "numeric" })}; the wording was fetched just now in the {version}.{" "}
+          {hasClaude && <button className="small ghost" disabled={Boolean(busy)} onClick={askClaude}>Ask again</button>}
+        </p>
+      )}
       {note && <p className="small" style={{ margin: 0 }}>{note}</p>}
       {ok.length > 0 && (
         <ul className="candidates">
