@@ -9,6 +9,7 @@ import { EUROPEPMC_BASE, europePmcFullTextUrl, europePmcSearchUrl, jatsPages, pa
 import { CTGOV_BASE, ctGovSearchUrl, ctGovTerms, parseCtGov } from "./clinicaltrials";
 import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openAlexWorksByAuthorUrl, openAlexWorksByIdsUrl, parseAuthors, parseOpenAlex, type Author } from "./openalex";
 import { STANDARD_IDS } from "./catalog";
+import { ERIC_BASE, ericSearchUrl, parseEric } from "./eric";
 import { EUTILS_BASE, parsePubmedArticles, pmcFullTextUrl, pubmedAbstractUrl, pubmedIds, pubmedSearchUrl } from "./pubmed";
 
 const TIMEOUT_MS = 20000;
@@ -20,6 +21,7 @@ const epmc = () => process.env.EUROPEPMC_BASE || EUROPEPMC_BASE;
 const ctgov = () => process.env.CTGOV_BASE || CTGOV_BASE;
 const eutils = () => process.env.EUTILS_BASE || EUTILS_BASE;
 const openalex = () => process.env.OPENALEX_BASE || OPENALEX_BASE;
+const eric = () => process.env.ERIC_BASE || ERIC_BASE;
 
 export class SearchError extends Error {
   constructor(message: string, readonly status = 502) {
@@ -116,6 +118,7 @@ export async function searchOpenAlex(words: string, o: SearchOptions = {}, fetch
 
 export async function searchWithSource(provider: Provider, query: string, o: SearchOptions = {}, fetchImpl?: typeof fetch): Promise<{ results: Candidate[]; from: string; note?: string }> {
   if (provider === "openalex") return { results: await searchOpenAlex(query, o, fetchImpl), from: "OpenAlex" };
+  if (provider === "eric") return { results: parseEric(JSON.parse(await get(ericSearchUrl(eric(), query, { fromYear: o.fromYear, pageSize: o.pageSize }), "application/json", fetchImpl))), from: "ERIC" };
   if (provider !== "europepmc") return { results: await searchCtGov(query, o, fetchImpl), from: "ClinicalTrials.gov" };
   // Reports (NCBI Bookshelf) and preprints aren't in PubMed; ask Europe PMC for just those, with a short wait.
   const extras = o.openAccessOnly
