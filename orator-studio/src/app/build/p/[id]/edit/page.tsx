@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
+import { BuildSteps } from "@/build/BuildSteps";
 import { SlideView } from "@/components/SlideView";
 import { BlockEditor } from "@/components/BlockEditor";
 import { knowledge } from "@/knowledge/client";
@@ -280,7 +281,9 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   return (
     <>
       <TopBar compact>
-        <Link href={`/build/p/${p.id}`} className="small">← {p.title}</Link>
+        <Link href="/build" className="small">← Build</Link>
+        <BuildSteps id={p.id} current="pages" />
+        <strong className="small" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{p.title}</strong>
         <span className="status" role="status">{busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
         <button onClick={() => setMaterialsOpen(true)}>Materials{materialCount ? ` (${materialCount})` : ""}</button>
         <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
@@ -297,7 +300,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
             {undrafted > 0 && <button className="small primary" onClick={draftAll}>Draft {undrafted} page{undrafted === 1 ? "" : "s"}</button>}
           </div>
           {error && <p className="small error" role="alert">{error}</p>}
-          {!groups.length && <p className="small muted">No outline yet. <Link href={`/build/p/${p.id}`}>Suggest one or start it</Link> on the presentation&apos;s page.</p>}
+          {!groups.length && <p className="small muted">No outline yet. <Link href={`/build/p/${p.id}`}>Suggest one or start it</Link> in Plan.</p>}
           <ol className="pe-sections">
             {groups.map(({ section: s, items }, si) => (
               <li key={s.id}>

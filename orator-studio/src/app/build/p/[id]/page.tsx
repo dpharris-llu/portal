@@ -1,6 +1,6 @@
 "use client";
 /**
- * A presentation (Build, F-136): its details (type, purpose, audience, length)
+ * A presentation's Plan (Build, F-136): its details (type, purpose, audience, length)
  * and its outline of sections and items, from which the pages are written in
  * the page editor.
  */
@@ -13,6 +13,7 @@ import type { PresentationDetails, PresentationView } from "@/knowledge/repo";
 import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
 import { describeBudget, typeOf } from "@/build/presentationTypes";
 import { OutlineEditor } from "@/build/OutlineEditor";
+import { BuildSteps } from "@/build/BuildSteps";
 
 export default function PresentationPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,6 +59,7 @@ export default function PresentationPage() {
     <>
       <TopBar>
         <Link href="/build" className="small">← Build</Link>
+        <BuildSteps id={id} current="plan" />
       </TopBar>
       <main className="wide stack" style={{ gap: 24 }}>
         <Details v={v} onSave={(patch) => run("Saving…", () => k.updatePresentation(id, patch))} onDelete={() => run("Deleting…", async () => { await k.deletePresentation(id); router.push("/build"); })} />

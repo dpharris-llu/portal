@@ -129,7 +129,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
             ))}
           </ol>
           <div className="row">
-            <Link href={`/build/p/${p.id}/edit`} className="button primary">Open the page editor</Link>
+            <Link href={`/build/p/${p.id}/edit`} className="button primary">Go to Pages →</Link>
             <button className="small" disabled={Boolean(busy)} onClick={() => act("Adding…", () => k.addSection(p.id, "New section", true))}>+ Add a section</button>
             <span className="spacer" />
             {canAsk &&
