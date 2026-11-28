@@ -52,6 +52,19 @@ export interface Question {
   votes: string[];
 }
 
+/**
+ * A knowledge check's answer, revealed by the presenter (F-156): sent to phones
+ * only after the reveal, so each phone can tell its person whether they were
+ * right. Carries the question and choices, since the poll may be closed by then.
+ */
+export interface Reveal {
+  blockId: string;
+  question: string;
+  options: string[];
+  correct: number;
+  explanation: string;
+}
+
 export interface Session {
   id: string;
   code: string;
@@ -64,6 +77,8 @@ export interface Session {
   polls: Record<string, PollRecord>;
   questions: Question[];
   devices: Record<string, { joinedAt: number; lastSubmit: number; lastAsk: number }>;
+  /** The knowledge-check answer on show, if any. */
+  reveal?: Reveal | null;
 }
 
 export const LIMITS = {
@@ -320,6 +335,7 @@ export interface RoomView {
   qaOpen: boolean;
   poll: PollSpec | null;
   questions: { id: string; text: string; votes: number; answered: boolean }[];
+  reveal?: Reveal | null;
 }
 
 export function roomView(s: Session): RoomView {
@@ -332,6 +348,7 @@ export function roomView(s: Session): RoomView {
     questions: s.questions
       .filter((q) => q.status === "approved" || q.status === "answered")
       .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, answered: q.status === "answered" })),
+    reveal: s.reveal ?? null,
   };
 }
 
@@ -367,6 +384,8 @@ export interface ParticipantView {
   questions: { id: string; text: string; votes: number; voted: boolean; mine: boolean; answered: boolean }[];
   /** This device's own questions still waiting for approval. */
   myPending: number;
+  /** A knowledge-check answer the presenter has revealed. */
+  reveal?: Reveal | null;
 }
 
 export function participantView(s: Session, device: string): ParticipantView {
@@ -381,6 +400,7 @@ export function participantView(s: Session, device: string): ParticipantView {
       .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, voted: q.votes.includes(device), mine: q.device === device, answered: q.status === "answered" }))
       .sort(byRoomOrder),
     myPending: s.questions.filter((q) => q.device === device && q.status === "pending").length,
+    reveal: s.reveal ?? null,
   };
 }
 
@@ -418,6 +438,7 @@ export function mergeRoom(prev: ParticipantView, room: RoomView, mine: ReadonlyS
     code: room.code,
     ended: false,
     qaOpen: room.qaOpen,
+    reveal: room.reveal ?? null,
     poll,
     questions: room.questions
       .map((q) => ({ ...q, voted: before.get(q.id)?.voted ?? false, mine: mine.has(q.id) }))

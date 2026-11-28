@@ -124,6 +124,9 @@ export const memoryStore: LiveStore = {
           closePoll(sess);
           sess.ended = true;
           return { ok: true, value: undefined };
+        case "reveal":
+          sess.reveal = a.reveal;
+          return { ok: true, value: undefined };
       }
     });
   },

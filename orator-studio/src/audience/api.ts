@@ -20,6 +20,10 @@ export const HostAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("setLocked"), locked: z.boolean() }),
   z.object({ type: z.literal("setQa"), open: z.boolean() }),
   z.object({ type: z.literal("end") }),
+  z.object({
+    type: z.literal("reveal"),
+    reveal: z.object({ blockId: z.string().min(1).max(64), question: z.string().max(300), options: z.array(z.string().max(120)).max(12), correct: z.number().int().min(0).max(11), explanation: z.string().max(600) }).nullable(),
+  }),
 ]);
 export type HostAction = z.infer<typeof HostAction>;
 

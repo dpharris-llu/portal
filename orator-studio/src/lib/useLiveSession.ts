@@ -10,7 +10,7 @@
  *   view to phones, at most a few times a second.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HostView } from "@/audience/model";
+import type { HostView, Reveal, RoomView } from "@/audience/model";
 import type { HostAction } from "@/audience/api";
 import { browserSupabase } from "./supabase/client";
 
@@ -34,6 +34,8 @@ export function useLiveSession(deckId: string) {
   const credsRef = useRef<Creds | null>(null);
   credsRef.current = creds;
   const refresh = useRef<() => void>(() => {});
+  /** The knowledge-check answer on show: added to the room view this browser relays to phones (F-156). */
+  const revealRef = useRef<Reveal | null>(null);
 
   const forget = useCallback(() => {
     setCreds(null);
@@ -93,13 +95,14 @@ export function useLiveSession(deckId: string) {
     const room = sb.channel(`live-room:${creds.code}`, { config: { private: true, broadcast: { self: false } } });
 
     const publishRoom = (v: HostView) => {
-      const json = JSON.stringify(v.room);
+      const payload: RoomView = { ...v.room, reveal: revealRef.current ?? v.room.reveal ?? null };
+      const json = JSON.stringify(payload);
       if (json === lastRoom) return;
       const wait = Math.max(0, lastRoomAt + ROOM_MIN_INTERVAL_MS - Date.now());
       if (roomTimer) clearTimeout(roomTimer);
       roomTimer = setTimeout(async () => {
         roomTimer = null;
-        const r = await room.send({ type: "broadcast", event: "room", payload: v.room });
+        const r = await room.send({ type: "broadcast", event: "room", payload });
         if (r === "ok") {
           lastRoom = json;
           lastRoomAt = Date.now();
@@ -210,6 +213,7 @@ export function useLiveSession(deckId: string) {
   const act = useCallback(async (action: HostAction) => {
     const c = credsRef.current;
     if (!c) return;
+    if (action.type === "reveal") revealRef.current = action.reveal;
     try {
       const res = await fetch(`/api/live/sessions/${c.id}`, {
         method: "POST",

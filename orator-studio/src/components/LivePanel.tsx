@@ -135,7 +135,20 @@ export function LivePanel({
                 ) : (
                   <button className="primary" disabled={!ready} onClick={() => act({ type: "openPoll", spec: pollSpec(p) })}>Open poll</button>
                 )}
-                {p.check && !unapproved && onReveal && <button aria-pressed={shown} onClick={() => onReveal(p.id, !shown)}>{shown ? "Hide answer" : "Reveal answer"}</button>}
+                {p.check && !unapproved && onReveal && (
+                  <button
+                    aria-pressed={shown}
+                    onClick={() => {
+                      onReveal(p.id, !shown);
+                      // Phones learn the answer only now, to tell each person whether they were right.
+                      const spec = pollSpec(p);
+                      const correct = p.options.slice(0, p.check!.correct).filter((o) => o.trim()).length;
+                      void act({ type: "reveal", reveal: shown ? null : { blockId: p.id, question: spec.question, options: spec.options, correct, explanation: p.check!.explanation } });
+                    }}
+                  >
+                    {shown ? "Hide answer" : "Reveal answer"}
+                  </button>
+                )}
               </div>
             );
           })}

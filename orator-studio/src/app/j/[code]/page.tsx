@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { mergeRoom, type Answer, type ParticipantView, type RoomView } from "@/audience/model";
+import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomView } from "@/audience/model";
 import { browserSupabase } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/Wordmark";
 
@@ -22,6 +22,15 @@ function deviceId(): string {
 }
 
 const mineKey = (code: string) => `lectern-mine-${code.toUpperCase()}`;
+/** This phone's own choices, by poll, so it can say after a knowledge check's reveal whether they were right. */
+const answersKey = (code: string) => `orator-answers-${code.toUpperCase()}`;
+function readAnswers(code: string): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(answersKey(code)) ?? "{}");
+  } catch {
+    return {};
+  }
+}
 
 function loadMine(code: string): Set<string> {
   try {
@@ -144,7 +153,13 @@ export default function ParticipantPage() {
     }
     setMsg(null);
     // Show our own change at once; broadcasts carry everyone else's.
-    if (action.type === "respond") setView((v) => (v && v.poll ? { ...v, poll: { ...v.poll, responded: true } } : v));
+    if (action.type === "respond") {
+      setView((v) => (v && v.poll ? { ...v, poll: { ...v.poll, responded: true } } : v));
+      const a = action.answer as Answer;
+      if (a?.kind === "choice") {
+        try { localStorage.setItem(answersKey(code), JSON.stringify({ ...readAnswers(code), [String(action.blockId)]: a.option })); } catch {}
+      }
+    }
     if (action.type === "vote") {
       setView((v) =>
         v && {
@@ -160,6 +175,12 @@ export default function ParticipantPage() {
     }
     return true;
   }
+
+  // A revealed answer brings the poll tab forward, so nobody misses it.
+  const revealId = view?.reveal?.blockId ?? null;
+  useEffect(() => {
+    if (revealId) setTab("poll");
+  }, [revealId]);
 
   if (problem) {
     return (
@@ -186,11 +207,34 @@ export default function ParticipantPage() {
       </div>
       {msg && <p role="alert" className="error">{msg}</p>}
       {tab === "poll" ? (
-        <PollCard view={view} send={send} />
+        <>
+          {view.reveal && <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} />}
+          {!(view.reveal && view.poll?.blockId === view.reveal.blockId) && <PollCard view={view} send={send} />}
+        </>
       ) : (
         <QaCard view={view} send={send} />
       )}
     </main>
+  );
+}
+
+/** After a knowledge check's reveal: was this person right, and why (F-156). */
+function RevealCard({ reveal, mine }: { reveal: Reveal; mine: number | undefined }) {
+  const letter = (i: number) => String.fromCharCode(65 + i);
+  const right = mine === reveal.correct;
+  const answer = `${letter(reveal.correct)}. ${reveal.options[reveal.correct] ?? ""}`;
+  return (
+    <section className={`card reveal ${mine === undefined ? "" : right ? "right" : "wrong"}`} aria-live="polite">
+      <p className="b-poll-q">{reveal.question}</p>
+      {mine === undefined ? (
+        <p><strong>The answer: {answer}</strong></p>
+      ) : right ? (
+        <p><strong>✓ Correct.</strong> You answered {answer}</p>
+      ) : (
+        <p><strong>Not quite.</strong> You answered {letter(mine)}. {reveal.options[mine] ?? ""}. The answer is <strong>{answer}</strong></p>
+      )}
+      {reveal.explanation && <p className="small">{reveal.explanation}</p>}
+    </section>
   );
 }
 

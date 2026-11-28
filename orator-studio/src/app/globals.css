@@ -671,3 +671,6 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .b-poll-options li.correct::after { content: "  ✓"; }
 .b-check-answer { border-left: 4px solid var(--ok-text, #1e6b3a); padding: 0.3em 0.8em; margin: 0.4em 0; font-size: 0.9em; }
 .b-check-answer p { margin: 0.3em 0 0; }
+.phone .card.reveal { border-width: 2px; }
+.phone .card.reveal.right { border-color: var(--ok-text, #1e6b3a); background: var(--ok-bg, #eaf6ee); }
+.phone .card.reveal.wrong { border-color: var(--warn, #a15c00); background: var(--warn-bg, #fff6e6); }
