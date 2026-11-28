@@ -109,6 +109,22 @@ export function BlockEditor({
           <input aria-label="Caption" placeholder="Caption" value={block.caption ?? ""} onChange={(e) => set({ caption: e.target.value })} />
         </>
       )}
+      {block.type === "stat" && (
+        <>
+          <div className="row" style={{ alignItems: "flex-end" }}>
+            <label className="small" style={{ flex: "0 1 220px" }}>
+              The number
+              <input aria-label="The number" placeholder="12 points, 38%, $1.2 million" value={block.value} onChange={(e) => set({ value: e.target.value })} />
+            </label>
+            <label className="small" style={{ flex: "1 1 260px" }}>
+              What it measures
+              <input aria-label="What it measures" placeholder="drop in burnout scores after six months" value={block.label} onChange={(e) => set({ label: e.target.value })} />
+            </label>
+          </div>
+          <input aria-label="Source" placeholder="Source of this number" value={block.source ?? ""} onChange={(e) => set({ source: e.target.value })} />
+          {block.value && !block.source && <p className="small warn-text" style={{ margin: 0 }}>Say where this number comes from.</p>}
+        </>
+      )}
       {block.type === "poll" && (
         <>
           <select aria-label="Poll type" value={block.poll} onChange={(e) => set({ poll: e.target.value as typeof block.poll })} style={{ width: "auto" }}>

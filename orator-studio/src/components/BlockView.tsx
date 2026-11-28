@@ -53,6 +53,14 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
       return <Chart block={block} theme={theme} />;
     case "poll":
       return <PollView block={block} theme={theme} />;
+    case "stat":
+      return (
+        <figure className="b-stat">
+          <span className="b-stat-value" style={{ color: primary(theme).hex, fontFamily: theme.fonts.heading }}>{block.value || "—"}</span>
+          {block.label && <span className="b-stat-label">{block.label}</span>}
+          {block.source && <figcaption className="b-source">Source: {block.source}</figcaption>}
+        </figure>
+      );
   }
 }
 

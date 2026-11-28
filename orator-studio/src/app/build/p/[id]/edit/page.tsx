@@ -25,10 +25,12 @@ import { getTheme } from "@/theme/llu";
 import { layoutSlide } from "@/layout/engine";
 import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "@/build/outline";
 import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/pageTypes";
+import { blocksForForm, FORMS, formOf, guessForm, pageInForm, type FormId } from "@/build/forms";
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
 
-const BLOCK_TYPES: BlockType[] = ["text", "bullets", "image", "chart", "table", "quote", "poll"];
+const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll"];
+const BLOCK_NAME: Partial<Record<BlockType, string>> = { bullets: "key points", stat: "big number" };
 type Sel = { kind: "item" | "section"; id: string } | null;
 
 export default function EditPage() {
@@ -134,12 +136,21 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
   }
   const draftOne = (slide: Slide) => commit({ kind: "slide.insert", slide, section: "narrative", index: deck.narrative.length }, "Drafted a page");
   /** A fresh draft for the item's current type, in the old page's place; the headline and the author's notes stay. Undo brings the old page back. */
-  function redraft(i: OutlineItem, old: Slide) {
-    const fresh = draftItemPage(i, p, o!);
-    const next: Slide = { ...fresh, claim: old.claim || fresh.claim, notes: old.notes.trim() ? old.notes : fresh.notes };
+  /** Put a new version of a page in the old one's place, as one undoable step. */
+  function replacePage(old: Slide, next: Slide, reason: string) {
     const index = deck!.narrative.indexOf(old.id);
-    commit([{ kind: "slide.delete", slideId: old.id }, { kind: "slide.insert", slide: next, section: "narrative", index: index < 0 ? deck!.narrative.length : index }], `Redrafted the page as ${pageType(i.page_type).name}`);
+    commit([{ kind: "slide.delete", slideId: old.id }, { kind: "slide.insert", slide: next, section: "narrative", index: index < 0 ? deck!.narrative.length : index }], reason);
   }
+  function redraft(i: OutlineItem, old: Slide) {
+    let fresh = draftItemPage(i, p, o!);
+    // An assertion page redrafts in the form it had.
+    if (i.page_type === "assertion" && old.pageType === "assertion") {
+      const form = guessForm(old);
+      fresh = { ...fresh, form, blocks: blocksForForm(form) };
+    }
+    replacePage(old, { ...fresh, claim: old.claim || fresh.claim, notes: old.notes.trim() ? old.notes : fresh.notes }, `Redrafted the page as ${pageType(i.page_type).name}`);
+  }
+  const setForm = (old: Slide, form: FormId) => replacePage(old, pageInForm(old, form), `Shown as ${formOf(form).name}`);
 
   /** The headline, edited on the page: the outline follows. */
   async function setHeadline(s: Slide, claim: string) {
@@ -208,7 +219,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 
         <main className="pe-page">
           {item && (
-            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onHeadline={setHeadline} commit={commit} />
+            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit} />
           )}
           {section && (
             <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline} />
@@ -223,7 +234,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 type Commit = ReturnType<typeof useDeck>["commit"];
 
-function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
+function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onForm: (f: FormId) => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
   const type = pageType(item.page_type);
   const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
   const families: PageFamily[] = ["assertion", "framing", "engagement"];
@@ -249,8 +260,9 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onHeadl
         </label>
         {item.intent && <span className="small muted" style={{ flex: 1 }}>{item.suggested_by === "claude" ? "Suggested: " : "Intent: "}{item.intent}</span>}
       </div>
+      {page && item.page_type === "assertion" && page.pageType === "assertion" && <FormSwitch current={guessForm(page)} onChange={onForm} />}
       {page ? (
-        <PageCanvas page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
+        <PageCanvas key={page.id} page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
       ) : (
         <div className="pe-undrafted stack" style={{ gap: 8 }}>
           <strong>{type.name}: not drafted yet</strong>
@@ -342,7 +354,7 @@ function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote,
           <div className="row small">
             <span className="muted">Add:</span>
             {BLOCK_TYPES.map((bt) => (
-              <button key={bt} className="small" onClick={() => { if (timer.current) clearTimeout(timer.current); commit({ kind: "block.insert", slideId: page.id, block: blankBlock(bt), index: draft.blocks.length }, `Added a ${bt} block`); }}>{bt === "bullets" ? "key points" : bt}</button>
+              <button key={bt} className="small" onClick={() => { if (timer.current) clearTimeout(timer.current); commit({ kind: "block.insert", slideId: page.id, block: blankBlock(bt), index: draft.blocks.length }, `Added a ${BLOCK_NAME[bt] ?? bt} block`); }}>{BLOCK_NAME[bt] ?? bt}</button>
             ))}
           </div>
           <label className="small">
@@ -351,6 +363,22 @@ function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote,
           </label>
         </>
       )}
+    </div>
+  );
+}
+
+/** How the assertion is shown (F-152): switching redraws the page under the same headline, keeping blocks that fit. */
+function FormSwitch({ current, onChange }: { current: FormId; onChange: (f: FormId) => void }) {
+  return (
+    <div className="stack" style={{ gap: 4 }}>
+      <div className="form-switch" role="radiogroup" aria-label="Form of this assertion page">
+        {FORMS.map((f) => (
+          <button key={f.id} role="radio" aria-checked={current === f.id} className={current === f.id ? "small primary" : "small"} title={f.use} onClick={() => current !== f.id && onChange(f.id)}>
+            {f.name}
+          </button>
+        ))}
+      </div>
+      <span className="small muted">{formOf(current).use}.</span>
     </div>
   );
 }

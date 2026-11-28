@@ -68,6 +68,8 @@ function blockText(b: Block): string {
       return [b.alt, ...b.labels, ...b.series.map((s) => s.name)].join(" ");
     case "poll":
       return [b.question, ...b.options].join(" ");
+    case "stat":
+      return `${b.value} ${b.label} ${b.source ?? ""}`;
   }
 }
 

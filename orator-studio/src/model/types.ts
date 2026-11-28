@@ -116,7 +116,17 @@ export interface PollBlock extends BlockBase {
   scale?: number;
 }
 
-export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock;
+/** One number, large, with what it measures (the "big number" form). The value is the author's or a confirmed figure's, never invented. */
+export interface StatBlock extends BlockBase {
+  type: "stat";
+  /** As written: "12 points", "38%", "$1.2 million". */
+  value: string;
+  /** What it measures, in a few words. */
+  label: string;
+  source?: string;
+}
+
+export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock;
 export type BlockType = Block["type"];
 
 /** A rectangle in slide-relative units (0..1 on each axis). */
@@ -160,6 +170,10 @@ export interface Slide {
   sectionId?: string;
   /** The page type it was drafted as (src/build/pageTypes.ts). */
   pageType?: string;
+  /** For an assertion page, its form (src/build/forms.ts): evidence, big number, chart, comparison, quote, case. */
+  form?: string;
+  /** Blocks set aside by a form switch, not shown, so switching back finds them as they were. */
+  parked?: Block[];
 }
 
 export interface DeckMeta {

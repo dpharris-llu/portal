@@ -15,6 +15,7 @@ import { newId } from "@/model/ids";
 import type { OutlineItem, OutlineSection, Presentation } from "@/knowledge/types";
 import { ordered, type Outline } from "./outline";
 import { pageType } from "./pageTypes";
+import { blocksForForm, DEFAULT_FORM } from "./forms";
 
 export const pagesDeckId = (presentationId: string) => `pages-${presentationId}`;
 
@@ -59,12 +60,13 @@ export function draftItemPage(item: OutlineItem, p: Presentation, o: Outline): S
       return slide(claim, [b({ type: "poll", poll: "choice", question: claim, options: ["", ""] })], extra);
     case "knowledge_check":
       return slide(claim, [b({ type: "poll", poll: "choice", question: claim, options: ["", "", ""] })], { ...extra, notes: [extra.notes, "Knowledge check: the correct answer and explanation come with knowledge checks (F-155)."].filter(Boolean).join("\n") });
+    case "assertion":
+      return slide(claim, blocksForForm(DEFAULT_FORM), { ...extra, form: DEFAULT_FORM });
     case "qa":
     case "acknowledgments":
     case "hook":
     case "story":
     case "call_to_action":
-    case "assertion":
     case "definition":
     case "activity":
     case "disclosures":

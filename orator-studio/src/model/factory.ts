@@ -52,5 +52,7 @@ export function blankBlock(type: Block["type"]): Block {
       return { id, type, chart: "bar", labels: ["A", "B", "C"], series: [{ name: "Series 1", values: [1, 2, 3] }], alt: "", shadow: true, rounded: true };
     case "poll":
       return { id, type, poll: "choice", question: "", options: ["", ""] };
+    case "stat":
+      return { id, type, value: "", label: "" };
   }
 }
