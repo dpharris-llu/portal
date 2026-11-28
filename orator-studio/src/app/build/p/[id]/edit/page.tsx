@@ -133,6 +133,13 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
     commit(bodies, `Drafted ${bodies.length} page${bodies.length === 1 ? "" : "s"}`);
   }
   const draftOne = (slide: Slide) => commit({ kind: "slide.insert", slide, section: "narrative", index: deck.narrative.length }, "Drafted a page");
+  /** A fresh draft for the item's current type, in the old page's place; the headline and the author's notes stay. Undo brings the old page back. */
+  function redraft(i: OutlineItem, old: Slide) {
+    const fresh = draftItemPage(i, p, o!);
+    const next: Slide = { ...fresh, claim: old.claim || fresh.claim, notes: old.notes.trim() ? old.notes : fresh.notes };
+    const index = deck!.narrative.indexOf(old.id);
+    commit([{ kind: "slide.delete", slideId: old.id }, { kind: "slide.insert", slide: next, section: "narrative", index: index < 0 ? deck!.narrative.length : index }], `Redrafted the page as ${pageType(i.page_type).name}`);
+  }
 
   /** The headline, edited on the page: the outline follows. */
   async function setHeadline(s: Slide, claim: string) {
@@ -201,7 +208,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 
         <main className="pe-page">
           {item && (
-            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onHeadline={setHeadline} commit={commit} />
+            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onHeadline={setHeadline} commit={commit} />
           )}
           {section && (
             <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline} />
@@ -216,7 +223,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 type Commit = ReturnType<typeof useDeck>["commit"];
 
-function ItemPage({ k, item, page, theme, pace, act, onDraft, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
+function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
   const type = pageType(item.page_type);
   const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
   const families: PageFamily[] = ["assertion", "framing", "engagement"];
@@ -243,7 +250,7 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onHeadline, commit
         {item.intent && <span className="small muted" style={{ flex: 1 }}>{item.suggested_by === "claude" ? "Suggested: " : "Intent: "}{item.intent}</span>}
       </div>
       {page ? (
-        <PageCanvas page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} />
+        <PageCanvas page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
       ) : (
         <div className="pe-undrafted stack" style={{ gap: 8 }}>
           <strong>{type.name}: not drafted yet</strong>
@@ -288,7 +295,7 @@ function SectionPage({ k, section, page, theme, act, onDraft, onHeadline }: { k:
 }
 
 /** The page, edited: the headline in place; blocks and notes below. */
-function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string }) {
+function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string }) {
   const [draft, setDraft] = useState(page);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => setDraft(page), [page]);
@@ -308,10 +315,17 @@ function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote 
       <div className="pe-canvas">
         <SlideView slide={draft} theme={theme} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).
-      </p>
-      {redraftNote && <p className="small notice" style={{ margin: 0 }}>{redraftNote}</p>}
+      <div className="row small" style={{ alignItems: "center" }}>
+        <span className="muted" style={{ flex: 1 }}>Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
+        {onRedraft && !redraftNote && <button className="small ghost" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft this page</button>}
+      </div>
+      {redraftNote && onRedraft && (
+        <p className="small notice row" style={{ margin: 0, alignItems: "center" }}>
+          <span style={{ flex: 1 }}>{redraftNote}</span>
+          <button className="small primary" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft as {redraftAs}</button>
+        </p>
+      )}
+      {onRedraft && <p className="small muted" style={{ margin: 0 }}>Redrafting keeps the headline and your speaker notes and replaces the rest; Undo brings the old page back.</p>}
       {commit && (
         <>
           {draft.blocks.map((blk, i) => (
