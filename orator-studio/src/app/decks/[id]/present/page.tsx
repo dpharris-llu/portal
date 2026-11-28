@@ -18,7 +18,7 @@ import { TopBar } from "@/components/TopBar";
 import { listenOnce, speechAvailable } from "@/lib/speech";
 import { useLiveSession } from "@/lib/useLiveSession";
 import { LivePanel } from "@/components/LivePanel";
-import { LiveContext, type LiveInfo } from "@/components/LiveContext";
+import { LiveContext, VideoControl, type LiveInfo } from "@/components/LiveContext";
 import { JoinScreen } from "@/components/JoinScreen";
 import { DEMO } from "@/lib/demo";
 
@@ -64,14 +64,24 @@ function Presenter({ deck }: { deck: Deck }) {
   const live = useLiveSession(deck.id);
   // Knowledge-check answers the presenter has revealed: shown on the screen, never sent to phones.
   const [revealed, setRevealed] = useState<string[]>([]);
+  // The video playing (F-162): on the audience window when one is open, else on this screen.
+  const [playing, setPlaying] = useState<string | null>(null);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const videoControl = useMemo(() => ({ play: setPlaying }), []);
+  // Moving on stops the video.
+  const shownKey = JSON.stringify(state.audience);
+  useEffect(() => setPlaying(null), [shownKey]);
   const liveInfo: LiveInfo = useMemo(
     () => ({
       results: live.view?.results ?? {},
       activePoll: live.view?.activePoll ?? null,
       join: live.creds ? { code: live.creds.code, host: window.location.host } : undefined,
       revealed,
+      playing,
+      screen: "presenter" as const,
+      audienceOpen,
     }),
-    [live.view, live.creds, revealed],
+    [live.view, live.creds, revealed, playing, audienceOpen],
   );
   const liveRef = useRef(liveInfo);
   liveRef.current = liveInfo;
@@ -91,6 +101,8 @@ function Presenter({ deck }: { deck: Deck }) {
     channel.current = ch;
     if (!ch) return;
     ch.onmessage = (e) => {
+      if (e.data === "hello") setAudienceOpen(true);
+      if (e.data === "bye") setAudienceOpen(false);
       if (e.data === "hello") ch.postMessage({ deckId: deck.id, view: stateRef.current.audience, deckJson: JSON.stringify(deck), live: liveRef.current } satisfies AudienceMessage);
     };
     return () => ch.close();
@@ -165,6 +177,7 @@ function Presenter({ deck }: { deck: Deck }) {
 
   return (
     <LiveContext.Provider value={liveInfo}>
+     <VideoControl.Provider value={videoControl}>
       <TopBar compact>
         <strong>{deck.meta.title}</strong>
         {!DEMO && (
@@ -266,6 +279,7 @@ function Presenter({ deck }: { deck: Deck }) {
           }}
         />
       )}
+     </VideoControl.Provider>
     </LiveContext.Provider>
   );
 }

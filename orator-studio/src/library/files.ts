@@ -117,6 +117,27 @@ export function videoInfo(url: string): { provider: "youtube" | "vimeo" | "panop
 }
 export const looksLikeVideo = (url: string) => videoInfo(url).provider !== null;
 
+/** The address that plays a video inside the page, or null when it can only be opened in its own tab. */
+export function embedUrl(url: string): string | null {
+  const v = videoInfo(url);
+  if (v.provider === "youtube") return `https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&rel=0`;
+  if (v.provider === "vimeo") return `https://player.vimeo.com/video/${v.id}?autoplay=1`;
+  if (v.provider === "panopto") return `${url.replace(/\/Viewer\.aspx/i, "/Embed.aspx").replace(/#.*$/, "")}&autoplay=true`;
+  return null;
+}
+
+/** "llu.edu/news/rest": short enough to read from the back of a room. */
+export function shortAddress(url: string): string {
+  try {
+    const u = new URL(url);
+    const path = u.pathname.replace(/\/$/, "");
+    const s = `${u.host.replace(/^www\./, "")}${path}`;
+    return s.length > 48 ? `${s.slice(0, 45)}…` : s;
+  } catch {
+    return url;
+  }
+}
+
 /** A link the author typed, checked: web addresses only. */
 export function cleanUrl(input: string): string | null {
   const t = input.trim();

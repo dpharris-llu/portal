@@ -13,7 +13,7 @@ import { fileUrl } from "@/library/files";
 import { LibraryPicker } from "@/library/LibraryPicker";
 import { Thumb } from "@/library/Thumb";
 
-export function Materials({ k, presentationId, onCount }: { k: Repo; presentationId: string; onCount?: (n: number) => void }) {
+export function Materials({ k, presentationId, onCount, onPlace, placeOn }: { k: Repo; presentationId: string; onCount?: (n: number) => void; onPlace?: (item: LibraryItem) => void; placeOn?: string }) {
   const [rows, setRows] = useState<Array<{ material: PresentationMaterial; item: LibraryItem }> | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
@@ -59,6 +59,7 @@ export function Materials({ k, presentationId, onCount }: { k: Repo; presentatio
                 </span>
               </span>
               <span className="row" style={{ gap: 4 }}>
+                {onPlace && item.kind !== "file" && <button className="small" title={placeOn ? `Put it on “${placeOn}”` : undefined} onClick={() => onPlace(item)}>Put on this page</button>}
                 <button className="small ghost" onClick={() => void open(item)}>Open</button>
                 <button className="small ghost" onClick={async () => { await k.detachMaterial(presentationId, item.id); void load(); }}>Remove</button>
               </span>

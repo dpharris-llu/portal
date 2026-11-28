@@ -70,6 +70,9 @@ function blockText(b: Block): string {
       return [b.question, ...b.options].join(" ");
     case "stat":
       return `${b.value} ${b.label} ${b.source ?? ""}`;
+    case "link":
+    case "video":
+      return `${b.title} ${b.url}`;
   }
 }
 

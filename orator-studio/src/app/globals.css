@@ -694,3 +694,18 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .mat-thumb { width: 72px; flex: none; }
 .mat-thumb .lib-img, .mat-thumb .lib-icon { aspect-ratio: 4 / 3; }
 .small-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+
+/* Links and videos on pages (F-162) */
+.b-link { height: 100%; display: flex; align-items: center; gap: 1.2em; }
+.b-link-text { display: grid; gap: 0.3em; min-width: 0; flex: 1; }
+.b-link-title { font-size: 1.4em; font-weight: 700; line-height: 1.2; }
+.b-link-url { font-size: 1em; color: inherit; overflow-wrap: anywhere; }
+.b-link-qr { flex: 0 0 auto; height: 100%; max-height: 100%; aspect-ratio: 1; display: grid; place-items: center; }
+.b-link-qr img { width: 100% !important; height: auto !important; max-height: 100%; }
+.b-video { position: relative; width: 100%; height: 100%; border-radius: 0.4em; overflow: hidden; background: #0b1f3a center / cover no-repeat; color: #fff; border: 0; padding: 0; display: grid; place-items: center; align-content: center; gap: 0.4em; font: inherit; cursor: pointer; }
+.b-video iframe { width: 100%; height: 100%; border: 0; }
+.b-video-play { width: 2.4em; height: 2.4em; border-radius: 50%; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; font-size: 1.4em; padding-left: 0.15em; }
+.b-video-title { background: rgba(0, 0, 0, 0.55); padding: 0.15em 0.6em; border-radius: 0.3em; font-weight: 600; }
+.b-video-note { font-size: 0.7em; background: rgba(0, 0, 0, 0.6); padding: 0.1em 0.5em; border-radius: 0.3em; }
+.b-video-note [role="link"] { text-decoration: underline; cursor: pointer; }
+.b-video-stop { position: absolute; top: 0.4em; right: 0.4em; min-height: 0; padding: 0.2em 0.7em; font-size: 0.7em; }

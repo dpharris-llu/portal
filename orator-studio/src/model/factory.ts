@@ -54,5 +54,9 @@ export function blankBlock(type: Block["type"]): Block {
       return { id, type, poll: "choice", question: "", options: ["", ""] };
     case "stat":
       return { id, type, value: "", label: "" };
+    case "link":
+      return { id, type, url: "", title: "", qr: true };
+    case "video":
+      return { id, type, url: "", title: "" };
   }
 }

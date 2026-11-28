@@ -4,6 +4,7 @@ import { useLive } from "./LiveContext";
 import type { Theme } from "@/theme/types";
 import { chartSeriesColors, primary } from "@/theme/rules";
 import { Chart } from "./Chart";
+import { LinkView, VideoView } from "./MediaBlocks";
 import { useAssetUrl } from "@/lib/assets";
 
 export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
@@ -55,6 +56,10 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
       return <Chart block={block} theme={theme} />;
     case "poll":
       return <PollView block={block} theme={theme} />;
+    case "link":
+      return <LinkView block={block} theme={theme} />;
+    case "video":
+      return <VideoView block={block} theme={theme} />;
     case "stat":
       return (
         <figure className="b-stat">

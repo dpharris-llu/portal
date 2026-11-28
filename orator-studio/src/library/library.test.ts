@@ -31,3 +31,22 @@ describe("the Library (F-160)", () => {
     expect(await k.listLibrary()).toHaveLength(1);
   });
 });
+
+describe("links and videos on pages (F-162)", async () => {
+  const { embedUrl, shortAddress } = await import("./files");
+  const { chooseLayout } = await import("@/layout/engine");
+  it("plays YouTube, Vimeo and Panopto in the page; other links open in their own tab", () => {
+    expect(embedUrl("https://youtu.be/dQw4w9WgXcQ")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0");
+    expect(embedUrl("https://vimeo.com/76979871")).toBe("https://player.vimeo.com/video/76979871?autoplay=1");
+    expect(embedUrl("https://llu.hosted.panopto.com/Panopto/Pages/Viewer.aspx?id=0a1b2c3d-4e5f-6789-abcd-ef0123456789")).toBe("https://llu.hosted.panopto.com/Panopto/Pages/Embed.aspx?id=0a1b2c3d-4e5f-6789-abcd-ef0123456789&autoplay=true");
+    expect(embedUrl("https://example.org/clip.mp4")).toBeNull();
+  });
+  it("writes addresses short enough to read across a room", () => {
+    expect(shortAddress("https://www.llu.edu/news/rest/")).toBe("llu.edu/news/rest");
+    expect(shortAddress("https://example.org/" + "a".repeat(80)).length).toBeLessThanOrEqual(46);
+  });
+  it("lays a link or video out as the page's visual", () => {
+    expect(chooseLayout([{ id: "v", type: "video", url: "x", title: "y" }])).toBe("visual");
+    expect(chooseLayout([{ id: "t", type: "text", text: "Scan to sign up" }, { id: "l", type: "link", url: "x", title: "y" }])).toBe("split");
+  });
+});

@@ -76,7 +76,8 @@ export function SlideView({
             {slide.claim}
           </span>
         ) : (
-          slide.claim || <span className="placeholder">Headline</span>
+          // Outside the editor an empty headline shows nothing: never placeholder text on a projector.
+          slide.claim
         )}
       </h2>
       {l.boxes.map((box, i) => (

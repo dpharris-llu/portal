@@ -38,7 +38,7 @@ import { Drawer } from "@/components/Drawer";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
 
-const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll"];
+const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll", "link", "video"];
 const BLOCK_NAME: Partial<Record<BlockType, string>> = { bullets: "key points", stat: "big number" };
 type Sel = { kind: "item" | "section"; id: string } | null;
 
@@ -398,7 +398,31 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
       </div>
       {materialsOpen && (
         <Drawer title="Materials" onClose={() => setMaterialsOpen(false)}>
-          <Materials key={materialsVersion} k={k} presentationId={p.id} onCount={setMaterialCount} />
+          <Materials
+            key={materialsVersion}
+            k={k}
+            presentationId={p.id}
+            onCount={setMaterialCount}
+            placeOn={page?.claim || undefined}
+            onPlace={
+              page
+                ? (lib) => {
+                    const block: Block =
+                      lib.kind === "image"
+                        ? { id: newId("b"), type: "image", src: `library:${lib.id}`, alt: lib.alt, attribution: lib.credit }
+                        : lib.kind === "video"
+                          ? { id: newId("b"), type: "video", url: lib.url ?? "", title: lib.title, itemId: lib.id }
+                          : { id: newId("b"), type: "link", url: lib.url ?? "", title: lib.title, qr: true, itemId: lib.id };
+                    // An empty block of the same kind (a template's placeholder) is filled rather than added to.
+                    const empty = page.blocks.find((x) => x.type === block.type && (x.type === "image" ? !x.src : x.type === "video" || x.type === "link" ? !x.url : false));
+                    if (empty) commit({ kind: "block.replace", slideId: page.id, block: { ...block, id: empty.id } }, `Put ${lib.title || "an item"} on the page`);
+                    else commit({ kind: "block.insert", slideId: page.id, block, index: page.blocks.length }, `Put ${lib.title || "an item"} on the page`);
+                    setMaterialsOpen(false);
+                    setNote(lib.kind === "image" && !lib.alt ? "Added. This image has no alt text yet: add it below, or in the Library." : "");
+                  }
+                : undefined
+            }
+          />
         </Drawer>
       )}
     </>

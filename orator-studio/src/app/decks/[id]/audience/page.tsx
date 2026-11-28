@@ -23,10 +23,16 @@ export default function AudiencePage() {
       if (typeof e.data === "string") return;
       if (e.data.deckJson) setDeck(JSON.parse(e.data.deckJson));
       setView(e.data.view);
-      if (e.data.live) setLive(e.data.live);
+      if (e.data.live) setLive({ ...e.data.live, screen: "audience" });
     };
     ch.postMessage("hello");
-    return () => ch.close();
+    // Tell the presenter when this window closes, so videos play on the presenter's screen again.
+    const bye = () => ch.postMessage("bye");
+    window.addEventListener("pagehide", bye);
+    return () => {
+      window.removeEventListener("pagehide", bye);
+      ch.close();
+    };
   }, [id]);
 
   const slide = deck && view.kind === "slide" ? deck.slides[view.slideId] : null;

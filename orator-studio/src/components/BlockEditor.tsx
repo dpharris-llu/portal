@@ -2,6 +2,7 @@
 /** Structured editing for one block: authors edit meaning, never position (principle 1). */
 import { useEffect, useState } from "react";
 import type { Binding, Block, ChartBlock, ChartKind, DataSource, PollBlock } from "@/model/types";
+import { ChooseFromLibrary } from "@/library/ChooseFromLibrary";
 import { CHART_KINDS, chartDataText, chartKind, chartProblems, parseChartData } from "@/charts/spec";
 import { provenanceLines } from "@/documents/build";
 
@@ -83,8 +84,11 @@ export function BlockEditor({
       )}
       {block.type === "image" && (
         <>
+          <div className="row small">
+            <ChooseFromLibrary kinds={["image"]} label={block.src ? "Choose another from the Library" : "Choose from the Library"} onChoose={(item) => set({ src: `library:${item.id}`, alt: item.alt || block.alt, attribution: item.credit || block.attribution })} />
+          </div>
           {block.src.startsWith("library:") ? (
-            <p className="muted small">From your Library</p>
+            <p className="muted small">From the Library</p>
           ) : block.src.startsWith("asset:") ? (
             <p className="muted small">Imported image, kept only in this browser: Library → “Bring them into your Library” makes it available everywhere</p>
           ) : (
@@ -92,6 +96,26 @@ export function BlockEditor({
           )}
           <input aria-label="Alt text" placeholder="Alt text (required)" value={block.alt} onChange={(e) => set({ alt: e.target.value })} />
           <input aria-label="Attribution" placeholder="Attribution / rights" value={block.attribution ?? ""} onChange={(e) => set({ attribution: e.target.value })} />
+        </>
+      )}
+      {block.type === "link" && (
+        <>
+          <div className="row small">
+            <ChooseFromLibrary kinds={["link", "video", "file"]} onChoose={(item) => set({ url: item.url ?? "", title: item.title, itemId: item.id })} />
+          </div>
+          <input aria-label="Link title" placeholder="What it is: “Sign up for the pilot”" value={block.title} onChange={(e) => set({ title: e.target.value })} />
+          <input aria-label="Link address" placeholder="https://…" value={block.url} onChange={(e) => set({ url: e.target.value.trim() })} />
+          <label className="inline small"><input type="checkbox" checked={block.qr !== false} onChange={(e) => set({ qr: e.target.checked })} /> Show a QR code the room can scan</label>
+        </>
+      )}
+      {block.type === "video" && (
+        <>
+          <div className="row small">
+            <ChooseFromLibrary kinds={["video"]} onChoose={(item) => set({ url: item.url ?? "", title: item.title, itemId: item.id })} />
+          </div>
+          <input aria-label="Video title" placeholder="What it is" value={block.title} onChange={(e) => set({ title: e.target.value })} />
+          <input aria-label="Video link" placeholder="A Panopto, YouTube or Vimeo link" value={block.url} onChange={(e) => set({ url: e.target.value.trim() })} />
+          <p className="muted small" style={{ margin: 0 }}>Click the video on the page to play it. While presenting with an audience window open, it plays there.</p>
         </>
       )}
       {block.type === "table" && block.binding && (

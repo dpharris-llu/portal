@@ -135,7 +135,26 @@ export interface StatBlock extends BlockBase {
   source?: string;
 }
 
-export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock;
+/** A link on a page (F-162): its title, a short address, and a QR code the room can scan. */
+export interface LinkBlock extends BlockBase {
+  type: "link";
+  url: string;
+  title: string;
+  /** Show a QR code (on unless turned off). */
+  qr?: boolean;
+  /** The Library item it came from, if any. */
+  itemId?: string;
+}
+
+/** A video on a page (F-162), by link only: a still frame that plays when clicked. */
+export interface VideoBlock extends BlockBase {
+  type: "video";
+  url: string;
+  title: string;
+  itemId?: string;
+}
+
+export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock;
 export type BlockType = Block["type"];
 
 /** A rectangle in slide-relative units (0..1 on each axis). */
