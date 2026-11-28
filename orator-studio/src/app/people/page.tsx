@@ -12,7 +12,7 @@ type Person = { id: string; email: string; admin: boolean; invitedAt: string | n
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
-function invitationText(email: string, site: string, from: string) {
+function invitationText(email: string, site: string, from: string, link: string | null) {
   return {
     subject: "You're invited to OratorStudio",
     body: [
@@ -20,7 +20,9 @@ function invitationText(email: string, site: string, from: string) {
       ``,
       `I've invited you to OratorStudio, a workspace for building evidence-based presentations: find and check the evidence, hone your message, and build your slides.`,
       ``,
-      `To sign in: go to ${site}/login?email=${encodeURIComponent(email)} and click "Email me a sign-in link". The link arrives at ${email}. No password is needed.`,
+      link
+        ? `To sign in, open this link and click "Sign in to OratorStudio": ${link}\nIt works once, within a day. After that you stay signed in on that computer; if you're ever signed out, ask me for a new link. No password is needed.`
+        : `To sign in: go to ${site}/login?email=${encodeURIComponent(email)} and click "Email me a sign-in link". The link arrives at ${email}. No password is needed.`,
       ``,
       `Your presentations are private to you unless you share them.`,
       ``,
@@ -34,7 +36,8 @@ export default function PeoplePage() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState<{ email: string; existing: boolean } | null>(null);
+  const [sent, setSent] = useState<{ email: string; existing: boolean; link: string | null } | null>(null);
+  const [linkCopied, setLinkCopied] = useState("");
   const [copied, setCopied] = useState(false);
 
   const load = () =>
@@ -78,7 +81,15 @@ export default function PeoplePage() {
 
   const site = typeof window === "undefined" ? "" : window.location.origin;
   const meEmail = state?.people?.find((p) => p.id === state.me)?.email ?? "";
-  const letter = sent ? invitationText(sent.email, site, meEmail) : null;
+  const letter = sent ? invitationText(sent.email, site, meEmail, sent.link) : null;
+
+  async function copyLink(email: string) {
+    const r = await call("POST", { email, linkOnly: true });
+    if (r?.link) {
+      await navigator.clipboard.writeText(r.link);
+      setLinkCopied(email);
+    }
+  }
 
   return (
     <>
@@ -154,6 +165,7 @@ export default function PeoplePage() {
                         {p.blocked ? <span className="pill warn">Blocked</span> : <span className="pill ok">Active</span>}
                         {p.id !== state.me && (
                           <>
+                            {!p.blocked && <button className="small ghost" disabled={busy} title="A one-time link to paste into an email to them" onClick={() => void copyLink(p.email)}>{linkCopied === p.email ? "Link copied" : "Copy sign-in link"}</button>}
                             <button className="small ghost" disabled={busy} onClick={() => call("PATCH", { userId: p.id, blocked: !p.blocked })}>{p.blocked ? "Restore" : "Block"}</button>
                             <button className="small ghost" disabled={busy} onClick={() => call("PATCH", { userId: p.id, admin: !p.admin })}>{p.admin ? "Remove admin" : "Make admin"}</button>
                           </>
@@ -164,7 +176,7 @@ export default function PeoplePage() {
                 </tbody>
               </table>
             </div>
-            <p className="small muted">Blocking stops someone signing in; their presentations are kept, and Restore gives access back. Administrators can invite people and manage access.</p>
+            <p className="small muted">A sign-in link works once, within the time set in Supabase (Authentication → Email → Email OTP Expiration; a day at most). Once signed in, people stay signed in on that browser. Blocking stops someone signing in; their presentations are kept, and Restore gives access back. Administrators can invite people and manage access.</p>
           </>
         )}
       </main>

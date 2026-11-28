@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { invite, listPeople, PeopleError, requireAdmin, setAdmin, setBlocked, whoAmI } from "@/lib/people";
+import { invite, listPeople, PeopleError, requireAdmin, setAdmin, setBlocked, signInLink, whoAmI } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
 
@@ -22,15 +22,17 @@ export async function GET() {
   }
 }
 
-const Invite = z.object({ email: z.string().min(3).max(320), note: z.string().max(300).optional() });
+const Invite = z.object({ email: z.string().min(3).max(320), note: z.string().max(300).optional(), linkOnly: z.boolean().optional() });
 
-/** POST an email: invite that person. */
+/** POST an email: invite that person (with a sign-in link to send them), or, with linkOnly, a new sign-in link for someone already invited. */
 export async function POST(request: Request) {
   try {
     const by = await requireAdmin();
     const parsed = Invite.safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ error: "Give an email address." }, { status: 400 });
-    return NextResponse.json(await invite(parsed.data.email, by, parsed.data.note));
+    const origin = new URL(request.url).origin;
+    if (parsed.data.linkOnly) return NextResponse.json({ link: await signInLink(parsed.data.email, origin) });
+    return NextResponse.json(await invite(parsed.data.email, by, parsed.data.note, origin));
   } catch (e) {
     return fail(e);
   }

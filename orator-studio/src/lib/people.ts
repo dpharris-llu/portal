@@ -100,7 +100,7 @@ export async function listPeople(): Promise<Person[]> {
 }
 
 /** Invite someone: create their account (their own space comes with it) and record who invited them. */
-export async function invite(emailIn: string, by: User, note?: string): Promise<{ email: string; existing: boolean }> {
+export async function invite(emailIn: string, by: User, note?: string, origin?: string): Promise<{ email: string; existing: boolean; link: string | null }> {
   const email = normalEmail(emailIn);
   if (!validEmail(email)) throw new PeopleError("That isn't a valid email address.");
   const db = serviceClient();
@@ -113,7 +113,22 @@ export async function invite(emailIn: string, by: User, note?: string): Promise<
   }
   const { error } = await db.from("invitations").insert({ email, user_id: userId, invited_by: by.id, ...(note ? { note: note.slice(0, 300) } : {}) });
   if (error) throw new PeopleError(`The account exists, but the invitation wasn't recorded (${error.message}). Run supabase/migrations/0005_invites.sql.`, 502);
-  return { email, existing: Boolean(existing) };
+  return { email, existing: Boolean(existing), link: origin ? await signInLink(email, origin).catch(() => null) : null };
+}
+
+/**
+ * A one-time sign-in link for someone with an account, for an administrator to
+ * send from their own email (while Supabase can't send sign-in emails to
+ * them). It opens /auth/confirm, where the person clicks to sign in: email
+ * scanners that open links in advance don't use it up. It works once, until
+ * Supabase's "Email OTP Expiration" passes (an hour by default; up to a day).
+ */
+export async function signInLink(emailIn: string, origin: string): Promise<string> {
+  const email = normalEmail(emailIn);
+  const { data, error } = await serviceClient().auth.admin.generateLink({ type: "magiclink", email });
+  const token = data?.properties?.hashed_token;
+  if (error || !token) throw new PeopleError(`Couldn't make a sign-in link (${error?.message ?? "no token"}).`, 502);
+  return `${origin}/auth/confirm?token_hash=${encodeURIComponent(token)}&type=email`;
 }
 
 /** Block or restore someone's access. Their presentations stay; blocking is reversible. */
