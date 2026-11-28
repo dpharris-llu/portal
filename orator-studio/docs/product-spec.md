@@ -28,12 +28,13 @@ This spec defines OratorStudio, a platform for creating evidence-based presentat
 
 1. **Evidence first.** Curate before you design: assertions rest on checked facts before any slide exists.
 2. **Claude observes; people assert.** Claude finds, reads, checks and offers observations, labeling its own general knowledge; only a person makes an assertion, in their own words.
-3. **Content first.** Authors edit meaning; layout follows.
-4. **AI proposes, people decide.** Every AI change is visible, reversible, and labeled.
-5. **Every fact is traceable.** Any fact or figure can show where it came from and when it was last checked.
-6. **The presenter stays in control.** Presenting works offline and degrades gracefully; nothing reaches the screen without the presenter's say.
-7. **Escape hatch always.** Freeform placement exists for the one arrow that must go exactly there.
-8. **No lock-in.** Open file format, strong PPTX import and export.
+3. **Never make the author ask twice.** Whatever the author asked for stays where they left it: work on one item happens beside the list (in a drawer), not in place of it, and every answer (a search, an exploration, a reading, suggested passages, an observation) is kept to reopen as it was, across sessions and devices. Running it again is always the author's choice, never a necessity.
+4. **Content first.** Authors edit meaning; layout follows.
+5. **AI proposes, people decide.** Every AI change is visible, reversible, and labeled.
+6. **Every fact is traceable.** Any fact or figure can show where it came from and when it was last checked.
+7. **The presenter stays in control.** Presenting works offline and degrades gracefully; nothing reaches the screen without the presenter's say.
+8. **Escape hatch always.** Freeform placement exists for the one arrow that must go exactly there.
+9. **No lock-in.** Open file format, strong PPTX import and export.
 
 **Working assumptions (please correct)**
 
@@ -93,7 +94,7 @@ OratorStudio is one product with five modules. They share one sign-in, one store
 
 **Shared platform (not a module).** Sign-in, institutions and roles; the LLU brand theme (stored here, applied in Build); storage of presentations, sources and snapshots; sensitivity labels; the media library; AI provider settings, API keys and usage tracking; audit log.
 
-**Why "curate."** A curator judges what matters, keeps the best, sets the rest aside, and arranges what is kept into something coherent for an audience. That is the author's job in the first module, and it matches how the system works: it finds and checks; the author chooses (design principles 2 and 4). Discovery is the headline action inside Curate, not its name.
+**Why "curate."** A curator judges what matters, keeps the best, sets the rest aside, and arranges what is kept into something coherent for an audience. That is the author's job in the first module, and it matches how the system works: it finds and checks; the author chooses (design principles 2 and 5). Discovery is the headline action inside Curate, not its name.
 
 
 **Boundaries decided so far**
@@ -790,7 +791,7 @@ The first built-in theme uses the LLU palette, with every color tagged by its sa
 
 **Name.** OratorStudio replaces the earlier working name, LecternAI. It has not yet been through a trademark search. Before the name is public, run a trademark search, check domains and app store listings, and decide who files. LLU would own any mark.
 
-**Tagline and motto.** The tagline is "Ideas first. Slides follow." It restates design principles 1 and 3: the evidence and the author's assertions come first, and the slides follow from them. The motto, "Create. Present. Engage.", predates the four modules. A motto that names them, "Curate. Build. Present. Engage.", is proposed. The line for Curate is "Curate the evidence. Hone your message. Each point backed by evidence, every fact traceable to its source." "Orator's Sidekick" was considered as a name and not adopted.
+**Tagline and motto.** The tagline is "Ideas first. Slides follow." It restates design principles 1 and 4: the evidence and the author's assertions come first, and the slides follow from them. The motto, "Create. Present. Engage.", predates the four modules. A motto that names them, "Curate. Build. Present. Engage.", is proposed. The line for Curate is "Curate the evidence. Hone your message. Each point backed by evidence, every fact traceable to its source." "Orator's Sidekick" was considered as a name and not adopted.
 
 **Logo.** The logo is a wordmark: "Orator" in bold type followed by "Studio" in an accent color, with no space between them. On the brand card, the tagline sits below the name, then a thin rule, then the motto in a lighter gray. The app uses this lockup on the sign-in page and the name with the tagline on the phone join page. The typeface is a placeholder (the system sans-serif) until a brand typeface is chosen.
 
