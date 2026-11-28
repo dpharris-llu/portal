@@ -9,7 +9,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "./Icon";
 import { Wordmark } from "./Wordmark";
 
-export type ModuleKey = "discover" | "research" | "build" | "present" | "engage";
+export type ModuleKey = "build" | "engage";
 
 /**
  * The flow of a talk (product owner, November 28, 2026): Build, then Engage (presenting with the room taking part).
@@ -29,9 +29,8 @@ export const SUPPORT: { key: string; name: string; href: string; job: string }[]
 
 export function moduleFor(path: string): ModuleKey | "library" | "knowledge" | null {
   if (/^\/library(\/|$)/.test(path)) return "library";
-  if (/^\/(knowledge|discover)(\/|$)/.test(path)) return "knowledge";
-  if (/^\/(research|curate|documents|data|evidence)(\/|$)/.test(path)) return "research";
-  if (/^\/decks\/[^/]+\/present/.test(path) || /^\/present(\/|$)/.test(path)) return "engage";
+  if (/^\/(knowledge|discover)(\/|$)/.test(path)) return "knowledge"; // the Body of Knowledge's own pages live under /discover/
+  if (/^\/decks\/[^/]+\/present/.test(path)) return "engage";
   if (/^\/(engage|join|j)(\/|$)/.test(path) || /^\/decks\/[^/]+\/audience/.test(path)) return "engage";
   if (/^\/(build|new|import|decks)(\/|$)/.test(path)) return "build";
   return null;
