@@ -151,8 +151,9 @@ export default function BuildHome() {
             <span className="small">A sample deck to try the editor, checks and presenting.</span>
           </button>
         </div>
-        <h2 className="section-h">Your slide decks</h2>
-        <DeckList action="edit" allowDelete empty="No decks yet." />
+        <h2 className="section-h">Other slide decks</h2>
+        <p className="small muted" style={{ margin: "-8px 0 0" }}>Imported PowerPoint decks and the demo deck. Each presentation&apos;s own pages are opened from it, above.</p>
+        <DeckList action="edit" allowDelete otherDecks empty={<span className="small muted">None.</span>} />
       </main>
     </>
   );
