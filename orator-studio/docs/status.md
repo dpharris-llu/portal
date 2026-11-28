@@ -40,6 +40,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 | **Evidence links directly to the outline; "Save to Topic Library" files a section** | Product owner, November 28, 2026: evidence attaches to outline items directly for now, and a section can be saved to the Topic Library (as a topic, its assertions with their facts) for reuse in other talks |
 | **A Library of images, files and links** (F-160 to F-163) | Product owner, November 28, 2026: attach for all three uses (gathering while building, handouts for the audience, placed on pages); personal, plus an LLU library of brand images; video by link only; the audience gets shared materials on their phones. Also fixes images living only in the browser they were added in |
 | **Images are always brought to projector quality** | Product owner, November 28, 2026: print-quality images are downsampled, always. 1920 pixels on the long side (a full-HD projector shows it pixel for pixel); re-saving also removes GPS location and other hidden details. Originals aren't kept |
+| **Don't store evidence documents; keep the details to recreate them** (F-164) | Product owner, November 28, 2026: the Library (shown) differs from documents Claude reads for facts. Originals aren't stored; their name, type, size, fingerprint, where they live and the data's date are, so a re-upload is recognized and re-read |
 | **Minutes set a budget** | A pace per type (about 1 minute a page for lectures, 2 for board briefings); the outline warns when it runs over |
 | **Ingestion reads Office files in the browser** (.docx in sections at headings, .pptx per slide with speaker notes, .xlsx per sheet) | Sermons and lectures live in Word and PowerPoint; reading them in the browser keeps uploads private and needs no new library (the app already unzips PPTX). Quotes are checked against those parts like PDF pages. Old binary formats are saved as the newer ones first |
 | **Never make the author ask twice** (design principle 3) | The author's experience, not cost: per-item work opens in a drawer so the list stays; searches, explorations, readings, passage suggestions and observations are saved to reopen as they were. Running again is the author's choice |
@@ -120,6 +121,9 @@ Paused for a change of direction; picked up again only when the product owner sa
 
 **Build**
 - [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
+
+**Body of Knowledge documents**
+- [ ] F-164: details for recreating a source file (name, type, size, pages or sheets, SHA-256 fingerprint, where it lives, data date); recognize a re-upload by its fingerprint and read it again; spreadsheet facts tied to sheet and cell. After the Library's steps 3 and 4
 
 **Web articles**
 - [ ] Add a web article by its link, kept as professional literature. Not possible for EDUCAUSE's sites (a Cloudflare bot check, which is not to be bypassed); for those, save the page as PDF and upload it
