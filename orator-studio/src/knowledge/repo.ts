@@ -6,7 +6,7 @@
  */
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
-import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, OutlineItem, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LinkRole, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
@@ -225,6 +225,62 @@ export function repo(db: Backend) {
       const sections = await db.insert("outline_sections", draft.sections.map((s, position) => ({ presentation_id: presentationId, title: s.title, section_page: s.section_page, position })));
       const items = draft.sections.flatMap((s, si) => s.items.map((i, position) => ({ presentation_id: presentationId, section_id: sections.find((x) => x.position === si)!.id, position, page_type: i.page_type, intent: i.intent, label: i.label ?? "", minutes: i.minutes ?? null, suggested_by: suggestedBy })));
       if (items.length) await db.insert("outline_items", items);
+    },
+
+    // ---------- Evidence for the outline (0012) ----------
+    /** The facts linked to a presentation's outline items, with their sources. */
+    async outlineEvidence(presentationId: Id): Promise<{ links: OutlineItemFact[]; facts: Fact[]; sources: Source[] }> {
+      const links = await db.select("outline_item_facts", { presentation_id: presentationId });
+      const facts = links.length ? await db.select("facts", { id: [...new Set(links.map((l) => l.fact_id))] }) : [];
+      const sources = facts.length ? await db.select("sources", { id: [...new Set(facts.map((f) => f.source_id))] }) : [];
+      return { links, facts, sources };
+    },
+    /** Link facts to an item (those already linked are left as they are). */
+    async linkItemFacts(item: Pick<OutlineItem, "id" | "presentation_id">, factIds: Id[], role: LinkRole = "supports") {
+      const have = new Set((await db.select("outline_item_facts", { item_id: item.id })).map((l) => l.fact_id));
+      const fresh = [...new Set(factIds)].filter((f) => !have.has(f));
+      return fresh.length ? db.insert("outline_item_facts", fresh.map((fact_id) => ({ item_id: item.id, fact_id, presentation_id: item.presentation_id, role }))) : [];
+    },
+    setItemFactRole: (itemId: Id, factId: Id, role: LinkRole) => one(db.update("outline_item_facts", { item_id: itemId, fact_id: factId }, { role })),
+    unlinkItemFact: (itemId: Id, factId: Id) => db.remove("outline_item_facts", { item_id: itemId, fact_id: factId }),
+
+    /**
+     * Save a section to the Topic Library: the section becomes a topic (or the
+     * one chosen, or the one it was saved as before), and each assertion item
+     * the author has written becomes their assertion in it, with the item's
+     * facts linked in the same roles. Saving again updates: changed wording is
+     * revised, new facts are linked, nothing is duplicated.
+     */
+    async saveSectionToLibrary(section: OutlineSection, items: OutlineItem[], links: OutlineItemFact[], opts: { topicId?: Id } = {}) {
+      let topic: Topic | undefined;
+      const want = section.topic_id ?? opts.topicId;
+      if (want) [topic] = await db.select("topics", { id: want });
+      if (!topic) topic = await one(db.insert("topics", [{ name: section.title.trim() || "Untitled topic" }]));
+      let created = 0;
+      let updated = 0;
+      let unwritten = 0;
+      for (const item of items.filter((i) => i.section_id === section.id && i.page_type === "assertion")) {
+        const text = item.label.trim();
+        if (!text) {
+          unwritten++;
+          continue;
+        }
+        const mine = links.filter((l) => l.item_id === item.id);
+        const [existing] = item.assertion_id ? await db.select("assertions", { id: item.assertion_id }) : [];
+        if (existing) {
+          if (existing.text !== text) await db.update("assertions", { id: existing.id }, { text, updated_at: new Date().toISOString() });
+          const have = new Set((await db.select("assertion_facts", { assertion_id: existing.id })).map((l) => l.fact_id));
+          const add = mine.filter((l) => !have.has(l.fact_id));
+          if (add.length) await db.insert("assertion_facts", add.map((l) => ({ assertion_id: existing.id, fact_id: l.fact_id, role: l.role })));
+          if (existing.text !== text || add.length) updated++;
+        } else {
+          const a = await api.assert({ topic_id: topic.id, text }, mine.map((l) => ({ fact_id: l.fact_id, role: l.role })));
+          await db.update("outline_items", { id: item.id }, { assertion_id: a.id });
+          created++;
+        }
+      }
+      if (section.topic_id !== topic.id) await db.update("outline_sections", { id: section.id }, { topic_id: topic.id });
+      return { topic, created, updated, unwritten };
     },
 
     // ---------- Ingestion (F-143 to F-147) ----------

@@ -86,6 +86,10 @@ Run `supabase/migrations/0010_presentation_types.sql` once in the SQL Editor. It
 
 Run `supabase/migrations/0011_outline.sql` once in the SQL Editor. It only adds two tables (outline sections and items), readable by anyone with a role on the presentation and changed by its owner and collaborators.
 
+## Evidence for the outline
+
+Run `supabase/migrations/0012_outline_evidence.sql` once in the SQL Editor. It adds the links between outline items and facts, and records which topic and assertions a section was saved as in the Topic Library. It only adds; nothing existing changes.
+
 ## Ingestion (bring in your body of work)
 
 Run `supabase/migrations/0009_ingestion.sql` once in the SQL Editor (it only adds tables: ingestion jobs, their items, and sources worth exploring). Nothing else to set: ingestion uses `ANTHROPIC_API_KEY` (Message Batches at half price), `OPENALEX_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` (shared readings and usage records). Reading runs on Anthropic's side; the page checks every minute while open and collects the results on the server once the batch has finished, usually within an hour and always within 24 hours. Results stay available to collect for 29 days.

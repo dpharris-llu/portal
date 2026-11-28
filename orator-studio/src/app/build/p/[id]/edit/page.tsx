@@ -28,6 +28,9 @@ import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/page
 import { blocksForForm, FORMS, formOf, guessForm, pageInForm, type FormId } from "@/build/forms";
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
+import { draftFromEvidence, evidenceFor, evidenceLine, referencesFrom, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
+import { ItemEvidence, SaveToLibrary, SectionEvidence } from "@/build/EvidencePanel";
+import { newId } from "@/model/ids";
 
 const BLOCK_TYPES: BlockType[] = ["text", "bullets", "stat", "image", "chart", "table", "quote", "poll"];
 const BLOCK_NAME: Partial<Record<BlockType, string>> = { bullets: "key points", stat: "big number" };
@@ -79,10 +82,14 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
   const [error, setError] = useState("");
   const theme = getTheme(deck?.meta.themeId ?? "llu");
 
+  const [ev, setEv] = useState<OutlineEvidence>({ links: [], facts: [], sources: [] });
+  const [note, setNote] = useState("");
   const loadOutline = useCallback(async () => setO(await k.outlineOf(p.id)), [k, p.id]);
+  const loadEvidence = useCallback(async () => setEv(await k.outlineEvidence(p.id)), [k, p.id]);
   useEffect(() => {
     void loadOutline();
-  }, [loadOutline]);
+    void loadEvidence().catch(() => undefined);
+  }, [loadOutline, loadEvidence]);
 
   // Keep the pages in line with the outline: order, headlines, and pages whose item is gone moved to backup.
   useEffect(() => {
@@ -151,6 +158,19 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
     replacePage(old, { ...fresh, claim: old.claim || fresh.claim, notes: old.notes.trim() ? old.notes : fresh.notes }, `Redrafted the page as ${pageType(i.page_type).name}`);
   }
   const setForm = (old: Slide, form: FormId) => replacePage(old, pageInForm(old, form), `Shown as ${formOf(form).name}`);
+  /** Build the page from its linked facts, in its form (only what the facts say). */
+  function draftFromFacts(old: Slide, items: Evidence[], pick?: string) {
+    const r = draftFromEvidence(guessForm(old), old, items, pick);
+    if (!r) return setNote(`No linked fact fits “${formOf(guessForm(old)).name}” yet: link one, or choose another form.`);
+    replacePage(old, { ...old, id: newId("s"), blocks: r.blocks, notes: r.notes }, "Drafted from the evidence");
+    setNote(r.note ?? "");
+  }
+  function fillReferences(old: Slide) {
+    const refs = referencesFrom(ev);
+    if (!refs.length) return setNote("No evidence is linked anywhere in the outline yet.");
+    replacePage(old, { ...old, id: newId("s"), blocks: [{ id: newId("b"), type: "bullets", items: refs }] }, "Filled the references from the evidence");
+    setNote("");
+  }
 
   /** The headline, edited on the page: the outline follows. */
   async function setHeadline(s: Slide, claim: string) {
@@ -197,6 +217,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
                           <span className="pe-label">{i.label || headline || <em>{i.intent || pageType(i.page_type).name}</em>}</span>
                           <span className="pe-type">
                             {pageType(i.page_type).name} · {halfMinutes(itemMinutes(i, pace))} min{drafted ? "" : " · not drafted"}
+                            {i.page_type === "assertion" && <span className={evidenceFor(i.id, ev).length ? "" : "warn-text"}> · {evidenceLine(evidenceFor(i.id, ev))}</span>}
                           </span>
                         </button>
                         {on && (
@@ -219,10 +240,37 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 
         <main className="pe-page">
           {item && (
-            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit} />
+            <>
+              {note && <p className="small notice" style={{ marginTop: 0 }}>{note}</p>}
+              <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit}
+                evidence={
+                  <ItemEvidence
+                    k={k}
+                    item={item}
+                    sectionTitle={o.sections.find((s) => s.id === item.section_id)?.title ?? ""}
+                    items={evidenceFor(item.id, ev)}
+                    onChanged={() => void loadEvidence()}
+                    canDraft={Boolean(page && page.pageType === "assertion")}
+                    numberPick={Boolean(page && page.pageType === "assertion" && guessForm(page) === "big_number")}
+                    onDraft={(pick) => page && draftFromFacts(page, evidenceFor(item.id, ev), pick)}
+                  />
+                }
+                onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}
+              />
+            </>
           )}
           {section && (
-            <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline} />
+            <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline}
+              tools={
+                <div className="pe-evidence stack" style={{ gap: 10 }}>
+                  <div className="row" style={{ alignItems: "center" }}>
+                    <strong style={{ flex: 1 }}>Evidence for this section <span className="small muted">· {o.items.filter((i) => i.section_id === section.id && i.page_type === "assertion" && evidenceFor(i.id, ev).length).length} of {o.items.filter((i) => i.section_id === section.id && i.page_type === "assertion").length} assertions supported</span></strong>
+                    <SectionEvidence k={k} section={section} items={o.items} onChanged={() => void loadEvidence()} />
+                  </div>
+                  <SaveToLibrary k={k} section={section} items={o.items} links={ev.links} onSaved={() => void loadOutline()} />
+                </div>
+              }
+            />
           )}
           {!item && !section && <p className="muted">Choose an item in the outline.</p>}
         </main>
@@ -234,7 +282,7 @@ function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
 type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 type Commit = ReturnType<typeof useDeck>["commit"];
 
-function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onForm: (f: FormId) => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
+function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm, onHeadline, commit, evidence, onFillReferences }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onForm: (f: FormId) => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit; evidence: React.ReactNode; onFillReferences?: () => void }) {
   const type = pageType(item.page_type);
   const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
   const families: PageFamily[] = ["assertion", "framing", "engagement"];
@@ -262,7 +310,7 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm,
       </div>
       {page && item.page_type === "assertion" && page.pageType === "assertion" && <FormSwitch current={guessForm(page)} onChange={onForm} />}
       {page ? (
-        <PageCanvas key={page.id} page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
+        <PageCanvas key={page.id} page={page} theme={theme} commit={commit} onHeadline={onHeadline} under={item.page_type !== "references" ? evidence : undefined} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
       ) : (
         <div className="pe-undrafted stack" style={{ gap: 8 }}>
           <strong>{type.name}: not drafted yet</strong>
@@ -271,11 +319,13 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm,
           <div className="row"><button className="primary small" onClick={onDraft}>Draft this page</button></div>
         </div>
       )}
+      {onFillReferences && <div className="row"><button className="small primary" onClick={onFillReferences}>Fill from the evidence</button><span className="small muted">Every source linked anywhere in the outline, once.</span></div>}
+      {!page && item.page_type !== "references" && evidence}
     </div>
   );
 }
 
-function SectionPage({ k, section, page, theme, act, onDraft, onHeadline }: { k: Repo; section: OutlineSection; page: Slide | null; theme: ReturnType<typeof getTheme>; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void }) {
+function SectionPage({ k, section, page, theme, act, onDraft, onHeadline, tools }: { k: Repo; section: OutlineSection; page: Slide | null; theme: ReturnType<typeof getTheme>; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void; tools?: React.ReactNode }) {
   const [title, setTitle] = useState(section.title);
   return (
     <div className="stack" style={{ gap: 12 }}>
@@ -302,12 +352,13 @@ function SectionPage({ k, section, page, theme, act, onDraft, onHeadline }: { k:
           <div className="row"><button className="primary small" onClick={onDraft}>Draft the section page</button></div>
         </div>
       )}
+      {tools}
     </div>
   );
 }
 
 /** The page, edited: the headline in place; blocks and notes below. */
-function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string }) {
+function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs, under }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string; under?: React.ReactNode }) {
   const [draft, setDraft] = useState(page);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => setDraft(page), [page]);
@@ -338,6 +389,7 @@ function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote,
         </p>
       )}
       {onRedraft && <p className="small muted" style={{ margin: 0 }}>Redrafting keeps the headline and your speaker notes and replaces the rest; Undo brings the old page back.</p>}
+      {under}
       {commit && (
         <>
           {draft.blocks.map((blk, i) => (

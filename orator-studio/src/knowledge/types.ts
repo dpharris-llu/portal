@@ -272,6 +272,8 @@ export interface OutlineSection {
   title: string;
   /** Whether the section opens with its own page (a divider). */
   section_page: boolean;
+  /** Set once saved to the Topic Library: the topic it was filed as. */
+  topic_id: Id | null;
   created_at: string;
 }
 export interface OutlineItem {
@@ -287,8 +289,19 @@ export interface OutlineItem {
   intent: string;
   minutes: number | null;
   suggested_by: "author" | "claude";
+  /** Set once saved to the Topic Library: the assertion it was filed as. */
+  assertion_id: Id | null;
   created_at: string;
   updated_at: string;
+}
+
+/** A fact linked directly to an outline item (0012), as an assertion's facts are. */
+export interface OutlineItemFact {
+  item_id: Id;
+  fact_id: Id;
+  presentation_id: Id;
+  role: LinkRole;
+  created_at: string;
 }
 
 /** Every table, by name: the data layer works over these. */
@@ -313,6 +326,7 @@ export interface Tables {
   to_explore: ToExplore;
   outline_sections: OutlineSection;
   outline_items: OutlineItem;
+  outline_item_facts: OutlineItemFact;
 }
 export type TableName = keyof Tables;
 
@@ -338,4 +352,5 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   to_explore: ["id"],
   outline_sections: ["id"],
   outline_items: ["id"],
+  outline_item_facts: ["item_id", "fact_id"],
 };

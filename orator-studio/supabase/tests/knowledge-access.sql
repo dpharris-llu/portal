@@ -73,3 +73,8 @@ select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'stranger sees outline items: ' || count(*) from outline_items;
 insert into outline_items (presentation_id, section_id, intent) values ('eeeeeeee-0000-0000-0000-000000000001', 'abababab-0000-0000-0000-000000000001', 'stranger item');
 select 'outline items after stranger attempt: ' || count(*) from outline_items where intent = 'stranger item';
+-- OUTLINE EVIDENCE (0012): the owner links a fact to an item; a stranger can't see or add links
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into outline_item_facts (item_id, fact_id, presentation_id, role) select id, 'bbbbbbbb-0000-0000-0000-000000000002', presentation_id, 'qualifies' from outline_items limit 1 returning 'outline evidence linked and returned: ' || role;
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'stranger sees outline evidence: ' || count(*) from outline_item_facts;

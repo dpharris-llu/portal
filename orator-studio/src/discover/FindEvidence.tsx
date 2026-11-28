@@ -12,7 +12,7 @@ import { DiscoverPlan, discoverPlanPrompt } from "@/ai/search";
 import { askClaudeFor, claudeAvailable, type Transport } from "@/ai/analysis-client";
 import { CATALOG, cleanSelection, LIVE, sourceName } from "@/find/catalog";
 import { knowledge } from "@/knowledge/client";
-import type { Source } from "@/knowledge/types";
+import type { Source, Fact } from "@/knowledge/types";
 import { candidateDoc, post } from "./candidates";
 import { ReadSource, type SourceDoc } from "./ReadSource";
 import { LinkToTopics } from "./LinkToTopics";
@@ -75,7 +75,11 @@ function ResultCard({ c, kept, busy, onKeep }: { c: Candidate; kept: boolean; bu
   );
 }
 
-export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?: string; kept: Set<string>; onKept: (s: Source) => void; onSearched?: (topic: string) => void }) {
+/**
+ * `onKept` gets the kept source and its facts. From the outline, `linkToTopics`
+ * is false: the outline links the facts to its item instead.
+ */
+export function FindEvidence({ start = "", kept, onKept, onSearched, linkToTopics = true }: { start?: string; kept: Set<string>; onKept: (s: Source, facts: Fact[]) => void; onSearched?: (topic: string) => void; linkToTopics?: boolean }) {
   const k = knowledge();
   const [want, setWant] = useState(start);
   const [transport, setTransport] = useState<Transport | null | undefined>(undefined);
@@ -246,10 +250,10 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             onKeep={async (source, facts) => {
               setBusy("Keeping…");
               try {
-                const { source: kept } = await k.keepSource(source, facts);
-                onKept(kept);
+                const { source: kept, facts: keptFacts } = await k.keepSource(source, facts);
+                onKept(kept, keptFacts);
                 setReading(null);
-                setJustKept(kept);
+                if (linkToTopics) setJustKept(kept);
               } catch (e) {
                 setError(e instanceof Error ? e.message : String(e));
               } finally {

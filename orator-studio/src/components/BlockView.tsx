@@ -13,11 +13,13 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
     case "bullets":
       return (
         <ul className="b-bullets">
-          {block.items.map((item, i) => (
-            <li key={i} style={block.levels?.[i] ? { marginLeft: `${block.levels[i] * 1.2}em`, fontSize: "0.85em" } : undefined}>
-              {item}
-            </li>
-          ))}
+          {block.items.map((item, i) =>
+            item.trim() ? (
+              <li key={i} style={block.levels?.[i] ? { marginLeft: `${block.levels[i] * 1.2}em`, fontSize: "0.85em" } : undefined}>
+                {item}
+              </li>
+            ) : null,
+          )}
         </ul>
       );
     case "quote":
