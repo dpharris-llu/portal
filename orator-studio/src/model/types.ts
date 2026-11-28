@@ -137,6 +137,11 @@ export interface Slide {
   pointId?: string;
   /** What PPTX import could not convert or had to guess; cleared once reviewed (F-006). */
   importNotes?: string[];
+  /** The outline item this page was drafted from (F-152), or the section whose page it is. */
+  itemId?: string;
+  sectionId?: string;
+  /** The page type it was drafted as (src/build/pageTypes.ts). */
+  pageType?: string;
 }
 
 export interface DeckMeta {

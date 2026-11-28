@@ -9,6 +9,7 @@
  * comes next; until then, this is the outline as a list.
  */
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import type { Presentation, OutlineItem, OutlineSection } from "@/knowledge/types";
 import type { Repo } from "@/knowledge/repo";
 import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
@@ -128,6 +129,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
             ))}
           </ol>
           <div className="row">
+            <Link href={`/build/p/${p.id}/edit`} className="button primary">Open the page editor</Link>
             <button className="small" disabled={Boolean(busy)} onClick={() => act("Adding…", () => k.addSection(p.id, "New section", true))}>+ Add a section</button>
             <span className="spacer" />
             {canAsk &&

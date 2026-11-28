@@ -75,11 +75,11 @@ export function useDeck(id: string) {
   }, [saveNow]);
 
   const commit = useCallback(
-    (bodies: OpBody | OpBody[], reason?: string, author?: Author) =>
+    (bodies: OpBody | OpBody[], reason?: string, author?: Author, undoable = true) =>
       setState((s) => {
         if (!s) return s;
         try {
-          return commitOps(s, bodies, author ?? me, reason);
+          return commitOps(s, bodies, author ?? me, reason, undoable);
         } catch (e) {
           console.error("Edit rejected", e);
           return s;

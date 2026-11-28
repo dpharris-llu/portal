@@ -18,12 +18,17 @@ export function SlideView({
   layout,
   className = "",
   label,
+  onClaimChange,
+  claimPlaceholder = "Headline",
 }: {
   slide: Slide;
   theme: Theme;
   layout?: SlideLayout;
   className?: string;
   label?: string;
+  /** Makes the headline editable in place; called when the author leaves it. */
+  onClaimChange?: (claim: string) => void;
+  claimPlaceholder?: string;
 }) {
   const l = layout ?? layoutSlide(slide, theme);
   const accent = theme.colors.find((c) => c.role === "primary")?.hex ?? theme.text;
@@ -48,7 +53,31 @@ export function SlideView({
           alignItems: l.name === "statement" ? "center" : "flex-end",
         }}
       >
-        {slide.claim || <span className="placeholder">Claim</span>}
+        {onClaimChange ? (
+          <span
+            key={`${slide.id}:${slide.claim}`}
+            className="claim-edit"
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-label="Headline"
+            data-placeholder={claimPlaceholder}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLElement).blur();
+              }
+            }}
+            onBlur={(e) => {
+              const v = (e.currentTarget.textContent ?? "").replace(/\s+/g, " ").trim();
+              if (v !== slide.claim) onClaimChange(v);
+            }}
+          >
+            {slide.claim}
+          </span>
+        ) : (
+          slide.claim || <span className="placeholder">Headline</span>
+        )}
       </h2>
       {l.boxes.map((box, i) => (
         <div

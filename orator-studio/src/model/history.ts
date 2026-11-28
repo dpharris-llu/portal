@@ -23,12 +23,17 @@ export function initState(deck: Deck, log: Operation[] = []): EditorState {
   return { deck, log, undoStack: [], redoStack: [] };
 }
 
-/** Apply several operation bodies as one undoable step (e.g. "AI drafted 6 slides"). */
+/**
+ * Apply several operation bodies as one undoable step (e.g. "AI drafted 6 slides").
+ * With `undoable` false the operations are logged but not undoable: for
+ * bookkeeping the app does itself, such as keeping pages in the outline's order.
+ */
 export function commit(
   state: EditorState,
   bodies: OpBody | OpBody[],
   author: Author,
   reason?: string,
+  undoable = true,
 ): EditorState {
   const list = Array.isArray(bodies) ? bodies : [bodies];
   if (list.length === 0) return state;
@@ -40,6 +45,7 @@ export function commit(
     deck = applyOp(deck, body);
     ops.push(makeOp(body, author, reason));
   }
+  if (!undoable) return { deck, log: [...state.log, ...ops], undoStack: state.undoStack, redoStack: state.redoStack };
   const step: Step = {
     opId: ops[ops.length - 1].id,
     inverse: inverses,

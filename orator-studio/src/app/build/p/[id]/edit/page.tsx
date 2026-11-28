@@ -1,0 +1,342 @@
+"use client";
+/**
+ * The page editor (F-154): the outline on the left, the selected page on the
+ * right. The outline leads: pages follow its order, and an item's label and
+ * its page's headline are kept the same, edited from either side. Pages are
+ * drafted from an item's type (Claude's drafting comes later); a section's
+ * header shows its section page. Desktop first: phones get their own pass.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { TopBar } from "@/components/TopBar";
+import { SlideView } from "@/components/SlideView";
+import { BlockEditor } from "@/components/BlockEditor";
+import { knowledge } from "@/knowledge/client";
+import type { OutlineItem, OutlineSection, Presentation } from "@/knowledge/types";
+import type { Repo } from "@/knowledge/repo";
+import { getRepo } from "@/lib/repo";
+import { useDeck } from "@/lib/useDeck";
+import { emptyDeck, blankBlock } from "@/model/factory";
+import { diffSlide } from "@/model/diff";
+import type { Block, BlockType, Deck, Slide } from "@/model/types";
+import type { OpBody } from "@/model/ops";
+import { getTheme } from "@/theme/llu";
+import { layoutSlide } from "@/layout/engine";
+import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "@/build/outline";
+import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/pageTypes";
+import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
+import { paceOf, typeOf } from "@/build/presentationTypes";
+
+const BLOCK_TYPES: BlockType[] = ["text", "bullets", "image", "chart", "table", "quote", "poll"];
+type Sel = { kind: "item" | "section"; id: string } | null;
+
+export default function EditPage() {
+  const { id } = useParams<{ id: string }>();
+  const k = knowledge();
+  const [p, setP] = useState<Presentation | null>(null);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+
+  // The presentation, and its pages deck (made the first time).
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [pres] = await k.db.select("presentations", { id });
+        if (!pres) throw new Error("This presentation isn't there, or isn't yours.");
+        if (!live) return;
+        setP(pres);
+        const repo = getRepo();
+        const deckId = pagesDeckId(pres.id);
+        if (!(await repo.load(deckId))) {
+          const deck: Deck = { ...emptyDeck(deckMetaFor(pres), await repo.tenantId()), id: deckId };
+          await repo.save(deck, [], true);
+        }
+        if (live) setReady(true);
+      } catch (e) {
+        if (live) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [k, id]);
+
+  if (error) return (<><TopBar /><main className="wide"><p className="notice">{error}</p></main></>);
+  if (!p || !ready) return (<><TopBar /><main className="wide"><p className="muted">Loading…</p></main></>);
+  return <PageEditor k={k} p={p} />;
+}
+
+function PageEditor({ k, p }: { k: Repo; p: Presentation }) {
+  const deckId = pagesDeckId(p.id);
+  const { deck, commit, undo, redo, canUndo, canRedo, status } = useDeck(deckId);
+  const [o, setO] = useState<Outline | null>(null);
+  const [sel, setSel] = useState<Sel>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const theme = getTheme(deck?.meta.themeId ?? "llu");
+
+  const loadOutline = useCallback(async () => setO(await k.outlineOf(p.id)), [k, p.id]);
+  useEffect(() => {
+    void loadOutline();
+  }, [loadOutline]);
+
+  // Keep the pages in line with the outline: order, headlines, and pages whose item is gone moved to backup.
+  useEffect(() => {
+    if (!deck || !o) return;
+    const ops = syncOps(deck, o, p);
+    if (ops.length) commit(ops, "Kept in line with the outline", undefined, false);
+  }, [deck, o, p, commit]);
+
+  // Select the first item once there is an outline.
+  useEffect(() => {
+    if (!sel && o?.sections.length) {
+      const first = ordered(o)[0];
+      setSel(first.items[0] ? { kind: "item", id: first.items[0].id } : { kind: "section", id: first.section.id });
+    }
+  }, [o, sel]);
+
+  const act = async (label: string, f: () => Promise<unknown>) => {
+    setBusy(label);
+    setError("");
+    try {
+      await f();
+      await loadOutline();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const pages = useMemo(() => pagesByOutline(deck), [deck]);
+  if (!deck || !o) return (<><TopBar /><main className="wide"><p className="muted">Loading the pages…</p></main></>);
+
+  const groups = ordered(o);
+  const t = totals(o, p);
+  const pace = paceOf(p);
+  const item = sel?.kind === "item" ? o.items.find((i) => i.id === sel.id) ?? null : null;
+  const section = sel?.kind === "section" ? o.sections.find((s) => s.id === sel.id) ?? null : null;
+  const pageId = item ? pages.items.get(item.id)?.[0] : section ? pages.sections.get(section.id) : undefined;
+  const page = pageId ? deck.slides[pageId] : null;
+
+  const undrafted = o.items.filter((i) => !pages.items.has(i.id)).length + o.sections.filter((s) => s.section_page && !pages.sections.has(s.id)).length;
+
+  function draftAll() {
+    const bodies: OpBody[] = [];
+    let index = deck!.narrative.length;
+    for (const { section: s, items } of groups) {
+      if (s.section_page && !pages.sections.has(s.id)) bodies.push({ kind: "slide.insert", slide: draftSectionPage(s), section: "narrative", index: index++ });
+      for (const i of items) if (!pages.items.has(i.id)) bodies.push({ kind: "slide.insert", slide: draftItemPage(i, p, o!), section: "narrative", index: index++ });
+    }
+    commit(bodies, `Drafted ${bodies.length} page${bodies.length === 1 ? "" : "s"}`);
+  }
+  const draftOne = (slide: Slide) => commit({ kind: "slide.insert", slide, section: "narrative", index: deck.narrative.length }, "Drafted a page");
+
+  /** The headline, edited on the page: the outline follows. */
+  async function setHeadline(s: Slide, claim: string) {
+    commit({ kind: "slide.update", slideId: s.id, patch: { claim } }, "Edited the headline");
+    if (s.itemId) await act("Saving…", () => k.updateItem(s.itemId!, { label: claim }));
+    else if (s.sectionId) await act("Saving…", () => k.updateSection(s.sectionId!, { title: claim }));
+  }
+
+  return (
+    <>
+      <TopBar compact>
+        <Link href={`/build/p/${p.id}`} className="small">← {p.title}</Link>
+        <span className="status" role="status">{busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
+        <button onClick={undo} disabled={!canUndo}>Undo</button>
+        <button onClick={redo} disabled={!canRedo}>Redo</button>
+        <Link href={`/decks/${deckId}/present`}><button className="primary" disabled={!deck.narrative.length}>Present</button></Link>
+      </TopBar>
+      <p className="pe-narrow notice">The page editor needs a wider window: use a laptop or desktop, or widen this window.</p>
+      <div className="pe">
+        <nav className="pe-outline" aria-label="Outline">
+          <div className="pe-outline-head">
+            <strong>{typeOf(p.kind).name}</strong>
+            <span className={`small ${t.over ? "warn-text" : "muted"}`}>{halfMinutes(t.minutes)}{t.budget ? ` of ${t.budget}` : ""} min · {t.pages} pages</span>
+            {t.budget ? <div className="budget-bar"><span className={t.over ? "over" : ""} style={{ width: `${Math.min(100, (t.minutes / t.budget) * 100)}%` }} /></div> : null}
+            {undrafted > 0 && <button className="small primary" onClick={draftAll}>Draft {undrafted} page{undrafted === 1 ? "" : "s"}</button>}
+          </div>
+          {error && <p className="small error" role="alert">{error}</p>}
+          {!groups.length && <p className="small muted">No outline yet. <Link href={`/build/p/${p.id}`}>Suggest one or start it</Link> on the presentation&apos;s page.</p>}
+          <ol className="pe-sections">
+            {groups.map(({ section: s, items }, si) => (
+              <li key={s.id}>
+                <button className="pe-row pe-section" aria-current={sel?.kind === "section" && sel.id === s.id} onClick={() => setSel({ kind: "section", id: s.id })}>
+                  <span className="pe-label">{s.title || <em>Untitled section</em>}</span>
+                  <span className="pe-type">{s.section_page ? (pages.sections.has(s.id) ? "Section page" : "Section page, not drafted") : "No section page"}</span>
+                </button>
+                <ol className="pe-items">
+                  {items.map((i, ii) => {
+                    const on = sel?.kind === "item" && sel.id === i.id;
+                    const drafted = pages.items.has(i.id);
+                    const headline = drafted ? deck.slides[pages.items.get(i.id)![0]].claim : "";
+                    return (
+                      <li key={i.id} className="pe-item-li">
+                        <button className={`pe-row${needsWriting(i) ? " to-write" : ""}`} aria-current={on} onClick={() => setSel({ kind: "item", id: i.id })}>
+                          <span className="pe-label">{i.label || headline || <em>{i.intent || pageType(i.page_type).name}</em>}</span>
+                          <span className="pe-type">
+                            {pageType(i.page_type).name} · {halfMinutes(itemMinutes(i, pace))} min{drafted ? "" : " · not drafted"}
+                          </span>
+                        </button>
+                        {on && (
+                          <span className="pe-row-tools">
+                            <button className="small ghost" aria-label="Move up" disabled={si === 0 && ii === 0} onClick={() => act("Moving…", () => k.moveItem(o, i.id, -1))}>↑</button>
+                            <button className="small ghost" aria-label="Move down" disabled={si === groups.length - 1 && ii === items.length - 1} onClick={() => act("Moving…", () => k.moveItem(o, i.id, 1))}>↓</button>
+                            <button className="small ghost" aria-label="Remove item" onClick={() => { setSel(null); void act("Removing…", () => k.removeItem(i.id)); }}>Remove</button>
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <button className="small ghost pe-add" onClick={() => act("Adding…", async () => { const n = await k.addItem(s, { page_type: "assertion" }); setSel({ kind: "item", id: n.id }); })}>+ Item</button>
+              </li>
+            ))}
+          </ol>
+          {groups.length > 0 && <button className="small ghost" onClick={() => act("Adding…", async () => { const n = await k.addSection(p.id, "New section", true); setSel({ kind: "section", id: n.id }); })}>+ Section</button>}
+        </nav>
+
+        <main className="pe-page">
+          {item && (
+            <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onHeadline={setHeadline} commit={commit} />
+          )}
+          {section && (
+            <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline} />
+          )}
+          {!item && !section && <p className="muted">Choose an item in the outline.</p>}
+        </main>
+      </div>
+    </>
+  );
+}
+
+type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
+type Commit = ReturnType<typeof useDeck>["commit"];
+
+function ItemPage({ k, item, page, theme, pace, act, onDraft, onHeadline, commit }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit }) {
+  const type = pageType(item.page_type);
+  const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
+  const families: PageFamily[] = ["assertion", "framing", "engagement"];
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <div className="row pe-item-bar">
+        <label className="small">
+          Page type{" "}
+          <select value={item.page_type} onChange={(e) => act("Saving…", () => k.updateItem(item.id, { page_type: e.target.value }))}>
+            {families.map((f) => (
+              <optgroup key={f} label={FAMILY_NAME[f]}>
+                {PAGE_TYPES.filter((x) => x.family === f).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <label className="small">
+          Minutes{" "}
+          <input className="outline-mins" type="number" min={0.25} max={60} step={0.25} placeholder={String(pace)} value={mins} onChange={(e) => setMins(e.target.value)} onBlur={() => {
+            const v = mins.trim() ? Math.max(0.25, Math.min(60, Number(mins))) : null;
+            if (v !== (item.minutes === null ? null : Number(item.minutes))) void act("Saving…", () => k.updateItem(item.id, { minutes: v }));
+          }} />
+        </label>
+        {item.intent && <span className="small muted" style={{ flex: 1 }}>{item.suggested_by === "claude" ? "Suggested: " : "Intent: "}{item.intent}</span>}
+      </div>
+      {page ? (
+        <PageCanvas page={page} theme={theme} commit={commit} onHeadline={onHeadline} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} />
+      ) : (
+        <div className="pe-undrafted stack" style={{ gap: 8 }}>
+          <strong>{type.name}: not drafted yet</strong>
+          <span className="small muted">{type.does}.</span>
+          {needsWriting(item) && <span className="small warn-text">Write the assertion as the page&apos;s headline once it&apos;s drafted, or in the outline.</span>}
+          <div className="row"><button className="primary small" onClick={onDraft}>Draft this page</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SectionPage({ k, section, page, theme, act, onDraft, onHeadline }: { k: Repo; section: OutlineSection; page: Slide | null; theme: ReturnType<typeof getTheme>; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void }) {
+  const [title, setTitle] = useState(section.title);
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      <div className="row pe-item-bar">
+        <label className="small" style={{ flex: 1 }}>
+          Section{" "}
+          <input value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title !== section.title && act("Saving…", () => k.updateSection(section.id, { title: title.trim() }))} />
+        </label>
+        <label className="inline small">
+          <input type="checkbox" checked={section.section_page} onChange={(e) => act("Saving…", () => k.updateSection(section.id, { section_page: e.target.checked }))} /> Section page
+        </label>
+      </div>
+      {!section.section_page ? (
+        <div className="pe-undrafted stack" style={{ gap: 8 }}>
+          <strong>No section page</strong>
+          <span className="small muted">This section groups its items in the outline without a page of its own.</span>
+          <div className="row"><button className="small" onClick={() => act("Saving…", () => k.updateSection(section.id, { section_page: true }))}>Add a section page</button></div>
+        </div>
+      ) : page ? (
+        <PageCanvas page={page} theme={theme} onHeadline={onHeadline} placeholder="Section title" />
+      ) : (
+        <div className="pe-undrafted stack" style={{ gap: 8 }}>
+          <strong>Section page: not drafted yet</strong>
+          <div className="row"><button className="primary small" onClick={onDraft}>Draft the section page</button></div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The page, edited: the headline in place; blocks and notes below. */
+function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string }) {
+  const [draft, setDraft] = useState(page);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => setDraft(page), [page]);
+  const flush = (next: Slide) => {
+    if (!commit) return;
+    const ops = diffSlide(page, next);
+    if (ops.length) commit(ops, "Edited the page");
+  };
+  const edit = (next: Slide) => {
+    setDraft(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => flush(next), 700);
+  };
+  const setBlocks = (blocks: Block[]) => edit({ ...draft, blocks });
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="pe-canvas">
+        <SlideView slide={draft} theme={theme} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>
+        Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).
+      </p>
+      {redraftNote && <p className="small notice" style={{ margin: 0 }}>{redraftNote}</p>}
+      {commit && (
+        <>
+          {draft.blocks.map((blk, i) => (
+            <BlockEditor
+              key={blk.id}
+              block={blk}
+              index={i}
+              count={draft.blocks.length}
+              onChange={(nb) => setBlocks(draft.blocks.map((x) => (x.id === nb.id ? nb : x)))}
+              onRemove={() => { if (timer.current) clearTimeout(timer.current); commit({ kind: "block.delete", slideId: page.id, blockId: blk.id }, "Removed a block"); }}
+              onMove={(d) => { if (timer.current) clearTimeout(timer.current); commit({ kind: "block.move", slideId: page.id, blockId: blk.id, index: Math.max(0, Math.min(draft.blocks.length - 1, i + d)) }, "Moved a block"); }}
+            />
+          ))}
+          <div className="row small">
+            <span className="muted">Add:</span>
+            {BLOCK_TYPES.map((bt) => (
+              <button key={bt} className="small" onClick={() => { if (timer.current) clearTimeout(timer.current); commit({ kind: "block.insert", slideId: page.id, block: blankBlock(bt), index: draft.blocks.length }, `Added a ${bt} block`); }}>{bt === "bullets" ? "key points" : bt}</button>
+            ))}
+          </div>
+          <label className="small">
+            Speaker notes
+            <textarea rows={4} value={draft.notes} onChange={(e) => edit({ ...draft, notes: e.target.value })} />
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
