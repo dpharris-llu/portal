@@ -37,6 +37,7 @@ export default function BuildHome() {
   const [draft, setDraft] = useState(draftOf());
   const [exploring, setExploring] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [hasPages, setHasPages] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -49,6 +50,7 @@ export default function BuildHome() {
         getRepo().list().catch(() => []),
       ]);
       const deckTime = new Map(decks.map((d) => [d.id, d.updatedAt]));
+      setHasPages(new Set(decks.map((d) => d.id)));
       const last = (p: Presentation) => [p.updated_at, deckTime.get(pagesDeckId(p.id)) ?? "", ...items.filter((i) => i.presentation_id === p.id).map((i) => i.updated_at)].reduce((a, b) => (b > a ? b : a));
       const l = ps.map((p) => ({ ...p, updated_at: last(p) })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       setList(l);
@@ -86,12 +88,17 @@ export default function BuildHome() {
             <h1>Your presentations</h1>
             <p className="lede">Pick up where you left off, or start a new one: plan the talk and its outline, find evidence for each part, and build the pages.</p>
           </div>
-          {!creating && (
-            <button className="primary" onClick={() => setCreating(true)} style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
-              <Icon name="plus" size={18} /> New presentation
-            </button>
-          )}
         </header>
+
+        <div className="row" style={{ gap: 10 }}>
+          <button className="primary" onClick={() => setCreating(true)} disabled={creating}>
+            <Icon name="plus" size={16} /> New presentation
+          </button>
+          <Link href="/import" className="button" title="Text, images, tables and notes convert; anything else is kept as an image, with a report">
+            <Icon name="upload" size={16} /> Import from PowerPoint
+          </Link>
+          <button onClick={() => openSample((h) => router.push(h))} title="A sample to try the editor, checks and presenting">Open the demo</button>
+        </div>
 
         {creating && (
           <section className="stack" style={{ gap: 12 }}>
@@ -133,7 +140,12 @@ export default function BuildHome() {
                   {flags[p.id] ? <span className="pill warn">{flags[p.id]} to review</span> : null}
                   <span className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
                     <Link href={`/build/p/${p.id}`} className="button small">Plan</Link>
-                    <Link href={`/build/p/${p.id}/edit`} className="button small primary">Pages</Link>
+                    <Link href={`/build/p/${p.id}/edit`} className="button small">Pages</Link>
+                    {hasPages.has(pagesDeckId(p.id)) ? (
+                      <Link href={`/decks/${pagesDeckId(p.id)}/present`} className="button small primary" title="Present it; Engage has Present with the room">Present</Link>
+                    ) : (
+                      <button className="small primary" disabled title="Build its pages first">Present</button>
+                    )}
                   </span>
                 </div>
               ))}
@@ -141,20 +153,8 @@ export default function BuildHome() {
           )}
         </section>
 
-        <div className="start-grid">
-          <Link href="/import" className="start-card">
-            <span className="icon-tile"><Icon name="upload" /></span>
-            <strong>Import a PowerPoint deck</strong>
-            <span className="small">Text, images, tables and notes convert; anything else is kept as an image, with a report.</span>
-          </Link>
-          <button className="start-card" onClick={() => openSample((h) => router.push(h))}>
-            <span className="icon-tile"><Icon name="build" /></span>
-            <strong>Open the demo deck</strong>
-            <span className="small">A sample deck to try the editor, checks and presenting.</span>
-          </button>
-        </div>
         <h2 className="section-h">Other slide decks</h2>
-        <p className="small muted" style={{ margin: "-8px 0 0" }}>Imported PowerPoint decks and the demo deck. Each presentation&apos;s own pages are opened from it, above.</p>
+        <p className="small muted" style={{ margin: "-8px 0 0" }}>Imported from PowerPoint, and the demo.</p>
         <DeckList action="edit" allowDelete otherDecks empty={<span className="small muted">None.</span>} />
       </main>
     </>
