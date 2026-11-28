@@ -69,6 +69,48 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 8. **Cost:** prompt caching for questions; medium effort for paper reading, tested against quality.
 9. **Evaluation set** of 25–30 topics to decide which sources to add next.
 
+## TODO: pinned November 28, 2026
+
+Paused for a change of direction; picked up again only when the product owner says so. Sources marked "planned" are in the catalog (`src/find/catalog.ts`), so the search plan lists them as not yet available.
+
+**Sources: started**
+- [ ] **ERIC** (education research, EDUCAUSE): search and parsing done and checked against live ERIC (`src/find/eric.ts`, commit 1ae034a). To do: an "Education research" section in Find evidence, switching the catalog entry to live, reading the free full-text PDFs (files.eric.ed.gov), tests with made-up records. Note: ERIC flags *EDUCAUSE Review* as peer-reviewed; the app shows ERIC's flag.
+
+**Sources: planned, free**
+- [ ] MedlinePlus (plain-language health information)
+- [ ] USDA FoodData Central (food composition; free key)
+- [ ] NIH Dietary Supplement Label Database
+- [ ] CDC data (CDC WONDER, data.cdc.gov)
+- [ ] WHO Global Health Observatory
+- [ ] USPSTF recommendations (API with a key)
+- [ ] openFDA and DailyMed (drug labels, adverse events)
+- [ ] Preprints: medRxiv and bioRxiv, labeled not peer-reviewed
+- [ ] NIH RePORTER (funded research underway)
+- [ ] Epistemonikos (systematic reviews; API on request)
+- [ ] Data Commons (statistics; needs `DATACOMMONS_API_KEY`)
+- [ ] Federal Register
+- [ ] Government newsrooms and research news
+- [ ] Ellen G. White's writings (F-124; register at cpanel.egwwritings.org, confirm the Estate's terms)
+- [ ] Adventist news and records (F-125), and Adventist periodicals with open archives (*Ministry*, *Adventist Review*, *Spectrum*, *Adventist Today*, *Andrews University Seminary Studies*, Andrews University's repository)
+
+**Sources: licensed through the LLU library (ask the library first)**
+- [ ] Do LLU's licenses allow searching from an application and use with AI? CINAHL, APA PsycINFO, Embase and the ATLA Religion Database first; then JBI, Dentistry & Oral Sciences Source, Scopus, Web of Science, Cochrane Library, Global Health, SPORTDiscus, the Evidence Analysis Library. Point-of-care tools (UpToDate, DynaMed, Lexicomp, Micromedex, Natural Medicines) stay outside the app.
+
+**Free to search by people, no software access:** link to these rather than search them: PEDro, OTseeker, speechBITE, TRIP, SAMHSA's Evidence-Based Practices Resource Center, PTSDpubs.
+
+**Ingestion**
+- [ ] "Someone else's work" mode: another scholar's writing kept as collected sources, their positions as facts attributed to them, never the author's assertions (found with Karl Haffner and Richard Rice)
+- [ ] Better author confirmation: years and sample titles per OpenAlex profile, several profiles at once, removing works that aren't theirs
+- [ ] For books with no text, find reviews of them
+- [ ] Notify the author when the review queue is ready; pause and resume
+- [ ] References extracted from uploaded files, for sources worth exploring
+- [ ] First real ingestion run to check: the OpenAlex author search, the "What you wrote" statements, and cost against the estimate
+
+**Web articles**
+- [ ] Add a web article by its link, kept as professional literature. Not possible for EDUCAUSE's sites (a Cloudflare bot check, which is not to be bypassed); for those, save the page as PDF and upload it
+
+**Other open items:** see "Next, in order" above (word study across related words, Bible study output, collaborating on a presentation, learning mode, prompt caching, the evaluation set) and the follow-ups in phase 0 (documents and data URLs onto the Body of Knowledge, removing the old Curate components).
+
 ## Working notes
 
 - The development sandbox reaches outside sites only through its allow list (environment settings → Network access). Added so far: OpenAlex, Data Commons, API.Bible, the NLT API, The Passion Translation, EGW Writings, Adventist news sites, GitHub raw files, STEPBible.
