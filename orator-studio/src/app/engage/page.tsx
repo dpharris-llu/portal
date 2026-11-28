@@ -10,7 +10,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { ModeBanner } from "@/components/ModeBanner";
-import { DeckList } from "@/components/DeckList";
 import { DEMO } from "@/lib/demo";
 import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
@@ -84,12 +83,6 @@ export default function EngageHome() {
             <span className="small">Your screen shows notes, the next page and a timer; the room sees only the page. Ctrl+K (Cmd+K on a Mac) searches every page, backups included, during questions. Once opened, a talk presents with no network.</span>
           </div>
         </div>
-
-        <section className="stack" style={{ gap: 12 }}>
-          <h2 className="section-h">Other slide decks</h2>
-          <p className="small muted" style={{ margin: 0 }}>Imported PowerPoint decks, and decks drafted before the page editor.</p>
-          <DeckList action="present" otherDecks empty={<span className="small muted">None.</span>} />
-        </section>
       </main>
     </>
   );

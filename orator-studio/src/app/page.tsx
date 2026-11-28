@@ -1,12 +1,11 @@
 "use client";
-/** Home: Build and Engage, your collections, and recent work: presentations and slide decks. */
+/** Home: Build and Engage, your collections, and recent presentations. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { ModeBanner } from "@/components/ModeBanner";
 import { Icon } from "@/components/Icon";
 import { MODULES } from "@/components/ModuleNav";
-import { getRepo } from "@/lib/repo";
 import { knowledge } from "@/knowledge/client";
 
 const BLURB: Record<string, string> = {
@@ -29,8 +28,7 @@ function when(iso: string) {
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-type Recent = { kind: "presentation" | "deck"; href: string; title: string; updatedAt: string };
-const LABEL: Record<Recent["kind"], string> = { presentation: "Presentation", deck: "Slides" };
+type Recent = { kind: "presentation"; href: string; title: string; updatedAt: string };
 
 export default function Home() {
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -38,11 +36,10 @@ export default function Home() {
   useEffect(() => {
     setHello(greeting());
     const k = knowledge();
-    Promise.all([k.listPresentations().catch(() => []), getRepo().list().catch(() => [])]).then(([p, d]) =>
+    k.listPresentations().catch(() => []).then((p) =>
       setRecent(
         [
           ...p.map((x) => ({ kind: "presentation" as const, href: `/build/p/${x.id}`, title: x.title, updatedAt: x.updated_at })),
-          ...d.map((x) => ({ kind: "deck" as const, href: `/decks/${x.id}`, title: x.title, updatedAt: x.updatedAt })),
         ]
           .sort((x, y) => y.updatedAt.localeCompare(x.updatedAt))
           .slice(0, 8),
@@ -86,7 +83,6 @@ export default function Home() {
             <div className="list-card">
               {recent.map((r) => (
                 <Link key={r.kind + r.href} href={r.href} className="list-row">
-                  <span className={r.kind === "deck" ? "pill" : "pill navy"}>{LABEL[r.kind]}</span>
                   <span className="title">{r.title}</span>
                   <span className="meta">Edited {when(r.updatedAt)}</span>
                 </Link>

@@ -3,13 +3,13 @@
  * Orator Build: your presentations first, most recent at the top, each
  * opening at its Plan or its Pages (product owner: Build "should allow me to
  * see where I've been"). Starting a new one, exploring an idea, importing a
- * PowerPoint deck and the demo deck follow.
+ * from PowerPoint (which makes a presentation) and the demo presentation come first.
  */
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
-import { DeckList, useOpenSample } from "@/components/DeckList";
+import { makeDemoPresentation } from "@/build/demo";
 import { Icon } from "@/components/Icon";
 import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
@@ -31,7 +31,6 @@ function edited(iso: string) {
 export default function BuildHome() {
   const k = knowledge();
   const router = useRouter();
-  const openSample = useOpenSample();
   const [list, setList] = useState<Presentation[] | null>(null);
   const [flags, setFlags] = useState<Record<string, number>>({});
   const [draft, setDraft] = useState(draftOf());
@@ -65,6 +64,17 @@ export default function BuildHome() {
     load();
   }, [load]);
 
+  async function openDemo() {
+    setBusy(true);
+    setError("");
+    try {
+      router.push(`/build/p/${await makeDemoPresentation(k)}/edit`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -97,7 +107,7 @@ export default function BuildHome() {
           <Link href="/import" className="button" title="Text, images, tables and notes convert; anything else is kept as an image, with a report">
             <Icon name="upload" size={16} /> Import from PowerPoint
           </Link>
-          <button onClick={() => openSample((h) => router.push(h))} title="A sample to try the editor, checks and presenting">Open the demo</button>
+          <button disabled={busy} onClick={openDemo} title="A short sample presentation: its Plan, Pages, evidence, a poll and a knowledge check">{busy ? "Making it…" : "Open the demo"}</button>
         </div>
 
         {creating && (
@@ -153,9 +163,6 @@ export default function BuildHome() {
           )}
         </section>
 
-        <h2 className="section-h">Other slide decks</h2>
-        <p className="small muted" style={{ margin: "-8px 0 0" }}>Imported from PowerPoint, and the demo.</p>
-        <DeckList action="edit" allowDelete otherDecks empty={<span className="small muted">None.</span>} />
       </main>
     </>
   );

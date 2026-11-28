@@ -26,6 +26,8 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 
 ## Decisions and why
 
+- **No more slide decks; everything is a presentation** (product owner, November 28, 2026). Import from PowerPoint makes a presentation: its Plan is read from the slides (section dividers become sections, repeated labels group slides, each slide an item with a page type) and its Pages are the slides. Designed decks (free text boxes, as made by code generators such as PptxGenJS, with no title placeholders) are read by position and text size: headlines, cards, big numbers, quotes, live polls, section dividers; footers, page numbers, logos, icons and backgrounds repeated across slides are left out. "Open the demo" makes a demo presentation (a board briefing with sections, evidence, a poll and a knowledge check; illustrative figures). The slide-deck lists are gone from Build, Engage and Home; older decks remain reachable only by their address.
+
 - **Menu: Build · Engage · Curate** (product owner, November 28, 2026). The talk's flow first; Curate last as the ongoing work behind every talk. Curate opens a page with three parts: **Discover** (`/discover`: find evidence, add your own, bring in your body of work), **Body of Knowledge** (`/knowledge`: what you've kept) and **Library** (`/library`). Replaces the "Your collections" group.
 
 
