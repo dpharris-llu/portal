@@ -62,6 +62,17 @@ function Presenter({ deck }: { deck: Deck }) {
     stage.current?.requestFullscreen?.().catch(() => dispatch({ type: "notice", message: "Full screen isn't available here." }));
   };
   const live = useLiveSession(deck.id);
+  // "Present with the room" (Engage) arrives with ?live=1: start the audience session once, unless one is running.
+  const liveNow = useRef(live);
+  liveNow.current = live;
+  useEffect(() => {
+    if (DEMO || new URLSearchParams(window.location.search).get("live") !== "1") return;
+    // A moment first, so a session resumed after a reload is found instead of a second one started.
+    const t = setTimeout(() => {
+      if (!liveNow.current.creds) void liveNow.current.start();
+    }, 400);
+    return () => clearTimeout(t);
+  }, []);
   // Knowledge-check answers the presenter has revealed: shown on the screen, never sent to phones.
   const [revealed, setRevealed] = useState<string[]>([]);
   // The video playing (F-162): on the audience window when one is open, else on this screen.

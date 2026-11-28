@@ -12,14 +12,14 @@ import { Wordmark } from "./Wordmark";
 export type ModuleKey = "discover" | "research" | "build" | "present" | "engage";
 
 /**
- * The flow of a talk (product owner, November 28, 2026): Build, Present, Engage.
+ * The flow of a talk (product owner, November 28, 2026): Build, then Engage (presenting with the room taking part).
  * Build now includes curating (the outline, its assertions and their evidence).
  * Discover and the Library serve all along, so they sit apart, below.
  */
 export const MODULES: { key: ModuleKey; name: string; href: string; job: string }[] = [
   { key: "build", name: "Build", href: "/build", job: "Describe the talk, shape the outline, find evidence for it, and build the pages" },
-  { key: "present", name: "Present", href: "/present", job: "Deliver it" },
-  { key: "engage", name: "Engage", href: "/engage", job: "Involve the audience" },
+  // Presenting and involving the room are one step, named for its purpose (product owner, November 28, 2026).
+  { key: "engage", name: "Engage", href: "/engage", job: "Present your talk with the room taking part" },
 ];
 /** Your collections: used all along, not steps in the flow. The Body of Knowledge is what every talk stands on. */
 export const SUPPORT: { key: string; name: string; href: string; job: string }[] = [
@@ -31,7 +31,7 @@ export function moduleFor(path: string): ModuleKey | "library" | "knowledge" | n
   if (/^\/library(\/|$)/.test(path)) return "library";
   if (/^\/(knowledge|discover)(\/|$)/.test(path)) return "knowledge";
   if (/^\/(research|curate|documents|data|evidence)(\/|$)/.test(path)) return "research";
-  if (/^\/decks\/[^/]+\/present/.test(path) || /^\/present(\/|$)/.test(path)) return "present";
+  if (/^\/decks\/[^/]+\/present/.test(path) || /^\/present(\/|$)/.test(path)) return "engage";
   if (/^\/(engage|join|j)(\/|$)/.test(path) || /^\/decks\/[^/]+\/audience/.test(path)) return "engage";
   if (/^\/(build|new|import|decks)(\/|$)/.test(path)) return "build";
   return null;

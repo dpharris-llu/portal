@@ -13,8 +13,7 @@ const BLURB: Record<string, string> = {
   knowledge: "Your sources and the facts drawn from them, each checked and kept for every talk. Grow it from trusted databases, your own files, and your body of work.",
   library: "Images, files and links to show: on pages, in a talk's materials, and on the audience's phones.",
   build: "Describe the talk, let Claude suggest an outline, find evidence for each part, and build the pages from it.",
-  present: "A private presenter view, and search to any slide during questions.",
-  engage: "Live polls and moderated questions from phones, linked to your slides.",
+  engage: "Present your talk with the room taking part: polls, knowledge checks, questions and shared materials from their phones.",
 };
 
 function greeting(d = new Date()) {

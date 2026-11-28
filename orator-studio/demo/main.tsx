@@ -20,7 +20,6 @@ import TopicLibrary from "../src/app/curate/page";
 import TopicPage from "../src/app/curate/topics/[id]/page";
 import BuildHome from "../src/app/build/page";
 import PresentationPage from "../src/app/build/p/[id]/page";
-import PresentHome from "../src/app/present/page";
 import EngageHome from "../src/app/engage/page";
 import EditorPage from "../src/app/decks/[id]/page";
 import PresentPage from "../src/app/decks/[id]/present/page";
@@ -72,8 +71,7 @@ const routes: { pattern: RegExp; keys: string[]; Page: () => React.ReactNode }[]
   { pattern: /^\/curate\/topics\/([^/]+)$/, keys: ["id"], Page: TopicPage },
   { pattern: /^\/build$/, keys: [], Page: BuildHome },
   { pattern: /^\/build\/p\/([^/]+)$/, keys: ["id"], Page: PresentationPage },
-  { pattern: /^\/present$/, keys: [], Page: PresentHome },
-  { pattern: /^\/engage$/, keys: [], Page: EngageHome },
+  { pattern: /^\/(present|engage)$/, keys: [], Page: EngageHome },
   { pattern: /^\/decks\/([^/]+)$/, keys: ["id"], Page: EditorPage },
   { pattern: /^\/decks\/([^/]+)\/present$/, keys: ["id"], Page: PresentPage },
 ];

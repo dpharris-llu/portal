@@ -4,10 +4,11 @@ import Link from "next/link";
 import { getRepo, type DeckSummary } from "@/lib/repo";
 
 /** The author's decks, with the action that fits the module showing them. */
-export function DeckList({ action, empty, allowDelete = false, limit }: { action: "edit" | "present"; empty: React.ReactNode; allowDelete?: boolean; limit?: number }) {
+/** `otherDecks`: leave out presentations' own pages (listed with their presentations), showing imported and older decks. */
+export function DeckList({ action, empty, allowDelete = false, limit, otherDecks = false }: { action: "edit" | "present"; empty: React.ReactNode; allowDelete?: boolean; limit?: number; otherDecks?: boolean }) {
   const [decks, setDecks] = useState<DeckSummary[] | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
-  const refresh = () => getRepo().list().then(setDecks);
+  const refresh = () => getRepo().list().then((d) => setDecks(otherDecks ? d.filter((x) => !x.id.startsWith("pages-")) : d));
   useEffect(() => {
     refresh();
   }, []);
