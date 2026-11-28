@@ -10,6 +10,8 @@ This spec defines OratorStudio, a platform for creating evidence-based presentat
 
 > **Revised November 28, 2026: the knowledge model.** Knowledge is curated once and reused: sources and facts live in the author's Body of Knowledge, topics and assertions in a Topic Library, and a presentation is made from a series of topics with the assertions that suit its purpose and audience. Discover owns the Body of Knowledge; Curate owns the Topic Library; Build makes presentations. This replaces the earlier model of four modules, in which each presentation owned its own workspace and had one message. Sections 2, 3 and 5 and requirements F-130 to F-147 describe it. Existing data is deleted and the database rebuilt for it. Where later, more detailed sections still say "outline", "points" or "message", read them as a presentation's topics and assertions; they are updated as each part is rebuilt. It has five modules: **Orator Discover**, **Orator Curate**, **Orator Build**, **Orator Present** and **Orator Engage**. It is built first for one presenter, then LLU admins, then faculty, then sold to other institutions.
 
+> **Revised November 28, 2026 (later): Build first.** The presentation is the goal, so the work proceeds from the presentation forward, then circles back to topics and evidence as supporting functions. A presentation has a type, a purpose, an audience and minutes; Claude suggests an outline of sections and items; each item becomes one or more pages of a chosen type and form, edited beside the outline. "Orator Build in detail" (section 3) and F-148 to F-159 describe it. In what the author sees, the word is **page**, not slide.
+
 ## 1. The premise
 
 **The premise.** People who present at a health sciences university want their presentations to be evidence-based. Something is on the calendar: a board meeting, a lecture, grand rounds, a conference talk. The author knows the topic, but may not know what has been published lately, whether guidance has changed, what is underway, or what evidence cuts against their view. OratorStudio helps them find that out, keep what matters, and show where every fact comes from.
@@ -88,7 +90,7 @@ OratorStudio is one product with five modules. They share one sign-in, one store
 | --- | --- | --- |
 | **Orator Discover** | Explore an idea and find, read and keep evidence | Two modes: **Explore an idea** (a conversation with Claude that shapes an idea into questions and suggested topics) and **Find evidence** (the source catalog: PubMed, OpenAlex, ClinicalTrials.gov, government reports, Scripture, word study). The **Body of Knowledge**: sources and checked facts, the author's own, discovered and ingested, each source annotated; sources worth exploring; the ingestion engine |
 | **Orator Curate** | Make sense of the evidence and make assertions | The **Topic Library**: topics (keywords, related topics, collaborators and viewers), each source's note on why it matters to a topic, observations (the author's or Claude's, labeled), probes and challenges, the author's assertions with the facts behind them, the annotated bibliography |
-| **Orator Build** | Turn topics and assertions into a presentation and its slides | The presentation's purpose and audience; choosing and ordering topics and their assertions (and writing new ones, unsupported until investigated); | slide drafting; structured editor; themes and layout; PPTX import; deck checks (consistency, accessibility); setting and fitting to a time limit; variants; point-level review and approval; slide images, including AI-generated illustrations |
+| **Orator Build** | Turn a presentation's purpose into an outline and its pages | The presentation's type, purpose, audience and minutes; choosing topics and their assertions (and writing new ones, unsupported until investigated); the suggested outline of sections and items; pages of a chosen type and form, drafted and edited beside the outline; knowledge checks; page drafting; structured editor; themes and layout; PPTX import; deck checks (consistency, accessibility); setting and fitting to a time limit; variants; point-level review and approval; slide images, including AI-generated illustrations |
 | **Orator Present** | Deliver it | Present mode and presenter view; search and voice jump; backup slides; rehearsal timer; offline package; PPTX, PDF and HTML export |
 | **Orator Engage** | Involve the audience | Live sessions and join codes; polls; moderated Q&A; question-to-slide matching; Q&A on a published deck; Canvas publishing |
 
@@ -97,13 +99,62 @@ OratorStudio is one product with five modules. They share one sign-in, one store
 **Why "curate."** A curator judges what matters, keeps the best, sets the rest aside, and arranges what is kept into something coherent for an audience. That is the author's job in the first module, and it matches how the system works: it finds and checks; the author chooses (design principles 2 and 5). Discovery is the headline action inside Curate, not its name.
 
 
+### Orator Build in detail
+
+The presentation is the goal, so Build is where the work starts and ends. Topics and evidence support it, reached from the outline when an assertion needs them. Decided by the product owner on November 28, 2026.
+
+**The author's flow**
+
+1. **Describe the talk (F-148):** title, type, purpose ("what should change because of this talk?"), audience, minutes, and the date and event.
+2. **Choose what it's about (F-149):** topics from the Topic Library, or new ones; within each, the assertions that fit, sorted by fit to the purpose and audience, each with its evidence summary. A new assertion typed here goes into its topic, unsupported until investigated.
+3. **Get a suggested outline (F-150):** Claude drafts sections and items, shaped by the type, the minutes and the chosen assertions. Opening, closing and engagement items carry an intent ("Hook: a patient story about burnout?").
+4. **Shape the outline (F-151):** reorder, add, cut, merge, move to backup. The running minutes show against the budget, with warnings for overruns, unsupported assertions, assertions flagged for review, and long stretches with no engagement.
+5. **Turn items into pages (F-153):** for each item the app suggests a page type and form and drafts it; the author accepts, switches the form or edits. One item at a time, or all at once.
+6. **Refine the pages (F-154)** in the editor: wording, images, layout (automatic by default), speaker notes. Every fact on a page stays traceable to its source.
+7. **Rehearse (F-157):** timing per section against the budget.
+8. **Deliver and engage:** present, with polls and knowledge checks live from phones (F-156), and Q&A.
+9. **Afterward (F-158):** poll results, knowledge-check results and questions come back to the presentation. When evidence changes, review flags reach the presentation, so a talk given again is checked first.
+
+From any outline item the author can go to its assertion in Curate, and from an unsupported assertion to Discover to find evidence, and back.
+
+**Presentation types (F-148).** The type shapes the suggested outline and the default pace; the author changes either. Sermons and Bible studies come later.
+
+| Type | Typical shape | Default pace |
+| --- | --- | --- |
+| Lecture | Objectives → content in sections → knowledge checks after key sections → summary | About 1 minute a page |
+| Conference talk | Hook → background → what we did → what we found → so what → references | About 1 minute a page |
+| Board briefing | The ask or bottom line first → why → options → recommendation → decision needed; few pages, often no section pages | About 2 minutes a page |
+| Workshop | Objectives → short teaching → activity → debrief, repeated; heavy on prompts and polls | About 1.5 minutes a page (activities timed separately) |
+
+**The outline (F-151).** A sequence of **sections**, each holding **items**.
+- A **section** can span several pages. Its **section page** (a divider) is optional: a section without one still groups its items in the outline.
+- An **item** is what happens at one point in the talk: an assertion, or a framing or engagement item with an intent. An item becomes one or more pages; one assertion can take more than one page (a claim, then its case).
+- Each row shows its label, its page type and form, and its minutes, with markers for unsupported, flagged for review, or not yet drafted.
+- **The outline label and the page headline stay in sync:** editing either changes both. For an assertion page, the app asks before changing the assertion itself ("Update your assertion too?"), since the assertion lives in the Topic Library and may be used in other presentations.
+
+**Pages: type, form and layout (F-152).** A page's **type** says what it is for; for assertion pages, its **form** says how the assertion is shown; the **layout** (one of six arrangements, chosen automatically) places its blocks. A form switch redraws the page from the same assertion and facts.
+
+| Family | Types and forms |
+| --- | --- |
+| **Assertion pages** (one assertion each) | Forms: headline with its evidence beneath · big number · chart with the takeaway as its title · comparison · quote · case or story |
+| **Framing pages** (no assertion) | Title · disclosures · hook · objectives · agenda · section page · key points · definition or concept · process or timeline · image or diagram · story · activity · Q&A · summary · call to action · references · acknowledgments and contact · backup |
+| **Engagement pages** | **Poll:** opinion or experience, no right answer. **Knowledge check:** a question with a correct answer, revealed after people respond, with a short explanation (F-155, F-156) |
+
+**The editor (F-154).** Two panes, desktop first:
+- **Left, the outline:** sections fold open; drag to reorder; the time budget bar at the top. An item not yet drafted shows its suggested page types and "Draft this page".
+- **Right, the selected page, edited in place (WYSIWYG).** Selecting a section's header shows its section page, or "No section page" with **Add a section page**.
+- **Under the page:** the form switcher, and tabs for **Notes**, **Evidence** and **Suggestions**. A fact opens its source in a drawer, so the editor stays as it was.
+- **Phones** are a later, separate pass (F-159). Until then the editor asks for a laptop-sized window.
+
+**Order of work.** Build is built first, from the presentation forward: presentation details, the outline, pages and the editor, knowledge checks. Topics and evidence follow as supporting functions, reached from the outline.
+
 **Boundaries decided so far**
 
 - **Evidence and interpretation are kept apart.** The Body of Knowledge holds only what sources say (sources and facts). Topics and assertions, what a person holds the evidence to mean, live in the Topic Library. A fact can support many assertions; an assertion can rest on many facts.
 - **Discover gathers the evidence; Curate makes sense of it; Build makes presentations from it.** Discover owns the Body of Knowledge, Curate the Topic Library.
 - **Curate's knowledge is reused; Build's presentations draw on it.** Assertions belong to topics, not to presentations, so they are reused; a presentation references them. An assertion written while building is filed under its topic in the Topic Library.
 - **Assertions are human.** Claude observes and may give its view, labeled; only a person asserts, in their own words (F-132, F-133).
-- **Slides belong in Build.** Splitting or merging assertions into slides, choosing charts, quotes and layouts, and the time limit (which shapes slides more than the outline) are Build's.
+- **Pages belong in Build.** The outline, splitting or merging assertions into pages, choosing page types, forms, charts, quotes and layouts, and the time budget are Build's.
 - **PPTX import is in Build**, since an existing deck is a starting point for slides. An imported deck can be sent back to Curate to pull out its topics and assertions and check them against sources (F-117).
 - **Images go where their role is.** A slide image (photo, logo, illustration) is added in Build. An image used as evidence (a figure from a paper, a dashboard screenshot, a scanned table) is added in Curate with its source. Both live in one media library (F-017).
 - **Exports follow what is exported.** Present exports slides (PPTX, PDF, HTML). Curate exports a topic's annotated bibliography and a presentation's assertions with their evidence as a written brief. Pre-read and handout variants are made in Build and exported through Present.
@@ -124,12 +175,21 @@ OratorStudio is one product with five modules. They share one sign-in, one store
 | Assertion | A person's own statement of what the evidence shows, in their words, belonging to a topic, backed by zero or more facts. With none it is unsupported |
 | Link | The tie between an assertion and a fact, marked supporting, qualifying or contradicting |
 | Enhanced assertion | A collaborator's own assertion that builds on another person's, credited to both |
-| Presentation | What the author gives: a purpose and an audience, a series of topics, and in each the chosen assertions; then its slides |
+| Presentation | What the author gives: a type, a purpose, an audience and minutes; its outline; and its pages |
+| Presentation type | Lecture, conference talk, board briefing or workshop (sermon and Bible study later): shapes the suggested outline and the default pace (F-148) |
+| Outline | A presentation's sections and items, in order: the structure of the talk, suggested by Claude and shaped by the author (F-150, F-151) |
+| Section | A part of the outline holding items; may have a section page (a divider) or not |
+| Item | One point in the talk: an assertion, or a framing or engagement item with an intent. Becomes one or more pages |
+| Page | What the audience sees at one moment (the author's word for a slide): has a type, a form for assertion pages, and a layout |
+| Page type | What a page is for: an assertion page, a framing page (title, hook, objectives, section page, summary and so on) or an engagement page (poll, knowledge check) (F-152) |
+| Form | How an assertion page shows its assertion: headline with evidence, big number, chart, comparison, quote, case or story |
+| Knowledge check | A question with a correct answer, drafted by Claude from the facts and approved by the author, revealed after the audience responds, with an explanation (F-155) |
+| Pace | Minutes per page, defaulting by type; with the minutes, sets the outline's time budget |
 | Discovery | Finding sources the author didn't have, from named scientific and government databases (F-119, F-020, F-023) |
 | Probe | A question the author asks of a topic's facts; the answer is an observation (F-118) |
 | Brief | A presentation's assertions with their evidence, written out as a document |
 
-Retired: "message" (replaced by the presentation's purpose and audience), "point" and "outline" (replaced by a presentation's topics and assertions), and "the workspace" as something a presentation owns.
+Retired: "message" (replaced by the presentation's purpose and audience), "point" (replaced by assertions), and "the workspace" as something a presentation owns. "Outline" returns with a new meaning: the presentation's sections and items in Build. "Slide" is "page" in what the author sees; the code and file formats (PPTX) keep "slide".
 
 ## 4. Users and use cases
 
@@ -181,10 +241,11 @@ Body of Knowledge (personal)        Topic Library                       Presenta
 | Assertion | A person's own statement of what the evidence shows, in their own words, belonging to a topic: typed, or taken from the author's own published or unpublished writing, quoted and cited (F-144). Backed by zero or more facts; with none it is unsupported. Nobody edits another person's assertion: a collaborator comments, or writes an enhanced assertion that builds on it (F-133, F-137) | The presentation belongs to the human |
 | Link | An assertion's tie to a fact, marked supporting, qualifying or contradicting. Many to many. When an assertion cites a fact, its source is linked to the assertion's topic automatically (F-140) | Counter-evidence stays in view; changes travel along links |
 | Evidence summary | For an assertion, a plain description of its linked facts: how many, from how many sources, of what kinds, from which years, and how many support, qualify or contradict. No rating (F-134) | Judging strength is part of asserting, which is the author's |
-| Presentation | A purpose and an audience (metadata), a series of topics, and in each the assertions chosen for that purpose and audience, in order; then its slides. New topics and assertions written here go into the Topic Library (F-136) | One topic serves a board talk and a lecture with different assertions |
+| Presentation | A type, a purpose, an audience and minutes (metadata); an outline; and its pages. Its assertions come from the Topic Library, and new topics and assertions written here go there (F-136, F-148) | One topic serves a board talk and a lecture with different assertions |
+| Outline | The presentation's sections and items, in order. A section may have a section page; an item is an assertion (pointing to it in the Topic Library) or a framing or engagement item with an intent (F-150, F-151) | The author shapes the talk's flow before its looks |
 | Review flag | Raised on an assertion when a linked fact or source changes or is discarded, and on the presentations using it (F-138) | Presentations stay as current as their evidence |
-| Slides (deck) | Made in Build from a presentation's topics and assertions: an ordered narrative plus a pool of backup material, with a time budget | Enables multiple versions and non-linear delivery |
-| Slide | Usually one assertion as its headline, the evidence blocks under it, and a presenter intent (inform, persuade, decide) | Layout can be regenerated without losing meaning |
+| Pages (deck) | Made in Build from the outline: an ordered narrative plus a pool of backup material, with a time budget | Enables multiple versions and non-linear delivery |
+| Page | A page type, a form (for assertion pages) and the outline item it came from; its blocks and speaker notes. An assertion page has the assertion as its headline, kept in sync with the outline label (F-152, F-154) | Changing the outline shows which pages are affected; layout can be regenerated without losing meaning |
 | Block | A typed unit of content: text, figure, chart, table, image, quote, equation, diagram | Each type has its own accessibility and review rules |
 | Layout | A rule-based arrangement chosen from the slide's blocks and the active theme | No manual nudging; overridable per slide |
 | Theme (design tokens) | Colors, type, spacing, logo rules, contrast minimums, owned by the institution | Brand and accessibility are enforced, not checked |
@@ -225,7 +286,7 @@ Grouped by the step of the journey they serve (section 2). Stage 0 requirements 
 | F-133 | Curate | Assertions: a person writes an assertion in their own words under a topic, links facts to it and marks each as supporting, qualifying or contradicting. From an observation the app asks "Do you agree? How would you say this?" and the person types the assertion; there is no button to accept Claude's wording. An assertion with no facts is unsupported and listed for investigation | P0 |
 | F-134 | Curate | Evidence summary: each assertion shows a plain description of its linked facts (counts of facts and sources, kinds of source, years, and how many support, qualify or contradict), with no rating | P0 |
 | F-135 | Curate | Annotated bibliography: each source has a general annotation (what it found, how strong, why it matters), drafted by Claude and edited by the author, plus a note on each topic it is linked to; a topic's bibliography can be exported or printed | P1 |
-| F-136 | Build | Presentations from topics: a presentation has a purpose and an audience; the author chooses a series of topics and, in each, the assertions that suit them, in order, and can write new topics and assertions in place (filed in the Topic Library; new assertions unsupported until investigated). Slides are drafted from it | P0 |
+| F-136 | Build | Presentations from topics: a presentation has a purpose and an audience; the author chooses a series of topics and, in each, the assertions that suit them, in order, and can write new topics and assertions in place (filed in the Topic Library; new assertions unsupported until investigated). Slides are drafted from it. *Extended by F-148 to F-159: type, outline, pages* | P0 |
 | F-137 | Platform | Roles on topics and presentations: an author, collaborators designated by the author (who can add sources, facts and their own assertions) and viewers (read only). Nobody edits another person's assertion: collaborators comment for the author to revise, or write an enhanced assertion that builds on it, credited to both | P1 |
 | F-142 | Curate | Topic suggestions and duplicates: before a topic is created (in Curate, Discover or Build), the library is checked by name and keywords and an existing topic offered ("You already have 'Sabbath rest and health'"); when a source is kept in Discover, Claude suggests which topics it bears on, for the author to link; exploring an idea can end with suggested topics | P1 |
 | F-143 | Discover | Ingestion engine: read an author's body of work into the Body of Knowledge and propose a Topic Library from it. Gathers the author's publications from OpenAlex (by name, institution or ORCID iD, confirmed by the author), PubMed Central full texts, uploaded files (PDF, Word .docx, PowerPoint .pptx with speaker notes, Excel .xlsx: papers, books, chapters, sermons, lectures, decks, drafts, data; older .doc/.ppt/.xls are saved in the newer format first) and reference libraries (Zotero, EndNote, BibTeX, RIS) for their collected papers. Each item is read as a source with checked facts; Claude proposes topics (checked against the library), observations and links; nothing becomes the author's until confirmed in a review queue | P0 |
@@ -234,6 +295,18 @@ Grouped by the step of the journey they serve (section 2). Stage 0 requirements 
 | F-146 | Discover | Sources worth exploring: the works cited by ingested writing (resolved through DOI, PubMed and OpenAlex) and results set aside from discovery are kept as a list of sources not yet read, linked to where they came from, to read and add later | P1 |
 | F-147 | Platform | Ingested files stay private: an author's uploaded and ingested files are kept for their own use only; a source made publicly discoverable (F-139) shares its citation and facts (short quotes), never the file | P0 |
 |  |  | *Built (version .3, November 28, 2026):* ingestion at Discover → Bring in your body of work. Gathers publications from OpenAlex (by name or ORCID; the author confirms the works), files (PDF, .docx in sections at headings, .pptx one part per slide with speaker notes, .xlsx one part per sheet) and RIS/BibTeX libraries (DOIs looked up in OpenAlex). Read through Anthropic's Message Batches at half price, with an estimate first; public texts use shared readings and aren't charged to the author. A review queue that keeps its place: facts to keep, topics proposed by Claude (matched against the library), and the author's own statements confirmed as assertions ("I still hold this"; quoted, cited, origin own_writing). Cited works go to Sources worth exploring. Not yet: notification when the queue is ready (the page checks every minute while open), pause and resume, PubMed-only lookups for works without a DOI, references extracted from uploaded files | |
+| F-148 | Build | Presentation details: type (lecture, conference talk, board briefing, workshop; sermon and Bible study later), purpose, audience, minutes, date and event. The type sets the default shape of the suggested outline and the pace (minutes per page); the author changes either | P0 |
+| F-149 | Build | Choosing what it's about: topics from the Topic Library or new ones; within each, its assertions sorted by fit to the purpose and audience, each with its evidence summary; new assertions typed in place go into their topic, unsupported | P0 |
+| F-150 | Build | Suggested outline: Claude proposes sections and items from the type, purpose, audience, minutes and chosen assertions; framing and engagement items carry an intent; the author changes anything | P0 |
+| F-151 | Build | Outline editing: sections that span pages, each with an optional section page; items that become one or more pages; drag to reorder, add, cut, merge, move to backup; a time budget from the minutes and pace, with the running total and an overrun warning; markers for unsupported, flagged and not-yet-drafted items | P0 |
+| F-152 | Build | Page types and forms: assertion pages (forms: headline with evidence, big number, chart with takeaway title, comparison, quote, case or story), framing pages (title, disclosures, hook, objectives, agenda, section page, key points, definition, process or timeline, image or diagram, story, activity, Q&A, summary, call to action, references, acknowledgments, backup) and engagement pages (poll, knowledge check). Each page records its type, form and the outline item it came from; a change to the outline shows the pages affected | P0 |
+| F-153 | Build | Drafting pages: for each item, a suggested page type and form and a draft, per item or all at once; switching the form redraws the page from the same assertion and facts; drafts shown as proposals to accept, edit or reject | P0 |
+| F-154 | Build | The editor: the outline on the left, the selected page on the right, edited in place; under the page, the form switcher and tabs for notes, evidence and suggestions; a fact opens its source in a drawer. The outline label and the page headline stay in sync; editing an assertion page's headline asks before changing the assertion itself. Selecting a section header shows its section page, or offers to add one. Desktop first | P0 |
+| F-155 | Build | Knowledge checks: Claude drafts the question, the choices, the correct answer and a short explanation from the facts of the assertions they test, citing them; the correct answer must be supported by a cited fact; the author edits and approves each before it can be shown | P0 |
+| F-156 | Engage | Knowledge checks live: the audience answers from phones; the presenter reveals the correct answer and the explanation; the presenter sees how many answered correctly (anonymous; identified responses remain A-09, Stage 2) | P0 |
+| F-157 | Present | Rehearsal timing per section and per page against the time budget, showing which sections run long | P1 |
+| F-158 | Build | Afterward: poll results, knowledge-check results and the audience's questions come back to the presentation; when it is given again, assertions flagged for review are shown first | P1 |
+| F-159 | Build | The editor on phones and tablets: a separate design pass, later | P2 |
 | F-138 | Platform | Review flags: when a source or fact changes or is discarded, every assertion linked to it is flagged, and every presentation using those assertions shows what to review | P0 |
 | F-139 | Curate | Publicly discoverable sources: the author can make any source discoverable by others; someone who takes it gets a copy of the source and its facts, disconnected from the original; assertions are never shared this way | P1 |
 | F-140 | Curate | Automatic links: when an assertion cites a fact, the fact's source is linked to the assertion's topic, so the topic's bibliography stays complete | P0 |
@@ -397,7 +470,8 @@ Audience members join from a phone and respond to the slide in front of them. Th
 | A-06 | Pace signals ("too fast", "lost me") shown only to the presenter, tied to the current slide | P1 | .3 |
 | A-07 | AI help, always presenter-approved: merge duplicate questions, summarize open text into themes, suggest a follow-up poll, flag inappropriate submissions | P1 | .3 |
 | A-08 | Per-slide results report, CSV export, and responses saved with the deck for next time | P1 | .3 |
-| A-09 | Quizzes with correct answers; optional identified responses | P1 | Stage 2 |
+| A-09 | Quizzes with correct answers and identified responses (anonymous knowledge checks are F-156, version .3) | P1 | Stage 2 |
+| A-14 | Knowledge checks: a question with a correct answer, revealed after responses, with an explanation and the share who answered correctly (F-155, F-156) | P0 | .3 |
 | A-10 | Canvas grade passback and attendance (LTI 1.3) | P1 | Stage 2 |
 | A-11 | Session controls: open and close polling, lock the room, set a response limit | P1 | .3 |
 | A-12 | Remote viewers can respond during Teams or Zoom sessions with the same code | P2 | Stage 1 |
@@ -422,7 +496,9 @@ AI is used where it saves real effort, and always as a proposal the user can ins
 | Finding sources (Curate) | Writes database searches from the author's words; reads added records for findings (F-119) | Author edits the search and picks every result; quotes checked against the record |
 | Probing a topic (Curate) | Answers the author's successive questions from a topic's facts as observations; the author makes any assertion in their own words (F-118, F-133) | Citations and numbers checked; each proposal accepted or dismissed; discards only on the author's word |
 | Reading research papers (Curate) | Pulls each paper's findings and limitations with quotes and pages, then analyzes across papers for the presentation's purpose (F-015) | Quotes and numbers checked against the PDF; author confirms each finding; points that fail checks are left out |
-| Slide drafting (Build) | Turns a presentation's assertions into slide headlines, evidence blocks and layout, fitted to the time limit | Shown as a diff; accept, edit, or reject |
+| Outline suggestion (Build) | Proposes sections and items from the presentation's type, purpose, audience, minutes and chosen assertions, with intents for framing and engagement items (F-150) | The author reorders, adds and cuts everything; assertions are only ever the author's own |
+| Page drafting (Build) | Suggests each item's page type and form and drafts the page: headline, evidence blocks, layout, notes (F-153) | Shown as a proposal; accept, switch the form, edit or reject |
+| Knowledge checks (Build) | Drafts the question, choices, correct answer and explanation from the cited facts (F-155) | The correct answer must rest on a cited fact; the author approves each |
 | Consistency and evidence checks (Build) | Finds conflicting numbers, unsupported points, stale data | Warnings only; never silently changes content |
 | Variant generation | Cuts a deck to a target length or depth | Preview before saving; original untouched |
 | Accessibility remediation | Suggests alt text, reading order, caption fixes | Per-item accept; flagged as AI-generated |
