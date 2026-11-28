@@ -89,6 +89,8 @@ export interface ChartBlock extends BlockBase {
   reference?: number;
   /** The label to highlight (its index), such as the latest point or the pooled estimate. */
   highlight?: number;
+  /** A soft drop shadow under bars, slices and lines (never 3D). */
+  shadow?: boolean;
   /** Text alternative describing what the chart shows. */
   alt: string;
   /** How value labels are written; plain numbers when omitted. */

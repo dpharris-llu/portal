@@ -49,7 +49,7 @@ export function blankBlock(type: Block["type"]): Block {
     case "quote":
       return { id, type, text: "", attribution: "" };
     case "chart":
-      return { id, type, chart: "bar", labels: ["A", "B", "C"], series: [{ name: "Series 1", values: [1, 2, 3] }], alt: "" };
+      return { id, type, chart: "bar", labels: ["A", "B", "C"], series: [{ name: "Series 1", values: [1, 2, 3] }], alt: "", shadow: true };
     case "poll":
       return { id, type, poll: "choice", question: "", options: ["", ""] };
   }

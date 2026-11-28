@@ -15,6 +15,9 @@ import { chartSeriesColors } from "@/theme/rules";
 import { intervalText, pieShares, rowsOf, valueText, type ChartRow } from "@/charts/spec";
 
 const W = 800;
+/** A soft drop shadow, the same in every chart: offset down and right, blurred, faint. */
+const SHADOW_ID = "os-chart-shadow";
+const shadowFilter = `<filter id="${SHADOW_ID}" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="2" dy="4" stdDeviation="3.5" flood-color="#0b1f3a" flood-opacity="0.28"/></filter>`;
 const H = 440;
 const MUTED = "#c3c8cf";
 
@@ -67,8 +70,8 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         ...(one ? {} : { fy: { domain: order, label: null, tickSize: 0 } }),
         marks: [
           one
-            ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf })
-            : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series" }),
+            ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf, className: "b-shape" })
+            : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series", className: "b-shape" }),
           Plot.text(rows, { ...(one ? { y: "label" } : { fy: "label", y: "series" }), x: "value", text: T, textAnchor: "start", dx: 8 }),
           Plot.ruleX([0], { stroke: theme.text }),
           ...ref.map((r) => Plot.ruleX([r], { stroke: theme.text, strokeDasharray: "6,4" })),
@@ -85,7 +88,7 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         x: { domain: b.labels, label: null, tickSize: 0, padding: 0.3 },
         y: { axis: null, domain: [0, max * 1.12] },
         marks: [
-          Plot.barY(rows, { x: "label", y: "value", fill: "series" }),
+          Plot.barY(rows, { x: "label", y: "value", fill: "series", className: "b-shape" }),
           Plot.text(rows, Plot.stackY({ x: "label", y: "value", z: "series", text: (d: ChartRow) => (d.value > max * 0.06 ? T(d) : ""), fill: (d: ChartRow) => (light[d.s] ? theme.text : "white") })),
           Plot.text(totals, { x: "label", y: "total", text: (d: { total: number }) => valueText(d.total, b.unit), dy: -10, lineAnchor: "bottom", fontWeight: "bold" }),
           Plot.ruleY([0], { stroke: theme.text }),
@@ -103,7 +106,7 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         y: { axis: null, domain: span(Math.min(...values), Math.max(...values), 0.2) },
         marks: [
           ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),
-          Plot.lineY(rows, { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4 }),
+          Plot.lineY(rows, { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4, className: "b-shape" }),
           Plot.dot(rows, { x: "label", y: "value", fill: "series", r: 6 }),
           ...(hl === undefined ? [] : [Plot.dot(rows.filter((d) => d.i === hl), { x: "label", y: "value", r: 13, stroke: theme.text, strokeWidth: 3 })]),
           ...above(rows.filter((d) => d.i !== hl), { x: "label", y: "value", text: T }),
@@ -154,7 +157,7 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         x: { type: "point", domain: b.labels.slice(0, 2), label: null, tickSize: 0, padding: 0.1 },
         y: { axis: null, domain: fit(Math.min(...values), Math.max(...values), 0.15) },
         marks: [
-          Plot.line(rows.filter((d) => d.i < 2), { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4 }),
+          Plot.line(rows.filter((d) => d.i < 2), { x: "label", y: "value", stroke: "series", z: "series", strokeWidth: 4, className: "b-shape" }),
           Plot.dot(rows.filter((d) => d.i < 2), { x: "label", y: "value", fill: "series", r: 7 }),
           Plot.text(left, { x: "label", y: "value", text: (d: ChartRow) => (one ? T(d) : `${d.series} ${T(d)}`), textAnchor: "end", dx: -14 }),
           Plot.text(right, { x: "label", y: "value", text: T, textAnchor: "start", dx: 14, fontWeight: "bold" }),
@@ -171,7 +174,7 @@ export function plotOptions(b: ChartBlock, theme: Theme): Plot.PlotOptions {
         ...(one ? {} : { fx: { domain: b.labels, label: null, tickSize: 0, padding: 0.15 } }),
         y: { axis: null, domain: span(Math.min(...values), Math.max(...values)) },
         marks: [
-          one ? Plot.barY(rows, { x: "label", y: "value", fill: fillOf }) : Plot.barY(rows, { fx: "label", x: "series", y: "value", fill: "series" }),
+          one ? Plot.barY(rows, { x: "label", y: "value", fill: fillOf, className: "b-shape" }) : Plot.barY(rows, { fx: "label", x: "series", y: "value", fill: "series", className: "b-shape" }),
           ...above(rows, one ? { x: "label", y: "value", text: T } : { fx: "label", x: "series", y: "value", text: T }),
           Plot.ruleY([0], { stroke: theme.text, strokeWidth: 2 }),
           ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),
@@ -186,7 +189,13 @@ function PlotChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
     const el = box.current;
     if (!el) return;
     try {
-      el.replaceChildren(Plot.plot(plotOptions(block, theme)));
+      const drawn = Plot.plot(plotOptions(block, theme));
+      const svg = drawn instanceof SVGSVGElement ? drawn : drawn.querySelector("svg");
+      if (svg && block.shadow) {
+        svg.insertAdjacentHTML("afterbegin", `<defs>${shadowFilter}</defs>`);
+        for (const g of svg.querySelectorAll(".b-shape")) g.setAttribute("filter", `url(#${SHADOW_ID})`);
+      }
+      el.replaceChildren(drawn);
     } catch (e) {
       console.error("Chart couldn't be drawn", e);
       el.textContent = "This chart couldn't be drawn: check its data.";
@@ -206,20 +215,27 @@ function PieChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
   const path = d3arc<(typeof arcs)[number]>().innerRadius(0).outerRadius(r);
   const at = d3arc<(typeof arcs)[number]>().innerRadius(r * 0.62).outerRadius(r * 0.62);
   const pct = (s: number) => `${Math.round(s * 100)}%`;
+  /** Each slice's place: the centre, pulled out a little along its middle when highlighted. */
+  const place = (a: (typeof arcs)[number], i: number) => {
+    const [mx, my] = at.centroid(a);
+    const out = block.highlight === i ? 12 : 0;
+    const len = Math.hypot(mx, my) || 1;
+    return `translate(${cx + (mx / len) * out}, ${cy + (my / len) * out})`;
+  };
   return (
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true" style={{ fontFamily: theme.fonts.body }}>
+      {block.shadow && <defs dangerouslySetInnerHTML={{ __html: shadowFilter }} />}
+      {/* The pie casts one shadow; the percentages sit above it, unshadowed. */}
+      <g filter={block.shadow ? `url(#${SHADOW_ID})` : undefined}>
+        {arcs.map((a, i) => (
+          <path key={i} d={path(a) ?? ""} transform={place(a, i)} fill={hex[i]} stroke={light[i] ? theme.text : "#fff"} strokeWidth={2} />
+        ))}
+      </g>
       {arcs.map((a, i) => {
         const [mx, my] = at.centroid(a);
-        const out = block.highlight === i ? 12 : 0;
-        const len = Math.hypot(mx, my) || 1;
-        return (
-          <g key={i} transform={`translate(${cx + (mx / len) * out}, ${cy + (my / len) * out})`}>
-            <path d={path(a) ?? ""} fill={hex[i]} stroke={light[i] ? theme.text : "#fff"} strokeWidth={2} />
-            {a.data.share >= 0.06 && (
-              <text x={mx} y={my} textAnchor="middle" dominantBaseline="middle" fontSize={22} fontWeight="bold" fill={light[i] ? theme.text : "#fff"}>{pct(a.data.share)}</text>
-            )}
-          </g>
-        );
+        return a.data.share >= 0.06 ? (
+          <text key={`t${i}`} transform={place(a, i)} x={mx} y={my} textAnchor="middle" dominantBaseline="middle" fontSize={22} fontWeight="bold" fill={light[i] ? theme.text : "#fff"}>{pct(a.data.share)}</text>
+        ) : null;
       })}
       {parts.map((p, i) => (
         <g key={`k${i}`} transform={`translate(460, ${Math.max(20, cy - (parts.length * 44) / 2) + i * 44})`}>
@@ -233,9 +249,25 @@ function PieChart({ block, theme }: { block: ChartBlock; theme: Theme }) {
   );
 }
 
+/** The key for several series, so color is never the only way to tell them apart. */
+function Key({ block, theme }: { block: ChartBlock; theme: Theme }) {
+  const { hex, light } = palette(theme, block.series.length);
+  return (
+    <div className="b-key" aria-hidden="true" style={{ fontFamily: theme.fonts.body }}>
+      {block.series.map((s, i) => (
+        <span key={i}>
+          <i style={{ background: hex[i], outline: light[i] ? `1px solid ${theme.text}` : "none" }} />
+          {s.name || `Series ${i + 1}`}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function Chart({ block, theme }: { block: ChartBlock; theme: Theme }) {
   return (
     <figure className="b-chart" role="img" aria-label={block.alt || "Chart"}>
+      {block.series.length > 1 && block.chart !== "pie" && block.chart !== "slope" && <Key block={block} theme={theme} />}
       {block.chart === "pie" ? <PieChart block={block} theme={theme} /> : <PlotChart block={block} theme={theme} />}
       {block.source && <figcaption className="b-source">Source: {block.source}</figcaption>}
     </figure>

@@ -169,7 +169,10 @@ export function BlockEditor({
               </label>
             )}
           </div>
-          <p className="muted small" style={{ margin: 0 }}>{chartKind(block.chart).use}.</p>
+          <div className="row small" style={{ alignItems: "center" }}>
+            <span className="muted" style={{ flex: 1 }}>{chartKind(block.chart).use}.</span>
+            <label className="inline"><input type="checkbox" checked={Boolean(block.shadow)} onChange={(e) => set({ shadow: e.target.checked })} /> Soft shadow</label>
+          </div>
           {block.binding ? (
             <BoundData binding={block.binding} sources={sources} onUnlink={() => set({ binding: undefined })} />
           ) : (

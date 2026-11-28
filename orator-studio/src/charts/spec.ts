@@ -14,7 +14,7 @@ import type { ChartBlock, ChartKind } from "@/model/types";
 export type ChartKindInfo = { id: ChartKind; name: string; use: string; data: string };
 
 export const CHART_KINDS: ChartKindInfo[] = [
-  { id: "bar", name: "Bar", use: "Compare a few values side by side", data: "Labels, then one line per series: Name: 12, 15, 9" },
+  { id: "bar", name: "Bar (side by side)", use: "Compare a few values; with several series, their bars stand side by side for each label", data: "Labels, then one line per series: Name: 12, 15, 9" },
   { id: "hbar", name: "Horizontal bar", use: "Rank many items, or long labels; sorted largest first", data: "Labels, then one line per series: Name: 12, 15, 9" },
   { id: "stacked", name: "Stacked bar", use: "Parts that add up to a total, for each label", data: "Labels, then one line per part: Part: 12, 15, 9" },
   { id: "line", name: "Line", use: "Change over time; highlight the point that matters", data: "Labels (times), then one line per series: Name: 12, 15, 9" },
