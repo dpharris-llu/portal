@@ -50,6 +50,8 @@ export interface ImportReport {
 
 export interface ImportResult {
   title: string;
+  /** The file's own title (File > Properties), when it is a real one: often the event. */
+  docTitle: string;
   narrative: Slide[];
   backup: Slide[];
   /** What each slide is (by slide id): title, section divider, quote, poll or content. */
@@ -421,6 +423,7 @@ export function importPptx(bytes: Uint8Array, fileName = "presentation.pptx"): I
   const fileLike = (t?: string) => !t || t === baseName || /_/.test(t) || /^presentation\d*$/i.test(t);
   return {
     title: (!fileLike(coreTitle) ? coreTitle : "") || firstSlide || baseName,
+    docTitle: !fileLike(coreTitle) ? coreTitle ?? "" : "",
     narrative,
     backup,
     kinds,

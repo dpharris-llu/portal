@@ -1,25 +1,29 @@
 "use client";
 /**
- * F-006: import a PPTX into the deck model, then show the import report:
- * what converted, what did not, and which slides need review.
- * The file is read in the browser; it is not uploaded anywhere.
+ * Import from PowerPoint (F-006): the file becomes a presentation. Its Plan
+ * (sections and items) is read from the slides and its Pages are the slides,
+ * rebuilt in OratorStudio's design. Then the import report: what converted,
+ * what was left out, and which pages need a look. The file is read in the
+ * browser; only the result is saved.
  */
 import { useState } from "react";
 import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { importPptx, type ImportReport } from "@/import/pptx";
-import { applyOp, makeOp, type OpBody, type Operation } from "@/model/ops";
+import { applyOp, makeOp, type Operation } from "@/model/ops";
 import { emptyDeck } from "@/model/factory";
 import type { Author } from "@/model/types";
 import { currentAuthorId, getRepo } from "@/lib/repo";
 import { putAsset } from "@/lib/assets";
+import { knowledge } from "@/knowledge/client";
+import { presentationFromSlides } from "@/build/fromSlides";
 
 const MAX_BYTES = 200 * 1024 * 1024;
 
 export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ deckId: string; report: ImportReport } | null>(null);
+  const [result, setResult] = useState<{ presentationId: string; report: ImportReport } | null>(null);
 
   async function onFile(file: File) {
     setError("");
@@ -36,16 +40,11 @@ export default function ImportPage() {
       const repo = getRepo();
       const me: Author = { kind: "human", id: await currentAuthorId() };
       const reason = `Imported from ${file.name}`;
-      let deck = emptyDeck({}, await repo.tenantId());
-      const bodies: OpBody[] = [
-        { kind: "deck.setMeta", patch: { title: res.title, timeLimitMin: Math.max(5, res.narrative.length * 2) } },
-        ...res.narrative.map((slide, index) => ({ kind: "slide.insert" as const, slide, section: "narrative" as const, index })),
-        ...res.backup.map((slide, index) => ({ kind: "slide.insert" as const, slide, section: "backup" as const, index })),
-      ];
-      const log: Operation[] = bodies.map((b) => makeOp(b, me, reason));
-      for (const op of log) deck = applyOp(deck, op);
+      const made = await presentationFromSlides(knowledge(), { title: res.narrative[0]?.claim || res.title, event: res.docTitle && res.docTitle !== res.narrative[0]?.claim ? res.docTitle : "", kind: "lecture", minutes: Math.max(5, res.narrative.length) }, res.narrative, res.backup, res.kinds, res.kickers, await repo.tenantId(), emptyDeck);
+      const log: Operation[] = made.bodies.map((b) => makeOp(b, me, reason));
+      const deck = log.reduce(applyOp, made.deck);
       await repo.save(deck, log, true);
-      setResult({ deckId: deck.id, report: res.report });
+      setResult({ presentationId: made.presentation.id, report: res.report });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -58,10 +57,12 @@ export default function ImportPage() {
     <>
       <TopBar />
       <main className="narrow stack">
-        <h1>Import a PowerPoint file</h1>
+        <p className="eyebrow"><Link href="/build">Build</Link></p>
+        <h1>Import from PowerPoint</h1>
         <p className="muted">
-          Text, bullets, tables, images, bar and line charts, and speaker notes are converted. Everything else is listed below and
-          flagged on its slide. Hidden slides become backup slides. The file stays in your browser.
+          Your file becomes a presentation. Its Plan is read from the slides: section dividers become sections, and each slide an item. Its Pages are the slides,
+          rebuilt in OratorStudio&apos;s design: headlines, text, cards, numbers, quotes, polls, tables, images, charts and speaker notes. Footers, page numbers
+          and logos repeated on every slide are left out. Hidden slides go to backup. The file is read in your browser.
         </p>
         <label>
           PPTX file
@@ -80,7 +81,8 @@ export default function ImportPage() {
             <div className="row">
               <h2 id="report-h" style={{ margin: 0 }}>Import report</h2>
               <span className="spacer" />
-              <Link href={`/decks/${result.deckId}`}><button className="primary">Open deck</button></Link>
+              <Link href={`/build/p/${result.presentationId}`} className="button">Open its Plan</Link>
+              <Link href={`/build/p/${result.presentationId}/edit`} className="button primary">Open its Pages</Link>
             </div>
             <div className="report-stats">
               <div><strong>{r.score}</strong><span>quality score</span></div>
@@ -92,20 +94,23 @@ export default function ImportPage() {
               Converted: {Object.entries(r.converted).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing"}.
               {r.imagesMissingAlt > 0 && ` ${r.imagesMissingAlt} images have no alt text.`}
               {r.animationsDropped > 0 && ` Animations on ${r.animationsDropped} slides were dropped.`}
-              {r.decorativeDropped > 0 && ` ${r.decorativeDropped} empty shapes and lines were dropped.`} The original theme was replaced by the LLU theme.
+              {r.repeatsDropped > 0 && ` Left out ${r.repeatsDropped} footers, page numbers and logos repeated across slides.`}
+              {r.iconsDropped > 0 && ` Left out ${r.iconsDropped} small icons.`}
+              {r.backgroundsDropped > 0 && ` Left out ${r.backgroundsDropped} full-slide background pictures.`} The original design was replaced by the LLU theme.
             </p>
             <table className="b-table report-table">
               <thead>
-                <tr><th scope="col">#</th><th scope="col">Claim</th><th scope="col">Review</th></tr>
+                <tr><th scope="col">#</th><th scope="col">Headline</th><th scope="col">Kind</th><th scope="col">Review</th></tr>
               </thead>
               <tbody>
                 {r.slides.map((s) => (
                   <tr key={s.number}>
                     <td>{s.number}{s.hidden ? " (backup)" : ""}</td>
                     <td>{s.claim || <em className="muted">none</em>}</td>
+                    <td className="small">{{ title: "Title", section: "Section divider", quote: "Quote", poll: "Poll", content: "Page" }[s.kind]}</td>
                     <td className="small">
                       {[
-                        s.claimSource === "inferred" ? "Claim inferred from text" : s.claimSource === "none" ? "No claim" : "",
+                        s.claimSource === "none" ? "No headline found" : "",
                         ...s.unconverted.map((u) => `Not converted: ${u}`),
                       ].filter(Boolean).join("; ") || "OK"}
                     </td>
