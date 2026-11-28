@@ -42,6 +42,9 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 | **Images are always brought to projector quality** | Product owner, November 28, 2026: print-quality images are downsampled, always. 1920 pixels on the long side (a full-HD projector shows it pixel for pixel); re-saving also removes GPS location and other hidden details. Originals aren't kept |
 | **Don't store evidence documents; keep the details to recreate them** (F-164) | Product owner, November 28, 2026: the Library (shown) differs from documents Claude reads for facts. Originals aren't stored; their name, type, size, fingerprint, where they live and the data's date are, so a re-upload is recognized and re-read |
 | **Shared files get lasting, withdrawable links, not expiring ones** | Product owner, November 28, 2026: a link that never expires would make a file public; a fixed expiry is too short. A lasting OratorStudio link checks on each use that the file is still shared |
+| **Menu: Build, Present, Engage; then Library and Discover** | Product owner, November 28, 2026: Build is now Curate; "we're discovering all along", so Discover and the Library sit apart. Curate leaves the menu (its pages stay, reachable from links) |
+| **Topics become tags on assertions and sources** | Product owner, November 28, 2026: a topic is a label, not a container; an assertion can have several. Claude keeps tags tidy; tags are assigned upward. Not built yet |
+| **Sharing is on presentations** | Product owner, November 28, 2026: can view, can comment, can edit; when other users are addressed |
 | **Minutes set a budget** | A pace per type (about 1 minute a page for lectures, 2 for board briefings); the outline warns when it runs over |
 | **Ingestion reads Office files in the browser** (.docx in sections at headings, .pptx per slide with speaker notes, .xlsx per sheet) | Sermons and lectures live in Word and PowerPoint; reading them in the browser keeps uploads private and needs no new library (the app already unzips PPTX). Quotes are checked against those parts like PDF pages. Old binary formats are saved as the newer ones first |
 | **Never make the author ask twice** (design principle 3) | The author's experience, not cost: per-item work opens in a drawer so the list stays; searches, explorations, readings, passage suggestions and observations are saved to reopen as they were. Running again is the author's choice |
@@ -122,6 +125,12 @@ Paused for a change of direction; picked up again only when the product owner sa
 
 **Build**
 - [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
+
+**Tags (replacing topic containers)**
+- [ ] Tags on assertions and sources (several each); a topic page becomes a view of a tag (sources, facts, observations, assertions); Claude suggests tags and merges near-duplicates; tags assigned upward along the evidence; move existing topics to tags; "Save to Topic Library" becomes tagging a section
+
+**Other users**
+- [ ] Sharing a presentation: can view, can comment, can edit (replaces sharing topics); with collaborators' Claude limits (F-127)
 
 **Body of Knowledge documents**
 - [ ] F-164: details for recreating a source file (name, type, size, pages or sheets, SHA-256 fingerprint, where it lives, data date); recognize a re-upload by its fingerprint and read it again; spreadsheet facts tied to sheet and cell. After the Library's steps 3 and 4

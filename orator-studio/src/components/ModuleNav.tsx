@@ -11,15 +11,24 @@ import { Wordmark } from "./Wordmark";
 
 export type ModuleKey = "discover" | "research" | "build" | "present" | "engage";
 
+/**
+ * The flow of a talk (product owner, November 28, 2026): Build, Present, Engage.
+ * Build now includes curating (the outline, its assertions and their evidence).
+ * Discover and the Library serve all along, so they sit apart, below.
+ */
 export const MODULES: { key: ModuleKey; name: string; href: string; job: string }[] = [
-  { key: "discover", name: "Discover", href: "/discover", job: "Explore an idea, find evidence, and keep it in your Body of Knowledge" },
-  { key: "research", name: "Curate", href: "/curate", job: "Make sense of the evidence: topics, observations and your assertions" },
-  { key: "build", name: "Build", href: "/build", job: "Turn the outline into slides" },
+  { key: "build", name: "Build", href: "/build", job: "Describe the talk, shape the outline, find evidence for it, and build the pages" },
   { key: "present", name: "Present", href: "/present", job: "Deliver it" },
   { key: "engage", name: "Engage", href: "/engage", job: "Involve the audience" },
 ];
+/** Used all along, not steps in the flow. */
+export const SUPPORT: { key: string; name: string; href: string; job: string }[] = [
+  { key: "library", name: "Library", href: "/library", job: "Images, files and links to show" },
+  { key: "discover", name: "Discover", href: "/discover", job: "Explore an idea, find evidence, and keep it in your Body of Knowledge" },
+];
 
-export function moduleFor(path: string): ModuleKey | null {
+export function moduleFor(path: string): ModuleKey | "library" | null {
+  if (/^\/library(\/|$)/.test(path)) return "library";
   if (/^\/discover(\/|$)/.test(path)) return "discover";
   if (/^\/(research|curate|documents|data|evidence)(\/|$)/.test(path)) return "research";
   if (/^\/decks\/[^/]+\/present/.test(path) || /^\/present(\/|$)/.test(path)) return "present";
@@ -44,11 +53,13 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
           <span>{m.name}</span>
         </Link>
       ))}
-      {/* Not a module: images, files and links used across them (F-160). */}
-      <Link href="/library" className="side-link side-extra" aria-current={/^\/library(\/|$)/.test(path) ? "page" : undefined}>
-        <Icon name="library" size={22} />
-        <span>Library</span>
-      </Link>
+      {/* Used all along, not steps in the flow: the Library and Discover. */}
+      {SUPPORT.map((m, i) => (
+        <Link key={m.key} href={m.href} className={`side-link${i === 0 ? " side-extra" : ""}`} aria-current={current === m.key ? "page" : undefined}>
+          <Icon name={m.key} size={22} />
+          <span>{m.name}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

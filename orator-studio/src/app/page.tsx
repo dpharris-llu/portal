@@ -5,14 +5,14 @@ import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import { ModeBanner } from "@/components/ModeBanner";
 import { Icon } from "@/components/Icon";
-import { MODULES } from "@/components/ModuleNav";
+import { MODULES, SUPPORT } from "@/components/ModuleNav";
 import { getRepo } from "@/lib/repo";
 import { knowledge } from "@/knowledge/client";
 
 const BLURB: Record<string, string> = {
   discover: "Explore an idea and find evidence in trusted databases, or add your own. What you keep becomes your Body of Knowledge.",
-  research: "Your Topic Library: on each topic, observe what the facts show and make your assertions.",
-  build: "Presentations for a purpose and an audience, from your topics and assertions; then the slides.",
+  library: "Images, files and links to show: on pages, in a talk's materials, and on the audience's phones.",
+  build: "Describe the talk, let Claude suggest an outline, find evidence for each part, and build the pages from it.",
   present: "A private presenter view, and search to any slide during questions.",
   engage: "Live polls and moderated questions from phones, linked to your slides.",
 };
@@ -62,7 +62,7 @@ export default function Home() {
           <div>
             <p className="eyebrow">Ideas first. Slides follow.</p>
             <h1>{hello}</h1>
-            <p className="lede">Discover the evidence, curate your topics and assertions, and build presentations from them.</p>
+            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Discover and your Library are there all along.</p>
           </div>
           <Link href="/build" className="button primary" style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
             <Icon name="plus" size={18} /> New presentation
@@ -78,13 +78,22 @@ export default function Home() {
             </Link>
           ))}
         </section>
+        <section className="module-grid support" aria-label="Used all along">
+          {SUPPORT.map((m) => (
+            <Link key={m.key} href={m.href} className="module-card">
+              <span className="icon-tile"><Icon name={m.key} /></span>
+              <h2>{m.name}</h2>
+              <p>{BLURB[m.key]}</p>
+            </Link>
+          ))}
+        </section>
 
         <section className="stack" style={{ gap: 12 }} aria-labelledby="recent-h">
           <h2 id="recent-h" className="section-h">Continue where you left off</h2>
           {recent === null ? (
             <p className="muted">Loading…</p>
           ) : recent.length === 0 ? (
-            <p className="muted">Nothing yet. Start in Discover if you&apos;re exploring, or in Build if you know what you want to say.</p>
+            <p className="muted">Nothing yet. Start in Build with a new presentation, or in Discover if you&apos;re exploring an idea.</p>
           ) : (
             <div className="list-card">
               {recent.map((r) => (
