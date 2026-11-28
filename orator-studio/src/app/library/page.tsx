@@ -147,6 +147,20 @@ export default function LibraryPage() {
               </label>
               <button className="small" disabled={!link.url.trim()}>Add link</button>
             </form>
+            <details className="small lib-help">
+              <summary>A video you took yourself?</summary>
+              <p>The Library keeps videos as links, so they play smoothly from wherever they&apos;re hosted. To use your own:</p>
+              <ol>
+                <li><strong>Trim it first</strong> on your phone or computer: short clips (under two minutes) hold a room best.</li>
+                <li><strong>Check permission.</strong> Everyone recognizable in it should have agreed to it being shown. Never patients or identifiable patient information.</li>
+                <li>
+                  <strong>Upload it where it plays by link:</strong> YouTube as <em>Unlisted</em> (anyone with the link can watch; it isn&apos;t listed or searchable; <em>Private</em> won&apos;t play for your audience), Vimeo with link-only privacy, or LLU&apos;s own video or file-sharing service (ask LLU IT which to use for teaching).
+                </li>
+                <li><strong>Turn on captions</strong> (YouTube makes them automatically: check them) for people who can&apos;t hear it, or a noisy room.</li>
+                <li><strong>Copy the share link and add it here.</strong> YouTube videos show their still frame.</li>
+                <li><strong>Keep a copy on your laptop</strong> in case the venue&apos;s internet fails.</li>
+              </ol>
+            </details>
             {scope === "llu" && <p className="small muted" style={{ margin: 0 }}>You&apos;re an administrator: what you add here is available to everyone.</p>}
             {scope === "personal" && online && (
               <p className="small muted" style={{ margin: 0 }}>
