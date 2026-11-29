@@ -107,5 +107,4 @@ export const SUGGESTED_FEEDS: Array<{ name: string; url: string; note: string }>
   { name: "KFF Health News", url: "https://kffhealthnews.org/feed/", note: "Health policy journalism" },
   { name: "STAT", url: "https://www.statnews.com/feed/", note: "Health and medicine journalism" },
   { name: "ScienceDaily: health and medicine", url: "https://www.sciencedaily.com/rss/health_medicine.xml", note: "Research press releases" },
-  { name: "Adventist Review", url: "https://adventistreview.org/feed/", note: "Adventist news" },
 ];

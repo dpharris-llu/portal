@@ -150,7 +150,7 @@ export default function LiveDataPage() {
               ))}
             </div>
           )}
-          {draft && !draft.mapping.news && <ConnectionEditor draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
+          {draft && !draft.mapping.news && <ConnectionEditor key={`${draft.id ?? "new"}:${draft.url}:${draft.mapping.news ? "news" : ""}`} draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
         </section>
 
         <section className="stack" style={{ gap: 10 }}>
@@ -180,7 +180,7 @@ export default function LiveDataPage() {
               </div>
             </div>
           )}
-          {draft && draft.mapping.news && <ConnectionEditor draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
+          {draft && draft.mapping.news && <ConnectionEditor key={`${draft.id ?? "new"}:${draft.url}:${draft.mapping.news ? "news" : ""}`} draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
         </section>
 
         {canEdit && (

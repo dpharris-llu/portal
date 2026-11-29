@@ -58,7 +58,8 @@ export async function POST(request: Request) {
       if (next.hostname !== url.hostname || (next.protocol !== "https:" && !localTest)) return NextResponse.json({ error: "The feed redirected to another site, which isn't allowed." }, { status: 502 });
       res = await fetch(next, { redirect: "error", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "OratorStudio (https://orator-studio-dusky.vercel.app)" } });
     }
-    if (!res.ok) return NextResponse.json({ error: `The feed answered ${res.status} ${res.statusText}.` }, { status: 502 });
+    if (res.status === 429 || res.status === 403) return NextResponse.json({ error: `${url.hostname} is refusing automated requests (${res.status}). Some sites block feeds to servers; this one may not be usable, or may work later.` }, { status: 502 });
+    if (!res.ok) return NextResponse.json({ error: `The feed answered ${res.status}${res.statusText ? ` ${res.statusText}` : ""}.` }, { status: 502 });
     if (Number(res.headers.get("content-length") ?? 0) > MAX_BYTES) return NextResponse.json({ error: "The feed is larger than 2 MB." }, { status: 502 });
     const text = await res.text();
     if (text.length > MAX_BYTES) return NextResponse.json({ error: "The feed is larger than 2 MB." }, { status: 502 });
