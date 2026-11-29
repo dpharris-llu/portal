@@ -18,6 +18,15 @@ import { browserSupabase } from "@/lib/supabase/client";
 type Draft = { id?: string; name: string; url: string; refresh_minutes: number; mapping: DataMapping; note: string };
 const EMPTY: Draft = { name: "", url: "https://", refresh_minutes: 15, mapping: {}, note: "" };
 
+/** Open-Meteo: an hourly forecast anywhere in the world (free, no key). Times come in the place's own time zone. */
+const worldWeather = (lat: string, lon: string, place: string, unit: "C" | "F"): Draft => ({
+  name: `${place || "Local"} weather`,
+  url: `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lon).toFixed(4)}&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto&forecast_days=2&temperature_unit=${unit === "F" ? "fahrenheit" : "celsius"}`,
+  refresh_minutes: 30,
+  mapping: { list: "hourly", time: "time", label: `{temperature_2m}°${unit} {weather}`, value: "temperature_2m", text: "{precipitation_probability}% chance of rain", offset: "utc_offset_seconds", codes: "wmo" },
+  note: "Open-Meteo hourly forecast",
+});
+
 /** The National Weather Service: a location's hourly forecast (free, no key, U.S. only). */
 const weather = (lat: string, lon: string, place: string): Draft => ({
   name: `${place || "Local"} weather`,
@@ -102,16 +111,30 @@ export default function LiveDataPage() {
   );
 }
 
+const PLACES = { us: { place: "Loma Linda", lat: "34.0483", lon: "-117.2611" }, world: { place: "Silang, Philippines", lat: "14.2306", lon: "120.9750" } };
+
 function WeatherButton({ onPick }: { onPick: (d: Draft) => void }) {
   const [open, setOpen] = useState(false);
-  const [where, setWhere] = useState({ place: "Loma Linda", lat: "34.0483", lon: "-117.2611" });
+  const [service, setService] = useState<"us" | "world">("us");
+  const [unit, setUnit] = useState<"C" | "F">("F");
+  const [where, setWhere] = useState(PLACES.us);
   if (!open) return <button className="small" onClick={() => setOpen(true)}>Weather forecast…</button>;
   return (
-    <span className="row small" style={{ gap: 4, alignItems: "flex-end" }}>
-      <input aria-label="Place" value={where.place} onChange={(e) => setWhere({ ...where, place: e.target.value })} style={{ width: 120 }} />
+    <span className="row small" style={{ gap: 4, alignItems: "flex-end", flexBasis: "100%" }}>
+      <select aria-label="Where" value={service} onChange={(e) => { const s = e.target.value as "us" | "world"; setService(s); setWhere(PLACES[s]); setUnit(s === "us" ? "F" : "C"); }} style={{ width: "auto" }}>
+        <option value="us">United States (National Weather Service)</option>
+        <option value="world">Anywhere (Open-Meteo)</option>
+      </select>
+      <input aria-label="Place" value={where.place} onChange={(e) => setWhere({ ...where, place: e.target.value })} style={{ width: 150 }} />
       <input aria-label="Latitude" value={where.lat} onChange={(e) => setWhere({ ...where, lat: e.target.value })} style={{ width: 90 }} />
       <input aria-label="Longitude" value={where.lon} onChange={(e) => setWhere({ ...where, lon: e.target.value })} style={{ width: 100 }} />
-      <button className="small primary" onClick={() => { onPick(weather(where.lat, where.lon, where.place)); setOpen(false); }}>Set up</button>
+      {service === "world" && (
+        <select aria-label="Temperature in" value={unit} onChange={(e) => setUnit(e.target.value as "C" | "F")} style={{ width: "auto" }}>
+          <option value="C">°C</option>
+          <option value="F">°F</option>
+        </select>
+      )}
+      <button className="small primary" onClick={() => { onPick(service === "us" ? weather(where.lat, where.lon, where.place) : worldWeather(where.lat, where.lon, where.place, unit)); setOpen(false); }}>Set up</button>
     </span>
   );
 }

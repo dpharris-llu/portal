@@ -155,5 +155,5 @@ Then, signed in as an administrator: **Curate → Live data**.
 2. When it says `api.weather.gov` isn't approved yet, click **Approve api.weather.gov**.
 3. **Fetch a sample** to see the next hours, then **Save**.
 
-Anyone signed in can then use it in Pages: on a timeline, chart or big number, choose **Live data → Loma Linda weather**. The page refreshes when it's opened while presenting; tick "Keep updating while the page is on screen" to refresh at the connection's interval (30 minutes for weather). Nothing else to set: the National Weather Service needs no key. Its forecasts cover the United States only.
+Anyone signed in can then use it in Pages: on a timeline, chart or big number, choose **Live data → Loma Linda weather**. The page refreshes when it's opened while presenting; tick "Keep updating while the page is on screen" to refresh at the connection's interval (30 minutes for weather). Nothing else to set: the National Weather Service needs no key. Its forecasts cover the United States only. For anywhere else, choose **Anywhere (Open-Meteo)** in the same Weather forecast form (°C or °F) and approve `api.open-meteo.com`; Open-Meteo is free without a key for non-commercial use.
 

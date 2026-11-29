@@ -362,6 +362,10 @@ export interface DataMapping {
   label?: string;
   value?: string;
   text?: string;
+  /** A field holding the feed's offset from UTC in seconds, for times written without one (Open-Meteo). */
+  offset?: string;
+  /** Weather codes to words: "wmo" adds a {weather} field ("Partly cloudy") from {weather_code}. */
+  codes?: "wmo";
 }
 
 /** A live data connection (0016), set up by an administrator, usable on anyone's pages. */

@@ -38,3 +38,18 @@ describe("live data, from a feed to a page", () => {
     expect(toStat({ id: "s", type: "stat", value: "", label: "" } as StatBlock, pts, "Loma Linda forecast")).toMatchObject({ value: "72°F Sunny", label: "0% rain" });
   });
 });
+
+describe("a worldwide forecast (Open-Meteo's shape: columns, weather codes, a time-zone offset)", () => {
+  // Made-up values for Silang, Philippines (UTC+8).
+  const feed = { utc_offset_seconds: 28800, hourly_units: { temperature_2m: "°C" }, hourly: { time: ["2026-12-01T13:00", "2026-12-01T14:00", "2026-12-01T15:00"], temperature_2m: [31.2, 31.8, 30.9], precipitation_probability: [10, 20, 55], weather_code: [1, 2, 80] } };
+  const m = { list: "hourly", time: "time", label: "{temperature_2m}°C {weather}", value: "temperature_2m", text: "{precipitation_probability}% chance of rain", offset: "utc_offset_seconds", codes: "wmo" as const };
+
+  it("turns columns into points, codes into words, and gives times their offset", () => {
+    expect(lists(feed)).toContainEqual({ path: "hourly", count: 3, fields: ["time", "temperature_2m", "precipitation_probability", "weather_code"] });
+    const pts = pointsFrom(feed, m);
+    expect(pts[2]).toEqual({ time: "2026-12-01T15:00:00+08:00", label: "30.9°C Light showers", value: 30.9, text: "55% chance of rain" });
+    // 2:30 PM in Silang is 6:30 AM UTC: the 1 PM hour has passed.
+    expect(upcoming(pts, 6, new Date("2026-12-01T06:30:00Z")).map((p) => p.label)).toEqual(["31.8°C Partly cloudy", "30.9°C Light showers"]);
+    expect(timeParts(pts[1].time)).toMatchObject({ hour: 14 });
+  });
+});

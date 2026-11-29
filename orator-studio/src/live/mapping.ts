@@ -23,6 +23,26 @@ export const fill = (template: string, item: unknown) =>
     return v === undefined || v === null || typeof v === "object" ? "" : String(v);
   }).replace(/\s+/g, " ").trim();
 
+/**
+ * Some feeds send columns rather than records (Open-Meteo: { time: [...],
+ * temperature_2m: [...] }). Columns of equal length become records.
+ */
+function asRecords(v: unknown): unknown[] | null {
+  if (Array.isArray(v)) return v;
+  if (!v || typeof v !== "object") return null;
+  const cols = Object.entries(v as Record<string, unknown>).filter(([, x]) => Array.isArray(x)) as [string, unknown[]][];
+  if (cols.length < 2 || new Set(cols.map(([, x]) => x.length)).size !== 1) return null;
+  return cols[0][1].map((_, i) => Object.fromEntries(cols.map(([k, x]) => [k, x[i]])));
+}
+
+/** WMO weather codes (Open-Meteo), in words. */
+export const WMO: Record<number, string> = {
+  0: "Clear", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
+  56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
+  71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Light showers", 81: "Showers", 82: "Heavy showers",
+  85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm with hail", 99: "Thunderstorm with hail",
+};
+
 /** The lists of records in a feed (for choosing which holds the points), with the fields of their first record. */
 export function lists(data: unknown, path = "", depth = 0, out: Array<{ path: string; count: number; fields: string[] }> = []) {
   if (depth > 5 || !data || typeof data !== "object") return out;
@@ -30,6 +50,8 @@ export function lists(data: unknown, path = "", depth = 0, out: Array<{ path: st
     if (data.length && data[0] && typeof data[0] === "object" && !Array.isArray(data[0])) out.push({ path, count: data.length, fields: fields(data[0]) });
     return out;
   }
+  const cols = asRecords(data);
+  if (cols?.length) out.push({ path, count: cols.length, fields: Object.keys(cols[0] as object) });
   for (const [k, v] of Object.entries(data as Record<string, unknown>)) lists(v, path ? `${path}.${k}` : k, depth + 1, out);
   return out;
 }
@@ -44,10 +66,15 @@ export function fields(rec: unknown, prefix = "", depth = 0): string[] {
 
 /** The points a feed holds, by its mapping. */
 export function pointsFrom(data: unknown, m: DataMapping): LivePoint[] {
-  const list = at(data, m.list);
-  if (!Array.isArray(list)) return [];
-  return list.map((item) => {
-    const time = m.time ? at(item, m.time) : undefined;
+  const list = asRecords(at(data, m.list));
+  if (!list) return [];
+  const off = m.offset ? Number(at(data, m.offset)) : NaN;
+  const zone = Number.isFinite(off) ? `${off < 0 ? "-" : "+"}${String(Math.floor(Math.abs(off) / 3600)).padStart(2, "0")}:${String(Math.floor((Math.abs(off) % 3600) / 60)).padStart(2, "0")}` : "";
+  return list.map((record) => {
+    const item = m.codes === "wmo" && record && typeof record === "object" ? { ...(record as Record<string, unknown>), weather: WMO[Number((record as Record<string, unknown>).weather_code)] ?? "" } : record;
+    let time = m.time ? at(item, m.time) : undefined;
+    // A time written without its offset gets the feed's, so "from now on" is right wherever the viewer is.
+    if (zone && typeof time === "string" && /T\d{2}:\d{2}(:\d{2})?$/.test(time)) time = `${time}${time.length === 16 ? ":00" : ""}${zone}`;
     const raw = m.value ? at(item, m.value) : undefined;
     const value = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" && !Number.isNaN(Number(raw)) ? Number(raw) : undefined;
     return {
