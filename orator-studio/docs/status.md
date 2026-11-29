@@ -117,7 +117,8 @@ Paused for a change of direction; picked up again only when the product owner sa
 - [ ] Epistemonikos (systematic reviews; API on request)
 - [ ] Data Commons (statistics; needs `DATACOMMONS_API_KEY`)
 - [ ] Federal Register
-- [ ] Government newsrooms and research news
+- [x] **Latest news through GDELT** (November 29, 2026): a "Latest news" section in Find evidence (last 30 days, English; official sources first, then health and science news, then major news organizations; syndicated copies dropped; each labeled news, not peer-reviewed), "Keep as news" (a dated news source with the headline as its one fact) and "Find the original study"; also a live-data preset for a page. GDELT is asked at most once every five seconds and answers are cached for ten minutes.
+- [ ] Government newsrooms and research news (trusted feeds filtered by topic, to complement GDELT)
 - [ ] Ellen G. White's writings (F-124; register at cpanel.egwwritings.org, confirm the Estate's terms)
 - [ ] Adventist news and records (F-125), and Adventist periodicals with open archives (*Ministry*, *Adventist Review*, *Spectrum*, *Adventist Today*, *Andrews University Seminary Studies*, Andrews University's repository)
 

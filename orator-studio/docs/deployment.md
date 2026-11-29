@@ -159,3 +159,5 @@ Anyone signed in can then use it in Pages: on a timeline, chart or big number, c
 
 **Latest publications (PubMed):** Curate → Live data → **Publications (PubMed)…** → keep or change the search (`"Loma Linda University"[Affiliation]`, or an author: `Smith J[Author] AND "Loma Linda"[Affiliation]`) → **Set up** → **Approve eutils.ncbi.nlm.nih.gov** → **Fetch a sample** → **Save**. It refreshes daily. Use it in Pages on **Cards** or **Key points** (titles are long), or a timeline. The server adds `NCBI_API_KEY` (already set in Vercel) to PubMed requests; the key never reaches the browser.
 
+**Latest news (GDELT):** nothing to set up for Find evidence (its "Latest news" section searches GDELT from the server). For news on a page: Curate → Live data → **Latest news (GDELT)…** → a topic and how far back → **Set up** → **Approve api.gdeltproject.org** → **Fetch a sample** → **Save**; use it on Cards or Key points. Every story is labeled news, not peer-reviewed.
+

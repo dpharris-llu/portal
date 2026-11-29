@@ -50,14 +50,14 @@ export function keptKey(s: Pick<Source, "ids" | "url">): string[] {
 }
 const candidateKeys = (c: Candidate) => [c.doi && `doi:${c.doi.toLowerCase()}`, c.pmid && `pmid:${c.pmid}`, c.provider === "clinicaltrials" && `nct:${c.id}`, `url:${c.url}`].filter(Boolean) as string[];
 
-function ResultCard({ c, kept, busy, onKeep }: { c: Candidate; kept: boolean; busy: boolean; onKeep: () => void }) {
+function ResultCard({ c, kept, busy, onKeep, onOriginal }: { c: Candidate; kept: boolean; busy: boolean; onKeep: () => void; onOriginal?: () => void }) {
   return (
     <li className="candidate">
       <strong className="cand-title">{c.title}</strong>
       <span className="small muted">{[c.authors.slice(0, 3).join(", ") + (c.authors.length > 3 ? " et al." : ""), c.venue, c.year].filter(Boolean).join(" · ")}</span>
       <span className="row small">
-        <span className={c.access === "full text" ? "pill ok" : c.access === "registry record" ? "pill navy" : "pill"}>{c.access === "full text" ? "Free full text" : c.access === "abstract" ? "Abstract only" : c.access === "link only" ? "Link only" : "Registry record"}</span>
-        {c.badges.map((b) => <span key={b} className="pill">{b}</span>)}
+        {c.kind !== "news" && <span className={c.access === "full text" ? "pill ok" : c.access === "registry record" ? "pill navy" : "pill"}>{c.access === "full text" ? "Free full text" : c.access === "abstract" ? "Abstract only" : c.access === "link only" ? "Link only" : "Registry record"}</span>}
+        {c.badges.map((b) => <span key={b} className={b === "News, not peer-reviewed" ? "pill warn" : "pill"}>{b}</span>)}
       </span>
       {c.abstract && (
         <details>
@@ -66,9 +66,10 @@ function ResultCard({ c, kept, busy, onKeep }: { c: Candidate; kept: boolean; bu
         </details>
       )}
       <span className="row">
-        <a className="small" href={c.url} target="_blank" rel="noopener noreferrer">View the record</a>
+        <a className="small" href={c.url} target="_blank" rel="noopener noreferrer">{c.kind === "news" ? "Read the story" : "View the record"}</a>
         <span className="spacer" />
-        {kept ? <span className="pill ok">In your Body of Knowledge</span> : c.access === "link only" ? <span className="small muted">No abstract to read: open it, and upload the PDF to keep it</span> : <button className="small primary" disabled={busy} onClick={onKeep}>Keep</button>}
+        {c.kind === "news" && onOriginal && <button className="small ghost" disabled={busy} onClick={onOriginal} title="Search the research databases for the study or report this story is about">Find the original study</button>}
+        {kept ? <span className="pill ok">In your Body of Knowledge</span> : c.kind === "news" ? <button className="small" disabled={busy} onClick={onKeep} title="Kept as a dated news source: context, not proof">Keep as news</button> : c.access === "link only" ? <span className="small muted">No abstract to read: open it, and upload the PDF to keep it</span> : <button className="small primary" disabled={busy} onClick={onKeep}>Keep</button>}
       </span>
     </li>
   );
@@ -150,6 +151,15 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
     }
   }, [autoRun, want, start, transport]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Find the original study": search again with the story's headline, research sources only.
+  const [pendingOriginal, setPendingOriginal] = useState<string | null>(null);
+  useEffect(() => {
+    if (pendingOriginal && want === pendingOriginal) {
+      setPendingOriginal(null);
+      void discover();
+    }
+  }, [pendingOriginal, want]); // eslint-disable-line react-hooks/exhaustive-deps
+
   function toggleSource(id: string) {
     const next = cleanSelection(scope.includes(id) ? scope.filter((x) => x !== id) : [...scope, id]);
     setScope(next);
@@ -209,6 +219,24 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
       setRecent((r) => [record, ...r.filter((x) => x.topic.toLowerCase() !== topic.toLowerCase())]);
       onSearched?.(topic);
       await k.recordSearch(record).catch(() => undefined);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  /** A news story, kept as a dated news source: its headline, outlet and date, as context (never proof). */
+  async function keepNews(c: Candidate) {
+    setBusy("Keeping…");
+    setError("");
+    try {
+      const day = c.published ? new Date(`${c.published}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
+      const { source, facts } = await k.keepSource(
+        { kind: "web", title: c.title, short: [c.venue, c.year].filter(Boolean).join(", "), citation: `${c.venue}. “${c.title}” ${day ? `${day}. ` : ""}${c.url}`, url: c.url, year: c.year ?? null, origin: "discovered", access: "record", annotation: "News, not peer-reviewed: context and a lead. Cite the original study for the point." },
+        [{ kind: "statement", text: `${c.venue} reported${day ? ` on ${day}` : ""}: “${c.title}”`, quote: c.title, checked: true }],
+      );
+      onKept(source, facts);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -339,7 +367,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             {sec.error && <p className="small warn-text" style={{ margin: 0 }}>{sec.error}</p>}
             {!sec.error && sec.results.length === 0 && <p className="small muted" style={{ margin: 0 }}>None found.</p>}
             <ul className="candidates">
-              {list.map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => choose(c)} />)}
+              {list.map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => (c.kind === "news" ? void keepNews(c) : choose(c))} onOriginal={() => { setWant(c.title); setPendingOriginal(c.title); }} />)}
             </ul>
             {sec.results.length > SHOW && (
               <button className="small ghost" onClick={() => setOpen((o) => { const n = new Set(o); if (all) n.delete(sec.key); else n.add(sec.key); return n; })}>

@@ -80,3 +80,10 @@ describe("the newest publications (PubMed's shape: ids, then details keyed by id
     expect(toTimeline({ id: "t", type: "timeline", style: "timeline", events: [] } as TimelineBlock, pts).unit).toBe("day");
   });
 });
+
+describe("news as live data (GDELT's compact dates)", () => {
+  it("reads 20261128T091500Z as a time, newest first", () => {
+    const pts = latest(pointsFrom({ articles: [{ title: "Older", seendate: "20261120T140000Z", domain: "cdc.gov" }, { title: "Newer", seendate: "20261128T091500Z", domain: "statnews.com" }] }, { list: "articles", time: "seendate", label: "{title}", text: "{domain}", recent: true }), 5);
+    expect(pts.map((p) => [p.label, p.time])).toEqual([["Newer", "2026-11-28T09:15:00Z"], ["Older", "2026-11-20T14:00:00Z"]]);
+  });
+});

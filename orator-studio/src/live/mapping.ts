@@ -79,6 +79,8 @@ export function pointsFrom(data: unknown, m: DataMapping): LivePoint[] {
   return list.map((record) => {
     const item = m.codes === "wmo" && record && typeof record === "object" ? { ...(record as Record<string, unknown>), weather: WMO[Number((record as Record<string, unknown>).weather_code)] ?? "" } : record;
     let time = m.time ? at(item, m.time) : undefined;
+    // GDELT's compact "20261129T143000Z" as ISO.
+    if (typeof time === "string" && /^\d{8}T\d{6}Z$/.test(time)) time = `${time.slice(0, 4)}-${time.slice(4, 6)}-${time.slice(6, 8)}T${time.slice(9, 11)}:${time.slice(11, 13)}:${time.slice(13, 15)}Z`;
     // A time written without its offset gets the feed's, so "from now on" is right wherever the viewer is.
     if (zone && typeof time === "string" && /T\d{2}:\d{2}(:\d{2})?$/.test(time)) time = `${time}${time.length === 16 ? ":00" : ""}${zone}`;
     const raw = m.value ? at(item, m.value) : undefined;

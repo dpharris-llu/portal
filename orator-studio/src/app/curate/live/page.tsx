@@ -14,6 +14,7 @@ import { fetchConnection } from "@/live/client";
 import { lists, pointsFrom, timeParts } from "@/live/mapping";
 import { formatDate } from "@/model/timeline";
 import { browserSupabase } from "@/lib/supabase/client";
+import { GDELT_BASE, gdeltTerms, gdeltUrl } from "@/find/gdelt";
 
 type Draft = { id?: string; name: string; url: string; refresh_minutes: number; mapping: DataMapping; note: string };
 const EMPTY: Draft = { name: "", url: "https://", refresh_minutes: 15, mapping: {}, note: "" };
@@ -42,6 +43,28 @@ function PublicationsButton({ onPick }: { onPick: (d: Draft) => void }) {
       <input aria-label="PubMed search" title='A PubMed search, such as "Loma Linda University"[Affiliation] or Smith J[Author] AND "Loma Linda"[Affiliation]' value={q.term} onChange={(e) => setQ({ ...q, term: e.target.value })} style={{ flex: "1 1 260px" }} />
       <select aria-label="How many" value={q.count} onChange={(e) => setQ({ ...q, count: Number(e.target.value) })} style={{ width: "auto" }}>{[10, 20, 50].map((n) => <option key={n} value={n}>newest {n}</option>)}</select>
       <button className="small primary" disabled={!q.term.trim()} onClick={() => { onPick(publications(q.term.trim(), q.name.trim(), q.count)); setOpen(false); }}>Set up</button>
+    </span>
+  );
+}
+
+/** GDELT: the latest news on a topic, newest first (free, no key). News, not peer-reviewed. */
+const news = (topic: string, days: number): Draft => ({
+  name: `Latest news: ${topic}`,
+  url: gdeltUrl(GDELT_BASE, topic, { days, max: 25 }),
+  refresh_minutes: 240,
+  mapping: { list: "articles", time: "seendate", label: "{title}", text: "{domain}", recent: true },
+  note: "GDELT news search (news, not peer-reviewed)",
+});
+
+function NewsButton({ onPick }: { onPick: (d: Draft) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState({ topic: "nurse burnout", days: 7 });
+  if (!open) return <button className="small" onClick={() => setOpen(true)}>Latest news (GDELT)…</button>;
+  return (
+    <span className="row small" style={{ gap: 4, alignItems: "flex-end", flexBasis: "100%" }}>
+      <input aria-label="Topic" value={q.topic} onChange={(e) => setQ({ ...q, topic: e.target.value })} style={{ flex: "1 1 220px" }} />
+      <select aria-label="From the last" value={q.days} onChange={(e) => setQ({ ...q, days: Number(e.target.value) })} style={{ width: "auto" }}>{[1, 7, 30].map((n) => <option key={n} value={n}>last {n === 1 ? "day" : `${n} days`}</option>)}</select>
+      <button className="small primary" disabled={!gdeltTerms(q.topic)} onClick={() => { onPick(news(q.topic.trim(), q.days)); setOpen(false); }}>Set up</button>
     </span>
   );
 }
@@ -106,6 +129,7 @@ export default function LiveDataPage() {
             {canEdit && !draft && <button className="primary small" onClick={() => setDraft({ ...EMPTY })}>New connection</button>}
             {canEdit && !draft && <WeatherButton onPick={(d) => setDraft(d)} />}
             {canEdit && !draft && <PublicationsButton onPick={(d) => setDraft(d)} />}
+            {canEdit && !draft && <NewsButton onPick={(d) => setDraft(d)} />}
           </div>
           {conns === null ? <p className="small muted">Loading…</p> : conns.length === 0 ? <p className="small muted">None yet.{canEdit ? "" : " An administrator sets them up."}</p> : (
             <div className="list-card">

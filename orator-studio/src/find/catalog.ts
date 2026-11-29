@@ -49,6 +49,16 @@ export const CATALOG: CatalogSource[] = [
     standard: false,
   },
   {
+    id: "gdelt",
+    name: "News (GDELT)",
+    owner: "The GDELT Project",
+    kind: "news",
+    covers: "The latest news coverage of a topic worldwide (English): context and leads, never proof. Labeled news, not peer-reviewed; each story traced to its original study where there is one",
+    access: "The headline, outlet and date, with a link; kept as a dated news source",
+    status: "live",
+    standard: true,
+  },
+  {
     id: "clinicaltrials",
     name: "ClinicalTrials.gov",
     owner: "National Library of Medicine (NIH)",

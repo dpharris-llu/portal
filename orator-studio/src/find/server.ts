@@ -10,6 +10,7 @@ import { CTGOV_BASE, ctGovSearchUrl, ctGovTerms, parseCtGov } from "./clinicaltr
 import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openAlexWorksByAuthorUrl, openAlexWorksByIdsUrl, parseAuthors, parseOpenAlex, type Author } from "./openalex";
 import { STANDARD_IDS } from "./catalog";
 import { ERIC_BASE, ericSearchUrl, parseEric } from "./eric";
+import { GDELT_BASE, gdeltTerms, gdeltUrl, parseGdelt } from "./gdelt";
 import { EUTILS_BASE, parsePubmedArticles, pmcFullTextUrl, pubmedAbstractUrl, pubmedIds, pubmedSearchUrl } from "./pubmed";
 
 const TIMEOUT_MS = 20000;
@@ -19,6 +20,34 @@ const MAX_BYTES = 8 * 1024 * 1024;
 // Overridable for tests only (a local stand-in server).
 const epmc = () => process.env.EUROPEPMC_BASE || EUROPEPMC_BASE;
 const ctgov = () => process.env.CTGOV_BASE || CTGOV_BASE;
+const gdelt = () => process.env.GDELT_BASE || GDELT_BASE;
+
+/**
+ * GDELT asks for at most one request every five seconds from an address, and
+ * answers in plain text (not JSON) when a search can't run. Searches are
+ * spaced out and cached for ten minutes; its messages are passed on.
+ */
+let gdeltNext = 0;
+const gdeltCache = new Map<string, { at: number; results: Candidate[] }>();
+export async function searchNews(words: string, fetchImpl?: typeof fetch): Promise<Candidate[]> {
+  if (!gdeltTerms(words)) return [];
+  const url = gdeltUrl(gdelt(), words);
+  const hit = gdeltCache.get(url);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.results;
+  const wait = gdeltNext - Date.now();
+  gdeltNext = Math.max(Date.now(), gdeltNext) + 5_000;
+  if (wait > 0) await sleep(wait);
+  const text = await get(url, "application/json", fetchImpl);
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new SearchError(`GDELT couldn't run this search: ${text.trim().slice(0, 160) || "no answer"}`);
+  }
+  const results = parseGdelt(json).slice(0, 12);
+  gdeltCache.set(url, { at: Date.now(), results });
+  return results;
+}
 const eutils = () => process.env.EUTILS_BASE || EUTILS_BASE;
 const openalex = () => process.env.OPENALEX_BASE || OPENALEX_BASE;
 const eric = () => process.env.ERIC_BASE || ERIC_BASE;
@@ -235,6 +264,7 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
       // Too strict for this topic? Fall back to matching any of the words.
       return strict.length ? strict : parseCtGov(JSON.parse(await get(ctGovSearchUrl(ctgov(), plainWords, { ongoingOnly: true, pageSize: 8 }), "application/json", fetchImpl)));
     }),
+    !on.has("gdelt") ? null : run("news", "Latest news", "Coverage from the last 30 days: official sources first, then health and science news, then major news organizations; newest first within each. News, not peer-reviewed: use it for context, and find the original study (GDELT)", async () => searchNews(plainWords, fetchImpl)),
     !on.has("bookshelf") ? null : run("reports", "Government reports", "NCBI Bookshelf, such as AHRQ evidence reviews (Europe PMC)", async () =>
       parseEuropePmc(JSON.parse(await get(europePmcSearchUrl(epmc(), `(${plainWords}) AND SRC:NBK`, { pageSize: 5 }), "application/json", fetchImpl, EPMC_TIMEOUT_MS))).filter((c) => c.kind === "report"),
     ),
