@@ -370,6 +370,8 @@ export interface DataMapping {
   codes?: "wmo";
   /** Newest first, past points included (publications, recalls); otherwise from now on (forecasts). */
   recent?: boolean;
+  /** A trusted news feed (RSS or Atom): Find evidence's Latest news draws on these, filtered by topic. */
+  news?: boolean;
 }
 
 /** A live data connection (0016), set up by an administrator, usable on anyone's pages. */

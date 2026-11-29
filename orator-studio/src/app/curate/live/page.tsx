@@ -15,6 +15,7 @@ import { lists, pointsFrom, timeParts } from "@/live/mapping";
 import { formatDate } from "@/model/timeline";
 import { browserSupabase } from "@/lib/supabase/client";
 import { GDELT_BASE, gdeltTerms, gdeltUrl } from "@/find/gdelt";
+import { SUGGESTED_FEEDS } from "@/find/newsfeeds";
 
 type Draft = { id?: string; name: string; url: string; refresh_minutes: number; mapping: DataMapping; note: string };
 const EMPTY: Draft = { name: "", url: "https://", refresh_minutes: 15, mapping: {}, note: "" };
@@ -131,9 +132,9 @@ export default function LiveDataPage() {
             {canEdit && !draft && <PublicationsButton onPick={(d) => setDraft(d)} />}
             {canEdit && !draft && <NewsButton onPick={(d) => setDraft(d)} />}
           </div>
-          {conns === null ? <p className="small muted">Loading…</p> : conns.length === 0 ? <p className="small muted">None yet.{canEdit ? "" : " An administrator sets them up."}</p> : (
+          {conns === null ? <p className="small muted">Loading…</p> : conns.filter((c) => !c.mapping.news).length === 0 ? <p className="small muted">None yet.{canEdit ? "" : " An administrator sets them up."}</p> : (
             <div className="list-card">
-              {conns.map((c) => (
+              {conns.filter((c) => !c.mapping.news).map((c) => (
                 <div key={c.id} className="list-row" style={{ alignItems: "center" }}>
                   <span className="stack" style={{ gap: 2, flex: "1 1 300px", minWidth: 0 }}>
                     <strong>{c.name}</strong>
@@ -149,7 +150,37 @@ export default function LiveDataPage() {
               ))}
             </div>
           )}
-          {draft && <ConnectionEditor draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
+          {draft && !draft.mapping.news && <ConnectionEditor draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
+        </section>
+
+        <section className="stack" style={{ gap: 10 }}>
+          <h2 className="section-h" style={{ margin: 0 }}>Trusted news feeds</h2>
+          <p className="small muted" style={{ margin: 0 }}>Find evidence&apos;s <strong>Latest news</strong> draws on these: the last 30 days of each feed, filtered by the topic, labeled news, not peer-reviewed. They can also be used on a page like any connection.</p>
+          {conns && conns.filter((c) => c.mapping.news).length > 0 && (
+            <div className="list-card">
+              {conns.filter((c) => c.mapping.news).map((c) => (
+                <div key={c.id} className="list-row" style={{ alignItems: "center" }}>
+                  <span className="stack" style={{ gap: 2, flex: "1 1 300px", minWidth: 0 }}>
+                    <strong>{c.name}</strong>
+                    <span className="meta">{[c.note, new URL(c.url).hostname].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {canEdit && <button className="small ghost" onClick={async () => { await k.removeDataConnection(c.id); void load(); }}>Remove</button>}
+                </div>
+              ))}
+            </div>
+          )}
+          {canEdit && !draft && (
+            <div className="stack" style={{ gap: 6 }}>
+              <span className="small">Suggested (check each with Fetch a sample: feed addresses change):</span>
+              <div className="row" style={{ gap: 6 }}>
+                {SUGGESTED_FEEDS.filter((f) => !conns?.some((c) => c.url === f.url)).map((f) => (
+                  <button key={f.url} className="small" title={f.url} onClick={() => setDraft({ name: f.name, url: f.url, refresh_minutes: 60, mapping: { news: true, recent: true }, note: f.note })}>+ {f.name}</button>
+                ))}
+                <button className="small ghost" onClick={() => setDraft({ name: "", url: "https://", refresh_minutes: 60, mapping: { news: true, recent: true }, note: "" })}>+ Another feed…</button>
+              </div>
+            </div>
+          )}
+          {draft && draft.mapping.news && <ConnectionEditor draft={draft} hosts={hosts} onCancel={() => setDraft(null)} onSaved={() => { setDraft(null); void load(); }} onHost={async (h) => { await k.approveDataHost(h); void load(); }} />}
         </section>
 
         {canEdit && (
@@ -228,7 +259,12 @@ function ConnectionEditor({ draft, hosts, onCancel, onSaved, onHost }: { draft: 
       const s = await fetchConnection(d);
       setSample(s);
       const ls = lists(s.data);
-      if (!m.list && ls[0]) setM({ list: ls[0].path });
+      // A news feed: RSS or Atom, read the usual way.
+      const rss = ls.find((l) => /(^|\.)item$/.test(l.path));
+      const atom = ls.find((l) => /(^|\.)entry$/.test(l.path));
+      if (m.news && (rss || atom)) setM(rss ? { list: rss.path, time: rss.fields.includes("pubDate") ? "pubDate" : "dc:date", label: "{title}" } : { list: atom!.path, time: atom!.fields.includes("published") ? "published" : "updated", label: "{title}" });
+      else if (!m.list && ls[0]) setM({ list: ls[0].path });
+      if (m.news && !rss && !atom) setError("This doesn't look like an RSS or Atom news feed.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

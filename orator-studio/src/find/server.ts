@@ -11,6 +11,9 @@ import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openA
 import { STANDARD_IDS } from "./catalog";
 import { ERIC_BASE, ericSearchUrl, parseEric } from "./eric";
 import { GDELT_BASE, gdeltTerms, gdeltUrl, parseGdelt } from "./gdelt";
+import { newsAbout, parseFeed, type FeedItem } from "./newsfeeds";
+import { supabaseConfig } from "@/lib/supabase/config";
+import { serviceClient } from "@/lib/people";
 import { EUTILS_BASE, parsePubmedArticles, pmcFullTextUrl, pubmedAbstractUrl, pubmedIds, pubmedSearchUrl } from "./pubmed";
 
 const TIMEOUT_MS = 20000;
@@ -28,6 +31,38 @@ const gdelt = () => process.env.GDELT_BASE || GDELT_BASE;
  * spaced out and cached for ten minutes; its messages are passed on.
  */
 let gdeltNext = 0;
+/**
+ * The trusted news feeds: those an administrator marked as news in Live data
+ * (or, in local development without a database, NEWS_FEEDS: "Name|https://…,…").
+ */
+async function trustedFeeds(): Promise<Array<{ name: string; url: string }>> {
+  if (!supabaseConfig()) return (process.env.NEWS_FEEDS ?? "").split(",").map((x) => x.split("|")).filter(([, u]) => u).map(([name, url]) => ({ name, url }));
+  const { data } = await serviceClient().from("data_connections").select("name,url,mapping");
+  return (data ?? []).filter((c) => (c.mapping as { news?: boolean } | null)?.news).map((c) => ({ name: c.name as string, url: c.url as string }));
+}
+
+const feedCache = new Map<string, { at: number; items: FeedItem[] }>();
+/** Each feed fetched at most every 15 minutes, all at once, each within 8 seconds; a feed that fails is named, not fatal. */
+export async function searchTrustedNews(words: string, fetchImpl?: typeof fetch): Promise<{ results: Candidate[]; failed: string[]; feeds: number }> {
+  const feeds = await trustedFeeds();
+  const failed: string[] = [];
+  const all = await Promise.all(
+    feeds.map(async (f) => {
+      const hit = feedCache.get(f.url);
+      if (hit && Date.now() - hit.at < 15 * 60_000) return hit.items;
+      try {
+        const items = parseFeed(await getOnce(f.url, "application/rss+xml, application/atom+xml, application/xml, text/xml", fetchImpl, 8_000), f.name);
+        feedCache.set(f.url, { at: Date.now(), items });
+        return items;
+      } catch {
+        failed.push(f.name);
+        return hit?.items ?? [];
+      }
+    }),
+  );
+  return { results: newsAbout(all.flat(), words), failed, feeds: feeds.length };
+}
+
 /** After GDELT fails, don't make every search wait on it again for five minutes. */
 let gdeltDownUntil = 0;
 const gdeltCache = new Map<string, { at: number; results: Candidate[] }>();
@@ -278,7 +313,21 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
       // Too strict for this topic? Fall back to matching any of the words.
       return strict.length ? strict : parseCtGov(JSON.parse(await get(ctGovSearchUrl(ctgov(), plainWords, { ongoingOnly: true, pageSize: 8 }), "application/json", fetchImpl)));
     }),
-    !on.has("gdelt") ? null : run("news", "Latest news", "Coverage from the last 30 days: official sources first, then health and science news, then major news organizations; newest first within each. News, not peer-reviewed: use it for context, and find the original study (GDELT)", async () => searchNews(plainWords, fetchImpl)),
+    !on.has("newsfeeds") && !on.has("gdelt")
+      ? null
+      : (async (): Promise<LandscapeSection> => {
+          // Trusted feeds, plus GDELT's wider net when chosen; a story found by both shows once.
+          const [trusted, wide] = await Promise.all([
+            on.has("newsfeeds") ? searchTrustedNews(plainWords, fetchImpl) : null,
+            on.has("gdelt") ? searchNews(plainWords, fetchImpl).then((r) => ({ r, e: "" }), (e) => ({ r: [] as Candidate[], e: e instanceof SearchError ? e.message : "GDELT failed." })) : null,
+          ]);
+          const seen = new Set<string>();
+          const results = [...(trusted?.results ?? []), ...(wide?.r ?? [])].filter((c) => (seen.has(c.url) ? false : (seen.add(c.url), true)));
+          const from = [trusted && `${trusted.feeds} trusted feed${trusted.feeds === 1 ? "" : "s"}`, wide && "GDELT"].filter(Boolean).join(" and ");
+          const problems = [trusted?.failed.length ? `Not reached this time: ${trusted.failed.join(", ")}.` : "", wide?.e ?? ""].filter(Boolean).join(" ");
+          const none = trusted && trusted.feeds === 0 && !wide ? "No trusted news feeds yet: an administrator adds them in Curate → Live data → Trusted news feeds." : "";
+          return { key: "news", title: "Latest news", note: `From the last 30 days (${from}): official sources first, then health and science news, then other outlets. News, not peer-reviewed: use it for context, and find the original study.`, results, ...(none || problems ? { error: none || problems } : {}) };
+        })(),
     !on.has("bookshelf") ? null : run("reports", "Government reports", "NCBI Bookshelf, such as AHRQ evidence reviews (Europe PMC)", async () =>
       parseEuropePmc(JSON.parse(await get(europePmcSearchUrl(epmc(), `(${plainWords}) AND SRC:NBK`, { pageSize: 5 }), "application/json", fetchImpl, EPMC_TIMEOUT_MS))).filter((c) => c.kind === "report"),
     ),

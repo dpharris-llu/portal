@@ -22,6 +22,8 @@ export const fill = (template: string, item: unknown) =>
     const v = at(item, p.trim());
     // A list of plain values reads as a comma-separated list (PubMed's ids for the next step).
     if (Array.isArray(v)) return v.filter((x) => typeof x !== "object").join(",");
+    // XML text with attributes (an Atom title) reads as its text.
+    if (v && typeof v === "object" && "#text" in (v as object)) return String((v as Record<string, unknown>)["#text"]);
     return v === undefined || v === null || typeof v === "object" ? "" : String(v);
   }).replace(/\s+/g, " ").trim();
 
@@ -101,7 +103,11 @@ export function pointsFrom(data: unknown, m: DataMapping): LivePoint[] {
  */
 export function timeParts(t: string | undefined): TimelineDate | null {
   const m = /^(\d{4})[-/](\d{2})[-/](\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t ?? "");
-  if (!m) return null;
+  if (!m) {
+    // Other written dates (an RSS feed's "Tue, 25 Nov 2026 14:00:00 GMT"), in the viewer's time.
+    const d = t && /[a-z]{3}/i.test(t) ? new Date(t) : null;
+    return d && !Number.isNaN(d.getTime()) ? { year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), hour: d.getHours(), minute: d.getMinutes() } : null;
+  }
   return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]), ...(m[4] ? { hour: Number(m[4]), minute: Number(m[5]) } : {}) };
 }
 

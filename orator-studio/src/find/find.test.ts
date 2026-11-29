@@ -138,6 +138,7 @@ describe("Discover landscape", () => {
       ["strongest", 2, false],
       ["newest", 0, false],
       ["ongoing", 1, false],
+      ["news", 0, true], // no trusted feeds set up in this test: the section says so
       ["reports", 0, true],
     ]);
     const esearch = seen.filter((x) => x.includes("esearch"));

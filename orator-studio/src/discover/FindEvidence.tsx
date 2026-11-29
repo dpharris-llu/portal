@@ -61,7 +61,7 @@ function ResultCard({ c, kept, busy, onKeep, onOriginal }: { c: Candidate; kept:
       </span>
       {c.abstract && (
         <details>
-          <summary className="small">{c.provider === "clinicaltrials" ? "Summary" : "Abstract"}</summary>
+          <summary className="small">{c.provider === "clinicaltrials" || c.kind === "news" ? "Summary" : "Abstract"}</summary>
           <p className="small" style={{ margin: "6px 0 0", whiteSpace: "pre-line" }}>{c.abstract}</p>
         </details>
       )}

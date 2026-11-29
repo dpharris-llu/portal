@@ -49,6 +49,16 @@ export const CATALOG: CatalogSource[] = [
     standard: false,
   },
   {
+    id: "newsfeeds",
+    name: "Trusted news",
+    owner: "The agencies and outlets an administrator chose (FDA, NIH, WHO, health journalism, Adventist news)",
+    kind: "news",
+    covers: "The latest news on a topic from trusted feeds: context and leads, never proof. Labeled news, not peer-reviewed; each story traced to its original study where there is one",
+    access: "The headline, outlet, date and summary, with a link; kept as a dated news source",
+    status: "live",
+    standard: true,
+  },
+  {
     id: "gdelt",
     name: "News (GDELT)",
     owner: "The GDELT Project",

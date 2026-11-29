@@ -161,3 +161,5 @@ Anyone signed in can then use it in Pages: on a timeline, chart or big number, c
 
 **Latest news (GDELT):** nothing to set up for Find evidence (its "Latest news" section searches GDELT from the server). For news on a page: Curate → Live data → **Latest news (GDELT)…** → a topic and how far back → **Set up** → **Approve api.gdeltproject.org** → **Fetch a sample** → **Save**; use it on Cards or Key points. Every story is labeled news, not peer-reviewed.
 
+**Trusted news feeds:** Curate → Live data → **Trusted news feeds**. Click a suggested feed (FDA, NIH, WHO, KFF Health News, STAT, ScienceDaily, Adventist Review) or **+ Another feed…** for any RSS or Atom address → **Approve** its host if asked → **Fetch a sample** (feed addresses change: this confirms it works) → **Save**. Find evidence's **Latest news** section then draws on them: the last 30 days, filtered by the topic, official sources first. GDELT stays available as an extra (tick it under Where to search).
+
