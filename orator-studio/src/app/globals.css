@@ -114,7 +114,8 @@ label.inline input { width: auto; }
 .side-nav { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: var(--nav-w); background: var(--panel); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
 body:has(.side-nav) { padding-left: var(--nav-w); }
 body:has(.side-nav.compact) { padding-left: var(--rail-w); }
-.side-brand { display: flex; align-items: center; padding: 4px 12px 20px; text-decoration: none; min-height: 44px; }
+.side-brand { display: flex; align-items: center; gap: 8px; padding: 4px 12px 20px; text-decoration: none; min-height: 44px; }
+.brand-mark { flex: 0 0 auto; width: 28px; height: 28px; }
 .brand-mono { display: none; font-family: var(--serif); font-size: 22px; font-weight: 700; color: var(--navy); }
 .brand-mono span { color: var(--red); }
 .side-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--r-control); color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; }

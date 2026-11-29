@@ -46,8 +46,9 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
   return (
     <nav className={compact ? "side-nav compact" : "side-nav"} aria-label="Modules">
       <Link href="/" className="side-brand" aria-label="OratorStudio home">
+        {/* The mark: three rooms turning around a gold hub. */}
+        <img className="brand-mark" src="/brand/mark.svg" alt="" width={28} height={28} />
         <span className="brand-full"><Wordmark size={20} /></span>
-        <span className="brand-mono" aria-hidden="true">O<span>S</span></span>
       </Link>
       {items.map((m) => (
         <Link key={m.key} href={m.href} className="side-link" aria-current={current === m.key ? "page" : undefined}>

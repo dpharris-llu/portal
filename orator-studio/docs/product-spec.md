@@ -903,6 +903,8 @@ The first built-in theme uses the LLU palette, with every color tagged by its sa
 
 ## Appendix B. Name and logo
 
+> **Mark chosen, November 29, 2026.** The product owner chose the mark of **three ribbons turning around a gold center**: the three uses (talk, paper, research plan) around the hub (the Body of Knowledge). It is the favicon, the tab and home-screen icon, and sits beside the wordmark. A working vector version is in `public/brand/mark.svg` (drawn from the concept art, flat with light gradients and a narrow gap where each ribbon passes the next); a designer should refine it before release, with a lookalike and trademark check. The product's name (OratorStudio, or ScholarCentral with the Hub, Lectern, Desk and Lab) is still open; nothing has been renamed.
+
 **Name.** OratorStudio replaces the earlier working name, LecternAI. It has not yet been through a trademark search. Before the name is public, run a trademark search, check domains and app store listings, and decide who files. LLU would own any mark.
 
 **Tagline and motto.** The tagline is "Ideas first. Slides follow." It restates design principles 1 and 4: the evidence and the author's assertions come first, and the slides follow from them. The motto, "Create. Present. Engage.", predates the four modules. A motto that names them, "Curate. Build. Present. Engage.", is proposed. The line for Curate is "Curate the evidence. Hone your message. Each point backed by evidence, every fact traceable to its source." "Orator's Sidekick" was considered as a name and not adopted.
