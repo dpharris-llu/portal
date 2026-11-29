@@ -14,6 +14,11 @@ import { CATALOG, cleanSelection, LIVE, sourceName } from "@/find/catalog";
 import { knowledge } from "@/knowledge/client";
 import type { Source, Fact } from "@/knowledge/types";
 import { candidateDoc, post } from "./candidates";
+import { topicTerms } from "@/find/newsfeeds";
+
+/** Where the research behind a news story is looked for: never news again. */
+const RESEARCH = ["pubmed", "openalex", "clinicaltrials", "bookshelf"];
+const NEWS_WORDS = new Set(["report", "reported", "say", "said", "find", "found", "finding", "link", "linked", "show", "shown", "suggest", "study", "research", "researcher", "scientist", "expert", "less", "more", "rise", "rising", "fall", "falling", "lower", "higher", "help", "may", "could", "might", "today", "week", "year", "data", "survey", "highlight", "warn", "announce", "release", "unveil", "launch", "reveal", "says"]);
 import { ReadSource, type SourceDoc } from "./ReadSource";
 import { Drawer } from "@/components/Drawer";
 
@@ -92,7 +97,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
   const [showSources, setShowSources] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [reading, setReading] = useState<{ c: Candidate; doc: SourceDoc } | null>(null);
+  const [reading, setReading] = useState<{ c: Candidate; doc: SourceDoc; story?: Candidate } | null>(null);
   const [recent, setRecent] = useState<SearchRecord[]>([]);
   const [shownFrom, setShownFrom] = useState<string | null>(null);
 
@@ -151,14 +156,24 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
     }
   }, [autoRun, want, start, transport]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // "Find the original study": search again with the story's headline, research sources only.
-  const [pendingOriginal, setPendingOriginal] = useState<string | null>(null);
-  useEffect(() => {
-    if (pendingOriginal && want === pendingOriginal) {
-      setPendingOriginal(null);
-      void discover();
+  /**
+   * "Find the original study": the research behind a news story, searched in
+   * research sources only, in a panel over the results, so the search and
+   * its news stay as they were. A study kept from there notes the story.
+   */
+  const [original, setOriginal] = useState<{ story: Candidate; sections: LandscapeSection[] | null; error?: string } | null>(null);
+  async function findOriginal(story: Candidate) {
+    setOriginal({ story, sections: null });
+    // Headline words that describe the story, not the study ("report", "links", "less"), would make every database miss it.
+    const terms = topicTerms(story.title).filter((w) => !NEWS_WORDS.has(w)).slice(0, 5).join(" ");
+    const research = RESEARCH.filter((id) => LIVE.some((l) => l.id === id));
+    try {
+      const { sections } = await post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: terms || story.title, words: story.title.slice(0, 300), plain: terms || story.title, sources: research });
+      setOriginal((o) => (o && o.story.id === story.id ? { story, sections } : o));
+    } catch (e) {
+      setOriginal((o) => (o && o.story.id === story.id ? { story, sections: [], error: e instanceof Error ? e.message : String(e) } : o));
     }
-  }, [pendingOriginal, want]); // eslint-disable-line react-hooks/exhaustive-deps
+  }
 
   function toggleSource(id: string) {
     const next = cleanSelection(scope.includes(id) ? scope.filter((x) => x !== id) : [...scope, id]);
@@ -244,13 +259,13 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
     }
   }
 
-  async function choose(c: Candidate) {
+  async function choose(c: Candidate, story?: Candidate) {
     setError("");
     setBusy(c.access === "full text" ? "Getting the full text from PubMed Central…" : "");
     try {
       const { doc, note } = await candidateDoc(c);
       if (note) setError(note);
-      setReading({ c, doc });
+      setReading({ c, doc, ...(story ? { story } : {}) });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -261,6 +276,33 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
   const total = sections?.reduce((n, s) => n + s.results.length, 0) ?? 0;
   return (
     <section className="stack" style={{ gap: 12 }} aria-label="Find evidence">
+      {original && (
+        <Drawer title="The study behind this story" onClose={() => setOriginal(null)}>
+          <div className="notice stack" style={{ gap: 4 }}>
+            <span className="small muted">Looking for the research this story reports:</span>
+            <strong>{original.story.title}</strong>
+            <span className="small">{[original.story.venue, original.story.badges.find((b) => /\d{4}$/.test(b))].filter(Boolean).join(" · ")} · <a href={original.story.url} target="_blank" rel="noopener noreferrer">Read the story</a></span>
+            <span className="small muted">Searched in research sources only: {RESEARCH.filter((id) => LIVE.some((l) => l.id === id)).map(sourceName).join(", ")}. Read the story to check names, journals or dates it mentions; the best match may not be first.</span>
+          </div>
+          {original.sections === null ? (
+            <p className="small" role="status">Searching…</p>
+          ) : (
+            <>
+              {original.error && <p className="small error" role="alert">{original.error}</p>}
+              {original.sections.filter((sec) => sec.results.length || sec.error).map((sec) => (
+                <div key={sec.key} className="stack" style={{ gap: 6 }}>
+                  <strong className="small">{sec.title} ({sec.results.length})</strong>
+                  {sec.error && <p className="small warn-text" style={{ margin: 0 }}>{sec.error}</p>}
+                  <ul className="candidates">
+                    {sec.results.slice(0, 6).map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => void choose(c, original.story)} />)}
+                  </ul>
+                </div>
+              ))}
+              {original.sections.every((sec) => !sec.results.length && !sec.error) && !original.error && <p className="small muted">Nothing found from the headline alone. Read the story for the study&apos;s authors or journal, and search for those.</p>}
+            </>
+          )}
+        </Drawer>
+      )}
       {reading && (
         <Drawer title={`Read and keep: ${reading.doc.meta?.short ?? reading.c.title}`} onClose={() => setReading(null)}>
           <p className="small" style={{ margin: 0 }}>
@@ -273,7 +315,10 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             onKeep={async (source, facts) => {
               setBusy("Keeping…");
               try {
-                const { source: kept, facts: keptFacts } = await k.keepSource(source, facts);
+                // Kept as the study behind a news story: say which, so the trail isn't lost.
+                const st = reading.story;
+                const from = st ? `Found as the study behind “${st.title}” (${[st.venue, st.published && new Date(`${st.published}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(", ")}).` : "";
+                const { source: kept, facts: keptFacts } = await k.keepSource(from ? { ...source, annotation: [source.annotation, from].filter(Boolean).join(" ") } : source, facts);
                 onKept(kept, keptFacts);
                 setReading(null);
               } catch (e) {
@@ -367,7 +412,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             {sec.error && <p className="small warn-text" style={{ margin: 0 }}>{sec.error}</p>}
             {!sec.error && sec.results.length === 0 && <p className="small muted" style={{ margin: 0 }}>None found.</p>}
             <ul className="candidates">
-              {list.map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => (c.kind === "news" ? void keepNews(c) : choose(c))} onOriginal={() => { setWant(c.title); setPendingOriginal(c.title); }} />)}
+              {list.map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => (c.kind === "news" ? void keepNews(c) : choose(c))} onOriginal={() => void findOriginal(c)} />)}
             </ul>
             {sec.results.length > SHOW && (
               <button className="small ghost" onClick={() => setOpen((o) => { const n = new Set(o); if (all) n.delete(sec.key); else n.add(sec.key); return n; })}>
