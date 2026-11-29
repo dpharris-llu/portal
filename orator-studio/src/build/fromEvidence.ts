@@ -97,6 +97,12 @@ export function draftFromEvidence(form: FormId, page: Slide, items: Evidence[], 
     }
     case "comparison":
       return { blocks: others.length ? others : blocksForForm("comparison"), notes, note: "Fill the comparison from the evidence below." };
+    case "cards": {
+      if (!supports.length) return null;
+      return { blocks: [{ id: keep("cards")?.id ?? newId("b"), type: "cards", cards: supports.slice(0, 6).map((e) => ({ heading: "", text: `${e.fact.text} (${where(e)})` })) }], notes };
+    }
+    default:
+      return null;
   }
 }
 

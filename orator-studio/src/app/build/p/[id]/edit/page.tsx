@@ -27,7 +27,7 @@ import { getTheme } from "@/theme/llu";
 import { layoutSlide } from "@/layout/engine";
 import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "@/build/outline";
 import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/pageTypes";
-import { blocksForForm, FORMS, formOf, guessForm, pageInForm, type FormId } from "@/build/forms";
+import { blocksForForm, FIXED_SHAPE, formOf, formsFor, guessForm, pageInForm, type FormId } from "@/build/forms";
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
 import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
@@ -233,7 +233,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
     }
     replacePage(old, { ...fresh, claim: old.claim || fresh.claim, notes: old.notes.trim() ? old.notes : fresh.notes }, `Redrafted the page as ${pageType(i.page_type).name}`);
   }
-  const setForm = (old: Slide, form: FormId) => replacePage(old, pageInForm(old, form), `Shown as ${formOf(form).name}`);
+  const setForm = (old: Slide, form: FormId) => replacePage(old, pageInForm(old, form), `Shown as ${formsFor(old.pageType).find((f) => f.id === form)?.name ?? formOf(form).name}`);
   /** Build the page from its linked facts, in its form (only what the facts say). */
   function draftFromFacts(old: Slide, items: Evidence[], pick?: string) {
     const r = draftFromEvidence(guessForm(old), old, items, pick);
@@ -487,7 +487,7 @@ function ItemPage({ k, item, page, frame, theme, pace, act, onDraft, onRedraft, 
         </label>
         {item.intent && <span className="small muted" style={{ flex: 1 }}>{item.suggested_by === "claude" ? "Suggested: " : "Intent: "}{item.intent}</span>}
       </div>
-      {page && item.page_type === "assertion" && page.pageType === "assertion" && <FormSwitch current={guessForm(page)} onChange={onForm} />}
+      {page && !FIXED_SHAPE.has(item.page_type) && !FIXED_SHAPE.has(page.pageType ?? "") && <FormSwitch pageType={item.page_type} current={guessForm(page)} onChange={onForm} />}
       {page ? (
         <PageCanvas key={page.id} page={page} frame={frame} theme={theme} commit={commit} onHeadline={onHeadline} under={item.page_type !== "references" ? evidence : undefined} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
       ) : (
@@ -598,18 +598,19 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
   );
 }
 
-/** How the assertion is shown (F-152): switching redraws the page under the same headline, keeping blocks that fit. */
-function FormSwitch({ current, onChange }: { current: FormId; onChange: (f: FormId) => void }) {
+/** How the page shows what it says (F-152): switching redraws it under the same headline, carrying over what's written and setting aside the rest. */
+function FormSwitch({ pageType, current, onChange }: { pageType: string; current: FormId; onChange: (f: FormId) => void }) {
+  const forms = formsFor(pageType);
   return (
     <div className="stack" style={{ gap: 4 }}>
-      <div className="form-switch" role="radiogroup" aria-label="Form of this assertion page">
-        {FORMS.map((f) => (
+      <div className="form-switch" role="radiogroup" aria-label="Content of this page">
+        {forms.map((f) => (
           <button key={f.id} role="radio" aria-checked={current === f.id} className={current === f.id ? "small primary" : "small"} title={f.use} onClick={() => current !== f.id && onChange(f.id)}>
             {f.name}
           </button>
         ))}
       </div>
-      <span className="small muted">{formOf(current).use}.</span>
+      <span className="small muted">{(forms.find((f) => f.id === current) ?? formOf(current)).use}.</span>
     </div>
   );
 }

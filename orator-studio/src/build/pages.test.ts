@@ -27,7 +27,7 @@ describe("pages from the outline (F-152 to F-154)", () => {
     const title = draftItemPage(ask.items[0], p, o);
     expect(title).toMatchObject({ claim: "Protected rest", itemId: ask.items[0].id, pageType: "title" });
     expect(title.blocks[0]).toMatchObject({ type: "bullets", items: ["Board retreat · December 3, 2026", "For Hospital board"] });
-    expect(draftItemPage(ask.items[1], p, o).blocks[0]).toMatchObject({ items: ["The ask", "Why"] });
+    expect(draftItemPage(ask.items[1], p, o)).toMatchObject({ form: "cards", blocks: [{ type: "cards", cards: [{ value: "1", heading: "The ask" }, { value: "2", heading: "Why" }] }] });
     const assertion = draftItemPage(why.items[0], p, o);
     expect(assertion.claim).toBe(""); // the author writes it
     expect(assertion.notes).toBe("Intent: Your assertion on rest and burnout");

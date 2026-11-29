@@ -15,7 +15,7 @@ import { newId } from "@/model/ids";
 import type { OutlineItem, OutlineSection, Presentation } from "@/knowledge/types";
 import { ordered, type Outline } from "./outline";
 import { pageType } from "./pageTypes";
-import { blocksForForm, DEFAULT_FORM } from "./forms";
+import { blocksForForm, startingForm } from "./forms";
 
 export const pagesDeckId = (presentationId: string) => `pages-${presentationId}`;
 
@@ -34,45 +34,32 @@ export function headlineFor(item: Pick<OutlineItem, "page_type" | "label">, p: P
   return fixed[item.page_type] ?? "";
 }
 
-/** A first draft of an item's page, from its type: a starting point the author fills in. */
+/** A first draft of an item's page: its headline, and its type's starting content form, for the author to fill in. */
 export function draftItemPage(item: OutlineItem, p: Presentation, o: Outline): Slide {
   const claim = headlineFor(item, p);
   const extra: Partial<Slide> = { itemId: item.id, pageType: item.page_type, notes: item.intent ? `Intent: ${item.intent}` : "" };
+  // Pages with their own fixed shape.
   switch (item.page_type) {
     case "title": {
       const line = dateLine(p);
       return slide(claim, line || p.audience ? [b({ type: "bullets", items: [...(line ? [line] : []), ...(p.audience ? [`For ${p.audience}`] : [])] })] : [], extra);
     }
-    case "agenda":
-      return slide(claim, [b({ type: "bullets", items: ordered(o).map((s) => s.section.title).filter(Boolean) })], extra);
-    case "objectives":
-      return slide(claim, [b({ type: "bullets", items: ["By the end, you will be able to…", ""] })], extra);
-    case "key_points":
-    case "summary":
-    case "process":
-    case "backup":
-      return slide(claim, [b({ type: "bullets", items: [""] })], extra);
-    case "references":
-      return slide(claim, [b({ type: "bullets", items: ["Sources will be listed here as evidence is linked."] })], extra);
-    case "image":
-      return slide(claim, [b({ type: "image", src: "", alt: "" })], extra);
     case "poll":
       return slide(claim, [b({ type: "poll", poll: "choice", question: claim, options: ["", ""] })], extra);
     case "knowledge_check":
       return slide(claim || "Check your understanding", [b({ type: "poll", poll: "choice", question: "", options: ["", "", ""], check: { correct: -1, explanation: "", cites: [], approved: false } })], extra);
-    case "assertion":
-      return slide(claim, blocksForForm(DEFAULT_FORM), { ...extra, form: DEFAULT_FORM });
     case "qa":
     case "acknowledgments":
-    case "hook":
-    case "story":
-    case "call_to_action":
-    case "definition":
-    case "activity":
-    case "disclosures":
-    default:
       return slide(claim, [], extra);
   }
+  // Everything else: a headline and a content form, starting with the type's usual one.
+  const form = startingForm(item.page_type);
+  let blocks = blocksForForm(form);
+  if (item.page_type === "agenda") blocks = [b({ type: "cards", cards: ordered(o).map((s) => s.section.title).filter(Boolean).map((title, i) => ({ value: String(i + 1), heading: title, text: "" })) })];
+  else if (item.page_type === "process") blocks = [b({ type: "cards", cards: [1, 2, 3].map((n) => ({ value: String(n), heading: "", text: "" })) })];
+  else if (item.page_type === "objectives") blocks = [b({ type: "bullets", items: ["By the end, you will be able to…", ""] })];
+  else if (item.page_type === "references") blocks = [b({ type: "bullets", items: ["Sources will be listed here as evidence is linked."] })];
+  return slide(claim, blocks, { ...extra, form });
 }
 
 export const draftSectionPage = (section: OutlineSection): Slide => slide(section.title, [], { sectionId: section.id, pageType: "section" });

@@ -1,13 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { blocksForForm, FORMS, guessForm, pageInForm } from "./forms";
+import { blocksForForm, FIXED_SHAPE, FORMS, formsFor, guessForm, pageInForm, startingForm } from "./forms";
 import { chooseLayout } from "@/layout/engine";
 import type { Slide } from "@/model/types";
 
 const page = (blocks: Slide["blocks"], form?: string): Slide => ({ id: "s1", claim: "Weekly rest lowers burnout", intent: "inform", blocks, notes: "Keep it short.", flags: {}, itemId: "i1", pageType: "assertion", ...(form ? { form } : {}) });
 
 describe("assertion page forms (F-152)", () => {
-  it("has the six agreed forms", () => {
-    expect(FORMS.map((f) => f.id)).toEqual(["evidence", "big_number", "chart", "comparison", "quote", "case"]);
+  it("has the agreed content forms, named for evidence on assertion pages", () => {
+    expect(FORMS.map((f) => f.id)).toEqual(["evidence", "cards", "big_number", "chart", "comparison", "image", "quote", "text", "case"]);
+    expect(formsFor("assertion")[0].name).toBe("Headline with evidence");
+    expect(formsFor("summary")[0].name).toBe("Key points");
+    expect([startingForm("agenda"), startingForm("hook"), startingForm("story"), startingForm("definition"), startingForm("summary")]).toEqual(["cards", "big_number", "case", "quote", "evidence"]);
+    expect(FIXED_SHAPE.has("poll") && FIXED_SHAPE.has("title") && !FIXED_SHAPE.has("agenda")).toBe(true);
+  });
+
+  it("carries what's written into the new form: points to cards and back, a card's number to a big number", () => {
+    const start = page([{ id: "b1", type: "bullets", items: ["Rest: one protected day a week", "Sleep"] }], "evidence");
+    const asCards = pageInForm(start, "cards");
+    expect(asCards.blocks[0]).toMatchObject({ type: "cards", cards: [{ heading: "Rest", text: "one protected day a week" }, { heading: "Sleep", text: "" }] });
+    // Switching back restores the original points, set aside unchanged.
+    expect(pageInForm(asCards, "evidence").blocks[0]).toMatchObject({ id: "b1", items: ["Rest: one protected day a week", "Sleep"] });
+    const numbered = page([{ id: "c1", type: "cards", cards: [{ value: "38%", heading: "Burnout", text: "after six months" }] }], "cards");
+    expect(pageInForm(numbered, "big_number").blocks[0]).toMatchObject({ type: "stat", value: "38%", label: "Burnout: after six months" });
   });
 
   it("drafts empty blocks: no made-up numbers", () => {
