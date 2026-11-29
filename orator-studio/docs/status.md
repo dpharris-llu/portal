@@ -50,7 +50,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 | **No backwards compatibility while nothing is in real use** | Product owner, November 28, 2026: old addresses aren't kept; forwarding pages removed |
 | **Present and Engage merged, named Engage** | Product owner, November 28, 2026: engaging the room is the purpose of presenting. One Engage page: each presentation with Present and Present with the room (starts the audience session); after-the-talk results (F-158) will gather there |
 | **Menu: Build, Engage; then "Your collections": Library and Body of Knowledge** | Product owner, November 28, 2026: Build is now Curate; "we're discovering all along". Discover becomes the Body of Knowledge page (/knowledge), leading with your sources, then ways to add; Explore an idea moved into Build. Curate leaves the menu (its pages stay, reachable from links) |
-| **Topics become tags on assertions and sources** | Product owner, November 28, 2026: a topic is a label, not a container; an assertion can have several. Claude keeps tags tidy; tags are assigned upward. Not built yet |
+| **Topics become tags on assertions and sources** | Product owner, November 28, 2026: a topic is a label, not a container; an assertion can have several. Claude keeps tags tidy. **Tags trickle up** (November 29, 2026): tagging an assertion tags the sources whose facts support it; a source can also be tagged directly. Not built yet |
 | **Sharing is on presentations** | Product owner, November 28, 2026: can view, can comment, can edit; when other users are addressed |
 | **Minutes set a budget** | A pace per type (about 1 minute a page for lectures, 2 for board briefings); the outline warns when it runs over |
 | **Ingestion reads Office files in the browser** (.docx in sections at headings, .pptx per slide with speaker notes, .xlsx per sheet) | Sermons and lectures live in Word and PowerPoint; reading them in the browser keeps uploads private and needs no new library (the app already unzips PPTX). Quotes are checked against those parts like PDF pages. Old binary formats are saved as the newer ones first |
@@ -134,7 +134,7 @@ Paused for a change of direction; picked up again only when the product owner sa
 - [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
 
 **Tags (replacing topic containers)**
-- [ ] Tags on assertions and sources (several each); a topic page becomes a view of a tag (sources, facts, observations, assertions); Claude suggests tags and merges near-duplicates; tags assigned upward along the evidence; move existing topics to tags; "Save to Topic Library" becomes tagging a section
+- [ ] Tags on assertions and sources (several each); a topic page becomes a view of a tag (sources, facts, observations, assertions); Claude suggests tags and merges near-duplicates; tags trickle up from an assertion to the sources of the facts linked to it (shown as inherited, not stored as the source's own); move existing topics to tags; "Save to Topic Library" becomes tagging a section
 
 **Other users**
 - [ ] Sharing a presentation: can view, can comment, can edit (replaces sharing topics); with collaborators' Claude limits (F-127)
