@@ -56,7 +56,8 @@ export const CATALOG: CatalogSource[] = [
     covers: "The latest news coverage of a topic worldwide (English): context and leads, never proof. Labeled news, not peer-reviewed; each story traced to its original study where there is one",
     access: "The headline, outlet and date, with a link; kept as a dated news source",
     status: "live",
-    standard: true,
+    // Off unless chosen: GDELT allows one request every five seconds per address and often refuses shared cloud servers like Vercel's.
+    standard: false,
   },
   {
     id: "clinicaltrials",

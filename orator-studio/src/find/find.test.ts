@@ -138,7 +138,6 @@ describe("Discover landscape", () => {
       ["strongest", 2, false],
       ["newest", 0, false],
       ["ongoing", 1, false],
-      ["news", 0, true], // the stand-in answers GDELT with something that isn't its JSON: that section says so, alone
       ["reports", 0, true],
     ]);
     const esearch = seen.filter((x) => x.includes("esearch"));
