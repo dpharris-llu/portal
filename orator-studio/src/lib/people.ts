@@ -61,6 +61,8 @@ async function allUsers(db: SupabaseClient): Promise<User[]> {
 export type Person = {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   admin: boolean;
   invitedAt: string | null;
   invitedBy: string | null;
@@ -88,6 +90,8 @@ export async function listPeople(): Promise<Person[]> {
       return {
         id: u.id,
         email: u.email ?? "",
+        firstName: String(u.user_metadata?.first_name ?? ""),
+        lastName: String(u.user_metadata?.last_name ?? ""),
         admin: adminIds.has(u.id),
         invitedAt: (inv?.created_at as string) ?? null,
         invitedBy: inv?.invited_by ? (emailOf.get(inv.invited_by as string) ?? null) : null,
@@ -100,20 +104,33 @@ export async function listPeople(): Promise<Person[]> {
 }
 
 /** Invite someone: create their account (their own space comes with it) and record who invited them. */
-export async function invite(emailIn: string, by: User, note?: string, origin?: string): Promise<{ email: string; existing: boolean; link: string | null }> {
+export type Name = { firstName: string; lastName: string };
+const cleanName = (n: Name) => ({ first_name: n.firstName.trim().slice(0, 80), last_name: n.lastName.trim().slice(0, 80) });
+
+/** Set someone's first and last name (kept with their account). */
+export async function setName(userId: string, name: Name): Promise<void> {
+  const db = serviceClient();
+  const { data } = await db.auth.admin.getUserById(userId);
+  const { error } = await db.auth.admin.updateUserById(userId, { user_metadata: { ...(data.user?.user_metadata ?? {}), ...cleanName(name) } });
+  if (error) throw new PeopleError(`Couldn't save the name (${error.message}).`, 502);
+}
+
+export async function invite(emailIn: string, by: User, name: Name, note?: string, origin?: string): Promise<{ email: string; firstName: string; existing: boolean; link: string | null }> {
   const email = normalEmail(emailIn);
   if (!validEmail(email)) throw new PeopleError("That isn't a valid email address.");
+  if (!name.firstName.trim() || !name.lastName.trim()) throw new PeopleError("Give their first and last name.");
   const db = serviceClient();
   const existing = (await allUsers(db)).find((u) => normalEmail(u.email ?? "") === email);
   let userId = existing?.id;
-  if (!existing) {
-    const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true });
+  if (existing) await setName(existing.id, name);
+  else {
+    const { data, error } = await db.auth.admin.createUser({ email, email_confirm: true, user_metadata: cleanName(name) });
     if (error || !data.user) throw new PeopleError(`Couldn't create the account (${error?.message ?? "unknown error"}).`, 502);
     userId = data.user.id;
   }
   const { error } = await db.from("invitations").insert({ email, user_id: userId, invited_by: by.id, ...(note ? { note: note.slice(0, 300) } : {}) });
   if (error) throw new PeopleError(`The account exists, but the invitation wasn't recorded (${error.message}). Run supabase/migrations/0005_invites.sql.`, 502);
-  return { email, existing: Boolean(existing), link: origin ? await signInLink(email, origin).catch(() => null) : null };
+  return { email, firstName: name.firstName.trim(), existing: Boolean(existing), link: origin ? await signInLink(email, origin).catch(() => null) : null };
 }
 
 /**

@@ -6,7 +6,7 @@
 import type { Author, Block, DataSource, Deck, DeckMeta, Id, Paper, Section, Slide } from "./types";
 import { newId } from "./ids";
 
-type Patchable = Pick<Slide, "claim" | "intent" | "notes" | "flags" | "freeform" | "layoutOverride" | "importNotes">;
+type Patchable = Pick<Slide, "claim" | "intent" | "notes" | "flags" | "freeform" | "layoutOverride" | "importNotes" | "pageType" | "form">;
 /** A field set to null is removed. (Not undefined: that would vanish when the log is stored as JSON.) */
 export type SlidePatch = { [K in keyof Patchable]?: Patchable[K] | null };
 

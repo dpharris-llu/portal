@@ -346,13 +346,28 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
             <>
               {note && <p className="small notice" style={{ marginTop: 0 }}>{note}</p>}
               <ItemPage key={item.id} k={k} item={item} page={page} frame={page ? frameFor(deck, page.id) : undefined} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit}
-                evidence={item.page_type === "knowledge_check" ? (
+                evidence={item.page_type === "poll" ? undefined : item.page_type === "knowledge_check" ? (
                   (() => {
+                    // Facts linked to the check itself come first; otherwise the section's assertions'; otherwise the whole talk's.
                     const inSection = o.items.filter((x) => x.section_id === item.section_id && x.page_type === "assertion");
+                    const own = evidenceFor(item.id, ev);
                     const sectionFacts = inSection.flatMap((x) => evidenceFor(x.id, ev));
-                    const facts = sectionFacts.length ? sectionFacts : o.items.flatMap((x) => evidenceFor(x.id, ev));
+                    const facts = own.length ? own : sectionFacts.length ? sectionFacts : o.items.flatMap((x) => evidenceFor(x.id, ev));
                     const unique = facts.filter((e, i) => facts.findIndex((f) => f.fact.id === e.fact.id) === i);
                     return (
+                      <>
+                      <ItemEvidence
+                        k={k}
+                        item={item}
+                        sectionTitle={o.sections.find((s) => s.id === item.section_id)?.title ?? ""}
+                        items={own}
+                        onChanged={() => void loadEvidence()}
+                        canDraft={false}
+                        numberPick={false}
+                        onDraft={() => undefined}
+                        heading="Facts for this check"
+                        hint={own.length ? "Claude writes the question from these facts." : sectionFacts.length ? `None linked here yet, so Claude uses the ${sectionFacts.length} fact${sectionFacts.length === 1 ? "" : "s"} linked to this section's assertions. Link facts here to choose exactly what it tests.` : "Link the facts this check should test: find new evidence, or link facts from your Body of Knowledge."}
+                      />
                       <CheckDrafter
                         facts={unique}
                         assertions={inSection.map((x) => x.label).filter((t) => t.trim())}
@@ -365,6 +380,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                           setNote(problems.length ? `Check before approving: ${problems.join(" ")}` : "Drafted. Read it, edit if needed, then approve it below.");
                         }}
                       />
+                      </>
                     );
                   })()
                 ) : (
@@ -444,7 +460,17 @@ function ItemPage({ k, item, page, frame, theme, pace, act, onDraft, onRedraft, 
       <div className="row pe-item-bar">
         <label className="small">
           Page type{" "}
-          <select value={item.page_type} onChange={(e) => act("Saving…", () => k.updateItem(item.id, { page_type: e.target.value }))}>
+          <select value={item.page_type} onChange={(e) => {
+            const t = e.target.value;
+            void act("Saving…", () => k.updateItem(item.id, { page_type: t }));
+            // A poll has no right answer; a knowledge check has one. Switching between them converts the question.
+            const poll = page?.blocks.find((b): b is PollBlock => b.type === "poll");
+            if (page && poll && (t === "poll" || t === "knowledge_check")) {
+              const { check, ...plain } = poll;
+              const next: PollBlock = t === "poll" ? (plain as PollBlock) : { ...poll, poll: "choice", check: check ?? { correct: -1, explanation: "", cites: [], approved: false } };
+              commit([{ kind: "block.replace", slideId: page.id, block: next }, { kind: "slide.update", slideId: page.id, patch: { pageType: t } }], t === "poll" ? "Made it a poll (no right answer)" : "Made it a knowledge check");
+            }
+          }}>
             {families.map((f) => (
               <optgroup key={f} label={FAMILY_NAME[f]}>
                 {PAGE_TYPES.filter((x) => x.family === f).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}

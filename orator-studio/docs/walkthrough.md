@@ -12,7 +12,7 @@ About 20 minutes on https://orator-studio-dusky.vercel.app. It checks the parts 
 
 1. Open the site and sign in. **Expect:** Home, with Build · Engage · Curate on the left.
 2. Top bar → **People**. **Expect:** the list of people, with you marked Admin.
-3. Invite your second address. **Expect:** an invitation letter that includes a sign-in link.
+3. Invite your second address, with a first and last name. **Expect:** an invitation letter that greets them by first name and includes a sign-in link; the name appears in the list (click a name to change it).
 4. Copy just the link, open a private (incognito) window, and paste it. **Expect:** a page with a **Sign in to OratorStudio** button; clicking it signs you in as the second person, with an empty Build.
 5. Close the private window. Back on People, click **Copy sign-in link** for that person. **Expect:** "Link copied".
 
@@ -21,9 +21,9 @@ About 20 minutes on https://orator-studio-dusky.vercel.app. It checks the parts 
 6. **Build → New presentation.** Choose Lecture, give it a title, a purpose and an audience, set 20 minutes, and create it. **Expect:** its **Plan**.
 7. **Suggest an outline** (Claude). **Expect:** within about 30 seconds, sections with items, each with a note on what it's for.
 8. In one assertion item, write an assertion of your own (for example, "Weekly rest lowers burnout among nurses").
-9. **Go to Pages**, then choose that item. Under the page: **Find evidence** → search → open a result → keep a few facts. **Expect:** the facts are listed under Evidence, and the item says "N facts from 1 source".
+9. **Go to Pages**, then choose that item. Under the page: **Find evidence** → search → open a result → keep a few facts; or **Link from your Body of Knowledge**. **Expect:** the facts are listed under Evidence, and the item says "N facts from 1 source". If linking fails, the panel now says why: send me that message.
 10. **Ask Claude to choose the form and draft it.** **Expect:** a drafted page whose numbers all come from your facts, or a clear message naming any number it refused.
-11. Add a **Knowledge check** item in the Plan, open it in Pages, link a fact or two to the section, and click **Draft with Claude**; then tick **Approved**. **Expect:** a question with one correct answer and an explanation, citing your facts.
+11. Add a **Knowledge check** item in the Plan, open it in Pages. Under **Facts for this check**, use **Link from your Body of Knowledge** to link a fact or two, then click **Draft with Claude** and tick **Approved**. **Expect:** a question with one correct answer and an explanation, citing your facts. (A **Poll** has no right answer: its page has no facts and no answer to mark.)
 12. Press **Ctrl+Z** twice, then **Ctrl+Shift+Z**. **Expect:** your last changes undo and redo.
 
 ## 3. Library and materials (3 min)

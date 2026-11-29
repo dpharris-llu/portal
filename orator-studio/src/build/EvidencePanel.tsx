@@ -25,7 +25,9 @@ export function queryFor(item: Pick<OutlineItem, "label" | "intent">, sectionTit
 
 const whereOf = (fact: Fact, source?: Source) => [source?.short || source?.title, fact.page !== null && fact.page !== undefined ? source?.page_labels?.[String(fact.page)] ?? `p. ${fact.page}` : ""].filter(Boolean).join(", ");
 
-export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude }: {
+export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint }: {
+  heading?: string;
+  hint?: string;
   k: Repo;
   item: OutlineItem;
   sectionTitle: string;
@@ -45,18 +47,24 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
   const query = queryFor(item, sectionTitle);
 
   async function linked(facts: Fact[], from: string) {
-    await k.linkItemFacts(item, facts.map((f) => f.id));
-    setMessage(`Linked ${facts.length} fact${facts.length === 1 ? "" : "s"} from ${from}.`);
+    try {
+      await k.linkItemFacts(item, facts.map((f) => f.id));
+      setMessage(`Linked ${facts.length} fact${facts.length === 1 ? "" : "s"} from ${from}.`);
+    } catch (e) {
+      // Never fail silently: say what the database said.
+      setMessage(`Couldn't link ${facts.length === 1 ? "the fact" : "the facts"}: ${e instanceof Error ? e.message : String(e)}`);
+    }
     onChanged();
   }
 
   return (
     <section className="pe-evidence stack" style={{ gap: 8 }} aria-label="Evidence">
       <div className="row" style={{ alignItems: "baseline" }}>
-        <strong style={{ flex: 1 }}>Evidence <span className={`small ${items.length ? "muted" : "warn-text"}`}>· {evidenceLine(items)}</span></strong>
+        <strong style={{ flex: 1 }}>{heading} <span className={`small ${items.length ? "muted" : "warn-text"}`}>· {items.length || heading === "Evidence" ? evidenceLine(items) : "none linked"}</span></strong>
         <button className="small primary" onClick={() => setFinding(true)}>Find evidence</button>
         <button className="small" onClick={() => setPicking(true)}>Link from your Body of Knowledge</button>
       </div>
+      {hint && <p className="small muted" style={{ margin: 0 }}>{hint}</p>}
       {message && <p className="small muted" style={{ margin: 0 }}>{message}</p>}
       {items.length > 0 && (
         <ul className="pe-facts">
@@ -109,12 +117,16 @@ function FactChooser({ k, hint, already, onLink }: { k: Repo; hint: string; alre
   const [all, setAll] = useState<{ facts: Fact[]; sources: Map<string, Source> } | null>(null);
   const [q, setQ] = useState("");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [loadError, setLoadError] = useState("");
   useEffect(() => {
     (async () => {
       const sources = await k.listSources("active");
       const facts = (await k.factsOf(sources.map((s) => s.id))).filter((f) => f.status === "active");
       setAll({ facts, sources: new Map(sources.map((s) => [s.id, s])) });
-    })().catch(() => setAll({ facts: [], sources: new Map() }));
+    })().catch((e) => {
+      setAll({ facts: [], sources: new Map() });
+      setLoadError(e instanceof Error ? e.message : String(e));
+    });
   }, [k]);
   const words = (q || hint).toLowerCase().split(/\W+/).filter((w) => w.length > 3);
   const shown = useMemo(() => {
@@ -123,6 +135,7 @@ function FactChooser({ k, hint, already, onLink }: { k: Repo; hint: string; alre
     return all.facts.filter((f) => !already.has(f.id)).map((f) => ({ f, s: score(f) })).filter((x) => q ? x.s > 0 : true).sort((a, b) => b.s - a.s).slice(0, 60).map((x) => x.f);
   }, [all, q, words.join(" "), already]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!all) return <p className="small muted">Loading your Body of Knowledge…</p>;
+  if (loadError) return <p className="small error" role="alert">Couldn&apos;t load your Body of Knowledge: {loadError}</p>;
   if (!all.facts.length) return <p className="small muted">Nothing kept yet. Use Find evidence to search the databases.</p>;
   return (
     <div className="stack" style={{ gap: 8 }}>

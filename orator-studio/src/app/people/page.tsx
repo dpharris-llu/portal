@@ -8,15 +8,15 @@ import { useEffect, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { dollars } from "@/ai/pricing";
 
-type Person = { id: string; email: string; admin: boolean; invitedAt: string | null; invitedBy: string | null; lastSignIn: string | null; blocked: boolean; claudeThisMonth: number };
+type Person = { id: string; email: string; firstName: string; lastName: string; admin: boolean; invitedAt: string | null; invitedBy: string | null; lastSignIn: string | null; blocked: boolean; claudeThisMonth: number };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 
-function invitationText(email: string, site: string, from: string, link: string | null) {
+function invitationText(email: string, firstName: string, site: string, from: string, link: string | null) {
   return {
     subject: "You're invited to OratorStudio",
     body: [
-      `Hello,`,
+      firstName ? `Hello ${firstName},` : `Hello,`,
       ``,
       `I've invited you to OratorStudio, a workspace for building evidence-based presentations: find and check the evidence, hone your message, and build your slides.`,
       ``,
@@ -34,9 +34,11 @@ function invitationText(email: string, site: string, from: string, link: string 
 export default function PeoplePage() {
   const [state, setState] = useState<{ admin: boolean; me?: string; people?: Person[] } | null>(null);
   const [email, setEmail] = useState("");
+  const [name, setName] = useState({ firstName: "", lastName: "" });
+  const [naming, setNaming] = useState<{ id: string; firstName: string; lastName: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [sent, setSent] = useState<{ email: string; existing: boolean; link: string | null } | null>(null);
+  const [sent, setSent] = useState<{ email: string; firstName: string; existing: boolean; link: string | null } | null>(null);
   const [linkCopied, setLinkCopied] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -72,16 +74,18 @@ export default function PeoplePage() {
   async function sendInvite(e: React.FormEvent) {
     e.preventDefault();
     setCopied(false);
-    const r = await call("POST", { email });
+    const r = await call("POST", { email, ...name });
     if (r) {
       setSent(r);
       setEmail("");
+      setName({ firstName: "", lastName: "" });
     }
   }
 
   const site = typeof window === "undefined" ? "" : window.location.origin;
   const meEmail = state?.people?.find((p) => p.id === state.me)?.email ?? "";
-  const letter = sent ? invitationText(sent.email, site, meEmail, sent.link) : null;
+  const me = state?.people?.find((p) => p.id === state.me);
+  const letter = sent ? invitationText(sent.email, sent.firstName, site, me && (me.firstName || me.lastName) ? `${me.firstName} ${me.lastName}`.trim() : meEmail, sent.link) : null;
 
   async function copyLink(email: string) {
     const r = await call("POST", { email, linkOnly: true });
@@ -111,11 +115,19 @@ export default function PeoplePage() {
             <form className="add-box stack" style={{ gap: 10 }} onSubmit={sendInvite}>
               <strong>Invite someone</strong>
               <div className="row" style={{ alignItems: "flex-end" }}>
+                <label style={{ flex: "1 1 160px" }}>
+                  First name
+                  <input required value={name.firstName} onChange={(e) => setName({ ...name, firstName: e.target.value })} autoComplete="off" />
+                </label>
+                <label style={{ flex: "1 1 160px" }}>
+                  Last name
+                  <input required value={name.lastName} onChange={(e) => setName({ ...name, lastName: e.target.value })} autoComplete="off" />
+                </label>
                 <label style={{ flex: "1 1 260px" }}>
                   Email
                   <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="colleague@llu.edu" />
                 </label>
-                <button className="primary" disabled={busy || !email}>{busy ? "Inviting…" : "Invite"}</button>
+                <button className="primary" disabled={busy || !email || !name.firstName.trim() || !name.lastName.trim()}>{busy ? "Inviting…" : "Invite"}</button>
               </div>
             </form>
 
@@ -145,6 +157,7 @@ export default function PeoplePage() {
               <table className="usage-table">
                 <thead>
                   <tr>
+                    <th>Name</th>
                     <th>Email</th>
                     <th>Invited</th>
                     <th>Last signed in</th>
@@ -155,6 +168,19 @@ export default function PeoplePage() {
                 <tbody>
                   {(state.people ?? []).map((p) => (
                     <tr key={p.id}>
+                      <td>
+                        {naming?.id === p.id ? (
+                          <form className="row" style={{ gap: 4, flexWrap: "nowrap" }} onSubmit={async (e) => { e.preventDefault(); if (await call("PATCH", { userId: p.id, firstName: naming.firstName, lastName: naming.lastName })) setNaming(null); }}>
+                            <input aria-label="First name" value={naming.firstName} onChange={(e) => setNaming({ ...naming, firstName: e.target.value })} style={{ width: 110 }} />
+                            <input aria-label="Last name" value={naming.lastName} onChange={(e) => setNaming({ ...naming, lastName: e.target.value })} style={{ width: 110 }} />
+                            <button className="small" disabled={busy}>Save</button>
+                          </form>
+                        ) : (
+                          <button className="small ghost" style={{ padding: 0, minHeight: 0 }} title="Edit name" onClick={() => setNaming({ id: p.id, firstName: p.firstName, lastName: p.lastName })}>
+                            {p.firstName || p.lastName ? `${p.firstName} ${p.lastName}`.trim() : <span className="muted">Add name</span>}
+                          </button>
+                        )}
+                      </td>
                       <td>
                         {p.email} {p.admin && <span className="pill navy">Admin</span>} {p.id === state.me && <span className="pill">You</span>}
                       </td>
