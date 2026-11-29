@@ -9,6 +9,9 @@ import { useMemo, useState } from "react";
 import { knowledge } from "@/knowledge/client";
 import type { Source } from "@/knowledge/types";
 import { BiblePanel, type KeptPassage, type ScriptureHost } from "@/components/research/BiblePanel";
+import { DeckFacts } from "./DeckFacts";
+import type { DeckFact } from "./deckFacts";
+import type { NewSource } from "@/knowledge/repo";
 import { ReadSource, type SourceDoc } from "./ReadSource";
 
 /** A Bible passage as a Scripture source with the passage as its one fact. */
@@ -35,6 +38,7 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
   const [doc, setDoc] = useState<SourceDoc | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
+  const [deck, setDeck] = useState<{ file: File; source: NewSource; facts: DeckFact[] } | null>(null);
   const [fact, setFact] = useState({ text: "", from: "" });
 
   const host: ScriptureHost = useMemo(() => {
@@ -53,11 +57,22 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
     };
   }, [sources, onKept]);
 
-  async function pick(f: File) {
+  async function pick(f: File, withClaude = false) {
     setError("");
     setDoc(null);
+    setDeck(null);
     setStatus("Reading the file…");
     try {
+      // A slide deck: its charts, figures and speaker notes are taken straight from the file.
+      if (/\.pptx$/i.test(f.name) && !withClaude) {
+        const [{ importPptx }, { factsFromDeck }] = await Promise.all([import("@/import/pptx"), import("./deckFacts")]);
+        const r = importPptx(new Uint8Array(await f.arrayBuffer()), f.name);
+        const got = factsFromDeck(r, f.name);
+        if (got.facts.length) {
+          setDeck({ file: f, ...got });
+          return;
+        }
+      }
       const { readAnyDocument } = await import("@/documents/office");
       const d = await readAnyDocument(f);
       setDoc({ name: f.name, pages: d.pages, labels: d.labels, context: d.context });
@@ -102,6 +117,24 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
             <input type="file" accept=".pdf,.docx,.pptx,.xlsx" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
           </label>
           {status && <p className="small" role="status">{status}</p>}
+          {deck && (
+            <DeckFacts
+              source={deck.source}
+              facts={deck.facts}
+              onCancel={() => setDeck(null)}
+              onClaude={() => void pick(deck.file, true)}
+              onKeep={async (source, facts) => {
+                try {
+                  const { source: s } = await k.keepSource(source, facts);
+                  onKept(s);
+                  setDeck(null);
+                  setMode(null);
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : String(e));
+                }
+              }}
+            />
+          )}
           {doc && (
             <ReadSource
               doc={doc}

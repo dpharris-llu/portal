@@ -52,6 +52,9 @@ export interface ImportResult {
   title: string;
   /** The file's own title (File > Properties), when it is a real one: often the event. */
   docTitle: string;
+  /** Who made it and when, from the file's properties (empty when not recorded). */
+  author: string;
+  created: string;
   narrative: Slide[];
   backup: Slide[];
   /** What each slide is (by slide id): title, section divider, quote, poll or content. */
@@ -425,6 +428,8 @@ export function importPptx(bytes: Uint8Array, fileName = "presentation.pptx"): I
   return {
     title: (!fileLike(coreTitle) ? coreTitle : "") || firstSlide || baseName,
     docTitle: !fileLike(coreTitle) ? coreTitle ?? "" : "",
+    author: path(pkg.xml("docProps/core.xml"), "dc:creator")?.text.trim() ?? "",
+    created: (path(pkg.xml("docProps/core.xml"), "dcterms:modified") ?? path(pkg.xml("docProps/core.xml"), "dcterms:created"))?.text.trim() ?? "",
     narrative,
     backup,
     kinds,
