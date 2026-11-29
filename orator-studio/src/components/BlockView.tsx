@@ -7,6 +7,7 @@ import { Chart } from "./Chart";
 import { LinkView, VideoView } from "./MediaBlocks";
 import { useAssetUrl } from "@/lib/assets";
 import { cardColumns } from "@/layout/engine";
+import { TimelineView } from "./TimelineView";
 
 export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
   switch (block.type) {
@@ -75,6 +76,8 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
           ))}
         </div>
       );
+    case "timeline":
+      return <TimelineView block={block} theme={theme} />;
     case "stat":
       return (
         <figure className="b-stat">

@@ -741,3 +741,29 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .slide:not(.slide-dark) .slide-title { color: #1b2333; }
 .slide:not(.slide-dark) .slide-box[data-type="text"]:first-of-type .b-text { color: #5b6270; }
 .slide-dark .b-text { line-height: 1.35; white-space: pre-line; }
+/* Timeline: a line across the page; dates above the markers, words below (alternating when crowded). */
+.b-timeline { position: relative; height: 100%; min-height: 6em; }
+.b-tl-line { position: absolute; left: 0; right: 0; top: 50%; height: 0.18em; background: #d5d9df; border-radius: 1em; transform: translateY(-50%); }
+.b-tl-event { position: absolute; top: 0; bottom: 0; }
+.b-tl-dot { position: absolute; top: 50%; width: 0.9em; height: 0.9em; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 0.22em #fff; }
+.slide-dark .b-tl-dot { box-shadow: none; }
+.b-tl-when, .b-tl-label { position: absolute; left: 0; right: 0; text-align: center; line-height: 1.2; }
+.b-tl-when { font-weight: 700; font-size: 0.95em; }
+.b-tl-label { display: flex; flex-direction: column; gap: 0.2em; font-size: 0.72em; }
+.b-tl-label strong { font-size: 1.15em; }
+/* Dates above the line, words below it. */
+.b-tl-event.down .b-tl-when { bottom: calc(50% + 0.9em); }
+.b-tl-event.down .b-tl-label { top: calc(50% + 1.5em); }
+/* Alternating: a point's date and words together, on one side. */
+.b-timeline.alternate .b-tl-event.down .b-tl-when { top: calc(50% + 0.9em); bottom: auto; }
+.b-timeline.alternate .b-tl-event.down .b-tl-label { top: calc(50% + 3.3em); } /* em here is the label's smaller size */
+.b-timeline.alternate .b-tl-event.up .b-tl-when { bottom: calc(50% + 0.9em); }
+.b-timeline.alternate .b-tl-event.up .b-tl-label { bottom: calc(50% + 3.3em); justify-content: flex-end; }
+/* Steps: numbered markers joined by arrows. */
+.b-steps { display: flex; align-items: flex-start; height: 100%; padding-top: 0.4em; }
+.b-step-wrap { flex: 1 1 0; display: flex; align-items: flex-start; min-width: 0; }
+.b-step { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3em; min-width: 0; font-size: 0.72em; line-height: 1.25; }
+.b-step-no { display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; color: #fff; font-weight: 700; font-size: 1.2em; }
+.b-step-heading { font-size: 1.15em; }
+.b-step-arrow { flex: 0 0 1.4em; height: 0; margin-top: 1.2em; border-top: 0.16em solid #c3c8cf; position: relative; }
+.b-step-arrow::after { content: ""; position: absolute; right: -0.1em; top: -0.42em; border: 0.34em solid transparent; border-left: 0.5em solid #c3c8cf; border-right: 0; }

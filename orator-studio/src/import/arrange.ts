@@ -196,7 +196,16 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
     const lo = Math.min(...cardGroups.map(([b]) => b.y)), hi = Math.max(...cardGroups.map(([b]) => b.y + b.h));
     for (const c of cols) if (c.length >= 3 && top(c) < hi && bounds(c).y + bounds(c).h > lo) cardGroups.push([bounds(c), c]);
     const ordered = reading(cardGroups.map(([box, ts]) => ({ box, ts })));
-    place(top(ordered.map((g) => g)), { id: newId("b"), type: "cards", cards: ordered.map(({ ts }) => card(ts, use)) });
+    const cards = ordered.map(({ ts }) => card(ts, use));
+    // Boxes in one row, numbered 1, 2, 3… (or 01, 02, 03…), are steps in order.
+    const oneRow = ordered.every((g) => Math.abs(g.box.y - ordered[0].box.y) < 0.05);
+    const numbered = cards.length >= 3 && cards.every((c, i) => c.value !== undefined && Number(c.value) === i + 1);
+    place(
+      top(ordered.map((g) => g)),
+      oneRow && numbered
+        ? { id: newId("b"), type: "timeline", style: "steps", events: cards.map((c) => ({ when: c.value, heading: c.heading || c.label || "", text: c.text })) }
+        : { id: newId("b"), type: "cards", cards },
+    );
   } else cardGroups = [];
 
   // Numbers with what they measure: a big number, or several as cards.

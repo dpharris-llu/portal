@@ -160,7 +160,41 @@ export interface CardsBlock extends BlockBase {
   cards: { value?: string; label?: string; heading: string; text: string; items?: string[] }[];
 }
 
-export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock | CardsBlock;
+/**
+ * Events in time or steps in order, on a horizontal line. A timeline puts
+ * each event's date or label above its marker, evenly spaced or to scale;
+ * steps are numbered markers joined by arrows.
+ */
+export interface TimelineDate {
+  year?: number;
+  month?: number;
+  day?: number;
+  hour?: number;
+  minute?: number;
+}
+
+/** Years ("2019"), months ("Mar 2026"), days ("Mar 15", year optional), times of day ("2:30 PM"), or days and times. */
+export type TimelineUnit = "year" | "month" | "day" | "time" | "datetime";
+
+export interface TimelineBlock extends BlockBase {
+  type: "timeline";
+  style: "timeline" | "steps";
+  /**
+   * Timeline events have a date (year required; month 1–12, day, hour 0–23
+   * and minute optional, shown only as precisely as given) and a label (the
+   * heading). "when" is a free label for steps ("1", "Phase A") or for an
+   * event whose date isn't known exactly ("Early 2027").
+   */
+  events: { date?: TimelineDate; when?: string; heading: string; text?: string }[];
+  /** Timeline only: what the points are, which decides the date parts asked for and shown. */
+  unit?: TimelineUnit;
+  /** Timeline only: equal gaps (default), or gaps in proportion to the time between dates. */
+  spacing?: "even" | "scale";
+  /** The event to pick out ("we are here"). */
+  highlight?: number;
+}
+
+export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock | CardsBlock | TimelineBlock;
 export type BlockType = Block["type"];
 
 /** A rectangle in slide-relative units (0..1 on each axis). */

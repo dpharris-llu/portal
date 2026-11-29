@@ -60,5 +60,7 @@ export function blankBlock(type: Block["type"]): Block {
       return { id, type, url: "", title: "" };
     case "cards":
       return { id, type, cards: [{ heading: "", text: "" }, { heading: "", text: "" }] };
+    case "timeline":
+      return { id, type, style: "timeline", events: [{ when: "", heading: "" }, { when: "", heading: "" }, { when: "", heading: "" }] };
   }
 }

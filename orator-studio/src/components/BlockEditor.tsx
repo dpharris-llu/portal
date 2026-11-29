@@ -1,5 +1,7 @@
 "use client";
 /** Structured editing for one block: authors edit meaning, never position (principle 1). */
+import { eventDate, unitOf } from "@/model/timeline";
+import type { TimelineDate, TimelineUnit } from "@/model/types";
 import { useEffect, useState } from "react";
 import type { Binding, Block, ChartBlock, ChartKind, DataSource, PollBlock } from "@/model/types";
 import { ChooseFromLibrary } from "@/library/ChooseFromLibrary";
@@ -175,6 +177,80 @@ export function BlockEditor({
           <button className="small" style={{ alignSelf: "flex-start" }} onClick={() => set({ cards: [...block.cards, { heading: "", text: "" }] })}>+ Add a card</button>
         </div>
       )}
+      {block.type === "timeline" && (() => {
+        const first = block.events.find((ev) => ev.date)?.date;
+        const unit: TimelineUnit = block.unit ?? (first ? unitOf(first) : "year");
+        return (
+        <div className="stack" style={{ gap: 8 }}>
+          <div className="row small" style={{ gap: 10, alignItems: "center" }}>
+            <span role="radiogroup" aria-label="Shown as" className="row" style={{ gap: 4 }}>
+              {(["timeline", "steps"] as const).map((st) => (
+                <button key={st} role="radio" aria-checked={block.style === st} className={block.style === st ? "small primary" : "small"} onClick={() => set({ style: st })}>{st === "timeline" ? "Timeline" : "Steps"}</button>
+              ))}
+            </span>
+            {block.style === "timeline" && (
+              <label className="inline small">
+                Points are{" "}
+                <select value={unit} onChange={(e) => set({ unit: e.target.value as TimelineUnit })} style={{ width: "auto" }}>
+                  <option value="year">Years</option>
+                  <option value="month">Months</option>
+                  <option value="day">Days</option>
+                  <option value="time">Times of day</option>
+                  <option value="datetime">Days and times</option>
+                </select>
+              </label>
+            )}
+            {block.style === "timeline" && (
+              <label className="inline small">
+                Spacing{" "}
+                <select value={block.spacing ?? "even"} onChange={(e) => set({ spacing: e.target.value as "even" | "scale" })} style={{ width: "auto" }}>
+                  <option value="even">Even</option>
+                  <option value="scale">To scale (by date)</option>
+                </select>
+              </label>
+            )}
+            <label className="inline small">
+              Highlight{" "}
+              <select value={block.highlight ?? ""} onChange={(e) => set({ highlight: e.target.value === "" ? undefined : Number(e.target.value) })} style={{ width: "auto" }}>
+                <option value="">None (all alike)</option>
+                {block.events.map((ev, i) => <option key={i} value={i}>{ev.when || ev.heading || `${block.style === "steps" ? "Step" : "Event"} ${i + 1}`}</option>)}
+              </select>
+            </label>
+          </div>
+          {block.style === "timeline" && block.spacing === "scale" && block.events.some((ev) => !eventDate(ev)) && (
+            <p className="small warn-text" style={{ margin: 0 }}>To scale needs a date or time on every event. Until then they&apos;re evenly spaced.</p>
+          )}
+          {block.events.map((ev, i) => {
+            const setEvent = (patch: Partial<typeof ev>) => set({ events: block.events.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            const move = (d: number) => {
+              const j = i + d;
+              if (j < 0 || j >= block.events.length) return;
+              const next = [...block.events];
+              [next[i], next[j]] = [next[j], next[i]];
+              set({ events: next });
+            };
+            return (
+              <div key={i} className="row" style={{ gap: 4, alignItems: "flex-start" }}>
+                {block.style === "steps" ? (
+                  <input aria-label={`Step ${i + 1} number or label`} placeholder={String(i + 1)} value={ev.when ?? ""} onChange={(e) => setEvent({ when: e.target.value })} style={{ width: 80, flex: "0 0 auto" }} />
+                ) : (
+                  <DateParts n={i + 1} unit={unit} date={ev.date} fallback={ev.when} onChange={(date) => setEvent({ date, ...(date ? { when: undefined } : {}) })} />
+                )}
+                <input aria-label={`${block.style === "steps" ? "Step" : "Event"} ${i + 1} label`} placeholder="Label" value={ev.heading} onChange={(e) => setEvent({ heading: e.target.value })} style={{ flex: "1 1 140px" }} />
+                <input aria-label={`${block.style === "steps" ? "Step" : "Event"} ${i + 1} line`} placeholder="A short line (optional)" value={ev.text ?? ""} onChange={(e) => setEvent({ text: e.target.value })} style={{ flex: "2 1 180px" }} />
+                <button className="ghost small" aria-label="Move earlier" disabled={i === 0} onClick={() => move(-1)}>↑</button>
+                <button className="ghost small" aria-label="Move later" disabled={i === block.events.length - 1} onClick={() => move(1)}>↓</button>
+                <button className="ghost small" aria-label="Remove" disabled={block.events.length <= 2} onClick={() => set({ events: block.events.filter((_, j) => j !== i), highlight: block.highlight === undefined ? undefined : block.highlight === i ? undefined : block.highlight > i ? block.highlight - 1 : block.highlight })}>✕</button>
+              </div>
+            );
+          })}
+          <div className="row small" style={{ alignItems: "center" }}>
+            <button className="small" disabled={block.events.length >= 12} onClick={() => set({ events: [...block.events, { when: "", heading: "" }] })}>+ Add {block.style === "steps" ? "a step" : "an event"}</button>
+            {block.events.length > 10 && <span className="warn-text">More than ten is hard to read: consider splitting the page.</span>}
+          </div>
+        </div>
+        );
+      })()}
       {block.type === "poll" && block.check && <CheckEditor block={block} onChange={onChange} />}
       {block.type === "poll" && !block.check && (
         <>
@@ -323,5 +399,32 @@ function CheckEditor({ block, onChange }: { block: PollBlock; onChange: (b: Bloc
       {!ready && <p className="small warn-text" style={{ margin: 0 }}>Before approving: a question, at least two choices with none empty, and the correct one marked.</p>}
       <p className="muted small" style={{ margin: 0 }}>Phones see the question and choices only. You reveal the answer on the screen when you&apos;re ready.</p>
     </div>
+  );
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** A timeline event's date in the parts its timeline's points need: a year; a month and year; a day (year optional); a time; or a day and time. */
+function DateParts({ n, unit, date, fallback, onChange }: { n: number; unit: TimelineUnit; date?: TimelineDate; fallback?: string; onChange: (d: TimelineDate | undefined) => void }) {
+  const d = date ?? {};
+  const num = (v: string, lo: number, hi: number) => (v.trim() === "" ? undefined : Math.min(hi, Math.max(lo, Math.round(Number(v)))));
+  const set = (patch: Partial<TimelineDate>) => {
+    const next: TimelineDate = { ...d, ...patch };
+    for (const k of Object.keys(next) as (keyof TimelineDate)[]) if (next[k] === undefined) delete next[k];
+    onChange(Object.keys(next).length ? next : undefined);
+  };
+  const has = (part: "year" | "month" | "day" | "time") => ({ year: ["year", "month", "day", "datetime"], month: ["month", "day", "datetime"], day: ["day", "datetime"], time: ["time", "datetime"] })[part].includes(unit);
+  return (
+    <span className="row" style={{ gap: 3, flex: "0 0 auto", flexWrap: "nowrap" }} title={!date && fallback ? `Written as “${fallback}”` : undefined}>
+      {has("month") && (
+        <select aria-label={`Event ${n} month`} value={d.month ?? ""} onChange={(e) => set({ month: e.target.value ? Number(e.target.value) : undefined })} style={{ width: 96 }}>
+          <option value="">Month</option>
+          {MONTH_NAMES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+        </select>
+      )}
+      {has("day") && <input aria-label={`Event ${n} day`} type="number" placeholder="Day" min={1} max={31} value={d.day ?? ""} onChange={(e) => set({ day: num(e.target.value, 1, 31) })} style={{ width: 58 }} />}
+      {has("year") && <input aria-label={`Event ${n} year`} type="number" placeholder={unit === "day" || unit === "datetime" ? "Year (optional)" : fallback || "Year"} value={d.year ?? ""} onChange={(e) => set({ year: num(e.target.value, 1, 9999) })} style={{ width: unit === "day" || unit === "datetime" ? 118 : 78 }} />}
+      {has("time") && <input aria-label={`Event ${n} time`} type="time" value={d.hour !== undefined ? `${String(d.hour).padStart(2, "0")}:${String(d.minute ?? 0).padStart(2, "0")}` : ""} onChange={(e) => { const [h, m] = e.target.value.split(":"); set(e.target.value ? { hour: Number(h), minute: Number(m) } : { hour: undefined, minute: undefined }); }} style={{ width: 108 }} />}
+    </span>
   );
 }

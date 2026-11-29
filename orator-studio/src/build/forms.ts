@@ -14,14 +14,20 @@
  */
 import type { Block, BlockType, ChartBlock, Slide } from "@/model/types";
 import { newId } from "@/model/ids";
+import { eventWhen, parseWhen } from "@/model/timeline";
 
-export type FormId = "evidence" | "cards" | "big_number" | "chart" | "comparison" | "image" | "quote" | "text" | "case";
+/** A written date ("2019", "Mar 2026", "2:30 PM") as date parts, else kept as a label. */
+const dated = (v?: string) => { const d = parseWhen(v); return d ? { date: d } : v ? { when: v } : {}; };
+
+export type FormId = "evidence" | "cards" | "timeline" | "steps" | "big_number" | "chart" | "comparison" | "image" | "quote" | "text" | "case";
 
 export type Form = { id: FormId; name: string; use: string; blocks: BlockType[] };
 
 export const FORMS: Form[] = [
   { id: "evidence", name: "Key points", use: "A few short points beneath the headline", blocks: ["bullets"] },
   { id: "cards", name: "Cards", use: "Two to six side-by-side pieces, each a heading and a line", blocks: ["cards"] },
+  { id: "timeline", name: "Timeline", use: "Events on a line across the page, each date above its marker; evenly spaced or to scale", blocks: ["timeline"] },
+  { id: "steps", name: "Steps", use: "Numbered steps in order, joined by arrows", blocks: ["timeline"] },
   { id: "big_number", name: "Big number", use: "One striking number, large, with what it measures", blocks: ["stat"] },
   { id: "chart", name: "Chart", use: "The data, drawn; the headline is the takeaway", blocks: ["chart"] },
   { id: "comparison", name: "Table", use: "Rows and columns: before and after, this option and that", blocks: ["table"] },
@@ -47,7 +53,7 @@ export const FIXED_SHAPE = new Set(["title", "section", "qa", "acknowledgments",
 /** The form each page type starts in. */
 const START: Record<string, FormId> = {
   assertion: "evidence", objectives: "evidence", summary: "evidence", key_points: "evidence", references: "evidence", disclosures: "evidence", backup: "evidence",
-  agenda: "cards", process: "cards", call_to_action: "cards", activity: "evidence",
+  agenda: "cards", process: "timeline", call_to_action: "cards", activity: "evidence",
   hook: "big_number", story: "case", definition: "quote", image: "image",
 };
 export const startingForm = (pageType: string): FormId => START[pageType] ?? "evidence";
@@ -72,6 +78,8 @@ function freshBlock(type: BlockType, form: FormId): Block {
       return { id, type, src: "", alt: "" };
     case "cards":
       return { id, type, cards: [{ heading: "", text: "" }, { heading: "", text: "" }, { heading: "", text: "" }] };
+    case "timeline":
+      return { id, type, style: form === "steps" ? "steps" : "timeline", events: [{ when: "", heading: "" }, { when: "", heading: "" }, { when: "", heading: "" }] };
     case "text":
     default:
       return { id, type: "text", text: form === "case" ? "" : "" };
@@ -89,10 +97,11 @@ export function blocksForForm(form: FormId, current: Block[] = []): Block[] {
   const out: Block[] = [];
   for (const type of f.blocks) {
     const have = current.find((b) => b.type === type && !used.has(b.id));
-    const convert = have ? undefined : converted(type, current.filter((b) => !used.has(b.id)));
+    const convert = have ? undefined : converted(type, current.filter((b) => !used.has(b.id)), form);
     if (have) {
       used.add(have.id);
-      out.push(have);
+      // The same events read as a timeline or as steps.
+      out.push(have.type === "timeline" && (form === "timeline" || form === "steps") ? { ...have, style: form } : have);
     } else if (convert) {
       used.add(convert.from);
       out.push(convert.block);
@@ -107,8 +116,9 @@ export function blocksForForm(form: FormId, current: Block[] = []): Block[] {
  * paragraph becomes points, one per sentence. The original is set aside, so
  * switching back restores it as it was.
  */
-function converted(type: BlockType, pool: Block[]): { from: string; block: Block } | undefined {
+function converted(type: BlockType, pool: Block[], form?: FormId): { from: string; block: Block } | undefined {
   const id = newId("b");
+  const line = pool.find((b): b is Extract<Block, { type: "timeline" }> => b.type === "timeline" && b.events.some((e) => e.heading || e.when || e.text));
   const points = pool.find((b): b is Extract<Block, { type: "bullets" }> => b.type === "bullets" && b.items.some((x) => x.trim()));
   const cards = pool.find((b): b is Extract<Block, { type: "cards" }> => b.type === "cards" && b.cards.some((c) => c.heading || c.text || c.value));
   const text = pool.find((b): b is Extract<Block, { type: "text" }> => b.type === "text" && Boolean(b.text.trim()));
@@ -119,6 +129,11 @@ function converted(type: BlockType, pool: Block[]): { from: string; block: Block
     const c = cards.cards.find((x) => x.value)!;
     return { from: cards.id, block: { id, type: "stat", value: c.value!, label: [c.label, c.heading, c.text].filter(Boolean).join(": ") } };
   }
+  // Cards and points become events (a card's number is the event's date or step), and events cards or points.
+  if (type === "timeline" && cards) return { from: cards.id, block: { id, type: "timeline", style: form === "steps" ? "steps" : "timeline", events: cards.cards.map((c) => ({ ...dated(c.value), heading: c.heading || c.label || "", text: c.text })) } };
+  if (type === "timeline" && points) return { from: points.id, block: { id, type: "timeline", style: form === "steps" ? "steps" : "timeline", events: points.items.filter((x) => x.trim()).slice(0, 10).map((x) => { const [w, ...rest] = x.split(/:\s+/); return rest.length && w.length <= 20 ? { ...dated(w), heading: rest.join(": ") } : { heading: x }; }) } };
+  if (type === "cards" && line) return { from: line.id, block: { id, type: "cards", cards: line.events.map((e) => ({ ...(eventWhen(e, line.unit) ? { value: eventWhen(e, line.unit) } : {}), heading: e.heading, text: e.text ?? "" })) } };
+  if (type === "bullets" && line) return { from: line.id, block: { id, type: "bullets", items: line.events.map((e) => [eventWhen(e, line.unit) ? `${eventWhen(e, line.unit)}:` : "", e.heading, e.text ? `(${e.text})` : ""].filter(Boolean).join(" ")) } };
   if (type === "text" && points) return { from: points.id, block: { id, type: "text", text: points.items.filter((x) => x.trim()).join(" ") } };
   return undefined;
 }
@@ -152,6 +167,8 @@ export function guessForm(page: Pick<Slide, "form" | "blocks">): FormId {
   if (types.includes("chart")) return "chart";
   if (types.includes("table")) return "comparison";
   if (types.includes("cards")) return "cards";
+  const line = page.blocks.find((b) => b.type === "timeline");
+  if (line && line.type === "timeline") return line.style === "steps" ? "steps" : "timeline";
   if (types.length === 1 && types[0] === "quote") return "quote";
   if (types.length === 1 && types[0] === "image") return "image";
   if (types.length === 1 && types[0] === "text") return "text";

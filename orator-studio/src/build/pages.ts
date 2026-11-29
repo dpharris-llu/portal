@@ -56,7 +56,6 @@ export function draftItemPage(item: OutlineItem, p: Presentation, o: Outline): S
   const form = startingForm(item.page_type);
   let blocks = blocksForForm(form);
   if (item.page_type === "agenda") blocks = [b({ type: "cards", cards: ordered(o).map((s) => s.section.title).filter(Boolean).map((title, i) => ({ value: String(i + 1), heading: title, text: "" })) })];
-  else if (item.page_type === "process") blocks = [b({ type: "cards", cards: [1, 2, 3].map((n) => ({ value: String(n), heading: "", text: "" })) })];
   else if (item.page_type === "objectives") blocks = [b({ type: "bullets", items: ["By the end, you will be able to…", ""] })];
   else if (item.page_type === "references") blocks = [b({ type: "bullets", items: ["Sources will be listed here as evidence is linked."] })];
   return slide(claim, blocks, { ...extra, form });

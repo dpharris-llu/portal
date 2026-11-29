@@ -7,11 +7,18 @@ const page = (blocks: Slide["blocks"], form?: string): Slide => ({ id: "s1", cla
 
 describe("assertion page forms (F-152)", () => {
   it("has the agreed content forms, named for evidence on assertion pages", () => {
-    expect(FORMS.map((f) => f.id)).toEqual(["evidence", "cards", "big_number", "chart", "comparison", "image", "quote", "text", "case"]);
+    expect(FORMS.map((f) => f.id)).toEqual(["evidence", "cards", "timeline", "steps", "big_number", "chart", "comparison", "image", "quote", "text", "case"]);
     expect(formsFor("assertion")[0].name).toBe("Headline with evidence");
     expect(formsFor("summary")[0].name).toBe("Key points");
-    expect([startingForm("agenda"), startingForm("hook"), startingForm("story"), startingForm("definition"), startingForm("summary")]).toEqual(["cards", "big_number", "case", "quote", "evidence"]);
+    expect([startingForm("agenda"), startingForm("hook"), startingForm("story"), startingForm("definition"), startingForm("summary"), startingForm("process")]).toEqual(["cards", "big_number", "case", "quote", "evidence", "timeline"]);
     expect(FIXED_SHAPE.has("poll") && FIXED_SHAPE.has("title") && !FIXED_SHAPE.has("agenda")).toBe(true);
+  });
+
+  it("turns cards into a timeline with real dates, and the same events into steps", () => {
+    const start = page([{ id: "c1", type: "cards", cards: [{ value: "2019", heading: "Pilot", text: "" }, { value: "Mar 2026", heading: "Rollout", text: "" }, { value: "Phase C", heading: "Review", text: "" }] }], "cards");
+    const line = pageInForm(start, "timeline").blocks[0];
+    expect(line).toMatchObject({ type: "timeline", style: "timeline", events: [{ date: { year: 2019 }, heading: "Pilot" }, { date: { year: 2026, month: 3 }, heading: "Rollout" }, { when: "Phase C", heading: "Review" }] });
+    expect(pageInForm({ ...start, blocks: [line] }, "steps").blocks[0]).toMatchObject({ type: "timeline", style: "steps", id: line.id });
   });
 
   it("carries what's written into the new form: points to cards and back, a card's number to a big number", () => {

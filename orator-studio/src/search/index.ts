@@ -73,6 +73,8 @@ function blockText(b: Block): string {
     case "link":
     case "video":
       return `${b.title} ${b.url}`;
+    case "timeline":
+      return b.events.map((e) => [e.when, e.heading, e.text].filter(Boolean).join(" ")).join(" ");
     case "cards":
       return b.cards.map((c) => [c.value, c.label, c.heading, c.text, ...(c.items ?? [])].filter(Boolean).join(" ")).join(" ");
   }
