@@ -905,6 +905,53 @@ The first built-in theme uses the LLU palette, with every color tagged by its sa
 
 > **Mark chosen, November 29, 2026.** The product owner chose the mark of **three ribbons turning around a gold center**: the three uses (talk, paper, research plan) around the hub (the Body of Knowledge). It is the favicon, the tab and home-screen icon, and sits beside the wordmark. A working vector version is in `public/brand/mark.svg` (drawn from the concept art, flat with light gradients and a narrow gap where each ribbon passes the next), **in the LLU palette** (Regent Red, LLU blue and navy around a gold hub), chosen over the concept art's teal so the mark agrees with the wordmark and the app; a designer should refine it before release, with a lookalike and trademark check. The product's name (OratorStudio, or ScholarCentral with the Hub, Lectern, Desk and Lab) is still open; nothing has been renamed.
 
+### Name search, November 29, 2026 (for LLU's formal check)
+
+The product is growing past talks (section 13, "One core, three uses"), so a name for the whole is being sought. **Nothing has been renamed: the product stays OratorStudio until LLU's trademark and technology-transfer office has checked the candidates.** The checks below are first passes with web search and trademark aggregator sites (Justia, Markinton, Trademark Directory), not trademark searches; the USPTO's own records (TSDR) are the authority.
+
+**Structure considered.** One core and three rooms: *the Hub* (the Body of Knowledge) and *the Lectern* (talks), *the Desk* (papers) and *the Lab* (research plans). The product owner proposed rooms ("Writer's Desk, Orator's Study, Investigator's Office") and noted that "Orator" is a different register from "Writer" and "Investigator"; naming the rooms by object (Lectern, Desk, Lab) keeps them in one register. The idea the name should carry: **provenance**, every fact traceable to its source (the tagline "Every fact, its provenance" works with any name).
+
+**Shortlist for the formal search**
+
+| Name | Language and meaning | Say it | First-pass findings |
+| --- | --- | --- | --- |
+| **Makor** | Hebrew: *source, fountain* ("the fountain of living waters", Jeremiah 2:13); a primary source | MAH-kor | No software, app or platform found. Only a pending MAKOR application in Class 4 (fuels and lubricants, serial 98938694) and an Israeli company named Makor Issues & Rights (other marks). A common Hebrew word used by some Jewish educational and cultural organizations: not a software conflict, but LLU should be comfortable with the association. **Cleanest overall.** |
+| **Yurai** (由来) | Japanese: the origin and history of how something came to be; the nearest to "provenance" in any language checked | YOO-rye | Nothing found under the name. Nearest: YAURA, a pending application in Classes 9 and 42 (serial 99369056). |
+| **Bukal** | Tagalog: *spring, source*; *bukal sa loob*, "from the heart, sincere" | boo-KAHL | Nothing found; only unrelated look-alikes. |
+| **Lucerna** | Latin: *lamp* ("Thy word is a lamp unto my feet", Psalm 119:105). **The product owner's favorite.** | loo-CHAIR-nah or loo-SER-nah | A **pending LUCERNA application in Class 9 (software)**, serial 98933772, filed January 2025 by UPD, Inc. (goods not seen); **Lucerna Health**, a health-care technology company (Jacksonville Beach, Florida); LUCERNA, LLC (education-focused trademark owner); Lucerna, Inc. (biomedical research); cancelled LUCERNA marks (dental, food). Probably fine as an internal name at LLU; a combined form (Lucerna Scholar, Lucerna Studio) is easier to clear for external use. |
+| **Deveno** | Esperanto: *origin, provenance, descent* | deh-VEH-no | Nothing found; neighbors DEVEO (cancelled) and "Devo" marks. Reads as "dev" (software development); few would know the meaning. Backup. |
+| **Auctor** | Latin: the originator, the one who vouches (the root of *author* and *authority*) | AWK-tor | **AUCTORI**, a live registered mark in Class 42 (software and computer services), one letter away; AUCTOR pending for wristwatches (unrelated). Heard aloud as "actor" or "auction". |
+
+Before choosing a word from another language, ask native speakers how it lands (slang, tone, formality); search results can't tell that.
+
+**Ruled out, and why**
+
+| Name | Reason |
+| --- | --- |
+| ScholarCentral / Scholar's Hub | Western Carolina University's repository is "Scholar Central"; SCHOLARCENTRIC is a registered mark (student resiliency); "Scholar + word" names are crowded (ScholarOne, Scholar Commons, Scholar@UC, OpenScholar) and weak as marks |
+| Provenant | Pending PROVENANT application in Classes 9 and 42 (Protokol B.V., serial 79446852, filed February 2026); a verification company named Provenant ("citing sources securely"); **Primal Provenant**, a patient-education tool answering from approved medical sources with citations |
+| Provenance | An ordinary English word, weak as a mark and crowded (a UK supply-chain transparency company, a "Provenance Blockchain", data-provenance tools). Kept as the idea and the tagline |
+| ProveIT | IBM's live PROVE IT! software mark (Class 9, since 1998), a pending PROVE IT! application (games and software), a registered PROVE-IT, Prove Identity's PROVE marks; also combative in tone, and "IT" reads as information technology |
+| Quaesta (Latin *quaestio*, inquiry) | Clean, but hard to pronounce and spell (product owner) |
+| Evidentia | A science-knowledge company uses it ("the Bloomberg Terminal for science") |
+| Atrium | Atrium Health, a major U.S. health system |
+| Cairn | Cairn.info, an established academic publishing platform |
+| Stoa | Likely conflict with the Stoa speech and debate league (to verify) |
+| Ad Fontes ("to the sources") | Ad Fontes Media, a media-bias rating organization |
+| Studium | Learning platforms of the Université de Montréal (StudiUM) and Uppsala University |
+| Erudia | An AI learning platform |
+| Docta | Too close to Doctrina AI and eDoctrina (education) |
+| Veridica | No exact match, but "Veri-" names are crowded with identity-verification products |
+| Auctoria | Too close to Auctria (auction software) |
+| Fontara | Reads as "fonts"; a font-pairing tool uses it |
+| Origo, Ortus | Crowded in software (Origo Automation, Origo Software, Origo in Iceland, ORIGO vehicle software; Ortus Solutions, an ORTUS mark in Class 42) |
+| Utsa | UTSA, the University of Texas at San Antonio (registered) |
+| Mula | Slang for money |
+| Kumu and other Hawaiian and Māori words | Cultural weight (outside brands using them draw criticism); Kumu is also existing relationship-mapping software |
+| Scholia, Lectora | Existing tools (a Wikidata scholarly tool; an e-learning authoring product), from general knowledge |
+
+**For LLU's office:** search Makor, Yurai, Bukal and Lucerna (in that order), starting with the pending LUCERNA Class 9 application; check domains; and confirm, as already listed below, whether the product may use the LLU palette and appear beside LLU's logos.
+
 **Name.** OratorStudio replaces the earlier working name, LecternAI. It has not yet been through a trademark search. Before the name is public, run a trademark search, check domains and app store listings, and decide who files. LLU would own any mark.
 
 **Tagline and motto.** The tagline is "Ideas first. Slides follow." It restates design principles 1 and 4: the evidence and the author's assertions come first, and the slides follow from them. The motto, "Create. Present. Engage.", predates the four modules. A motto that names them, "Curate. Build. Present. Engage.", is proposed. The line for Curate is "Curate the evidence. Hone your message. Each point backed by evidence, every fact traceable to its source." "Orator's Sidekick" was considered as a name and not adopted.
@@ -937,6 +984,7 @@ Contrast ratios are WCAG 2.1 calculations from the hex values.
 - [ ] Confirm with LLU brand staff that the product may use the LLU palette and how it may be shown beside LLU logos.
 - [ ] Choose a brand typeface to replace Inter and Source Serif 4 (Appendix C).
 - [ ] Trademark, domain, and app store check for OratorStudio and the module names.
+- [ ] LLU's formal search of the name shortlist above (Makor, Yurai, Bukal, Lucerna), then the rename in one pass: wordmark, titles, spec and app.
 - [ ] Decide whether the motto changes to name the four modules.
 
 ## Appendix C. Interface design
