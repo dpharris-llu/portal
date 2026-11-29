@@ -14,6 +14,8 @@ This spec defines OratorStudio, a platform for creating evidence-based presentat
 
 > **Revised November 28, 2026 (later still): Build is now Curate; topics become tags.** The flow is **Build → Engage**: presenting and involving the room are one step, named **Engage** for its purpose (the buttons still say Present; a talk without interaction is one click away). Below it, **Your collections**: the **Library** (what you show) and the **Body of Knowledge** (what every talk stands on; "still the secret sauce"). Discover is no longer a place of its own: the Body of Knowledge page leads with your sources and facts, then the ways to add to them (find evidence, add your own, bring in your body of work), so it can be built up without writing a talk; **Explore an idea** moved to Build, beside New presentation. Curating (the outline, its assertions and their evidence) happens in Build. **Topics become tags**, not containers: assertions and sources are tagged (an assertion can carry several), Claude keeps the tags tidy (suggesting, merging near-duplicates), and tags are assigned upward along the evidence; a topic page becomes a view of everything with a tag. Sharing moves to presentations: can view, can comment, can edit. The tag work and sharing wait until they're taken up; the Topic Library and Curate screens stay as they are meanwhile, reachable from links but not from the menu.
 
+> **Revised November 29, 2026: one core, three uses.** What OratorStudio is built on is not specific to talks: **a question → evidence gathered and checked → an argument in the author's own words, every claim traced to its source.** The Body of Knowledge, Find evidence (research, trials, reports, news, live data), checked facts, assertions, outlines with sections, and tags are the **core**; a talk is the first **use** of it. Two more uses follow, on the same core, later: a **paper** and a **research plan** (section 13, "One core, three uses"). The order is deliberate: **the lecture tool is finished for its first users before either is built**, and meanwhile the core is kept general (nothing in the Body of Knowledge, Plan or tags may assume the output is pages). The test for research features until then: every research step ends in something a talk can use. (The menu is now **Build · Engage · Curate**; Curate holds Discover, the Body of Knowledge, the Library and Live data.)
+
 ## 1. The premise
 
 **The premise.** People who present at a health sciences university want their presentations to be evidence-based. Something is on the calendar: a board meeting, a lecture, grand rounds, a conference talk. The author knows the topic, but may not know what has been published lately, whether guidance has changed, what is underway, or what evidence cuts against their view. OratorStudio helps them find that out, keep what matters, and show where every fact comes from.
@@ -766,6 +768,21 @@ Clients reach one presentation service; AI calls, storage, and outside systems s
 2. **Stage 1 (LLU admins).** Excel and CSV data bindings, web page sources and MCP connectors, evidence images and AI illustrations, AI keys and usage tracking, provenance and consistency checks, themes, variants, point-level review, roles and audit log. Gate: 5 admins each give 3 real presentations from it.
 3. **Stage 2 (faculty).** Bulk import, handouts, accessibility remediation, image attribution, Canvas via LTI, quizzes. Gate: 20 faculty active; 80% of imported legacy decks usable without manual repair.
 4. **Stage 3 (external).** Multi-tenant admin console, SSO and SCIM, public API and MCP, HECVAT and VPAT. Pricing and billing are out of scope until this stage is planned.
+
+**One core, three uses** (product owner, November 29, 2026)
+
+The core serves three kinds of work; each differs only in its structure, its emphasis among sources, and its output.
+
+| | Lecture or talk (built) | Paper | Research plan |
+|---|---|---|---|
+| **Structure (Plan)** | Sections and items, by presentation type | Introduction, methods, results, discussion (or the journal's structure) | Background, the gap, aims, approach |
+| **The author's claims** | Assertions, one to a page | Claims in paragraphs | The gap and the hypothesis |
+| **Evidence** | Facts linked to assertions | Facts become citations (AMA, APA), with a reference list | What is known, what is contested, what is missing |
+| **Sources most used** | All | PubMed, OpenAlex, full texts | The newest studies, ongoing trials, funded work underway (NIH RePORTER) |
+| **Claude's part** | Suggests the outline, drafts pages and knowledge checks from facts | Drafts from facts paragraph by paragraph, every number checked; never invents a citation | **Finds the gaps**: where evidence thins out or conflicts, and what is already being studied or funded, so a plan doesn't propose what is underway |
+| **Output** | Pages, presented with Engage | A Word draft with references; export to Zotero or EndNote | Specific aims and a proposal outline |
+
+**Order.** (1) Finish the lecture tool for its first 3 to 5 users: the live walkthrough, tags, sharing. (2) Keep the core general now, at no extra cost: Plan types and the Body of Knowledge stay output-neutral, and "paper" and "research plan" are recorded here as intended types. (3) Then add **the paper** first: it is the closest to what is built, and the faculty who give lectures write papers from the same evidence. The research plan follows, with NIH RePORTER added as a source and Claude's gap-finding. Features researchers ask for on the way (saved searches that alert to new studies, citation export, shared reading lists) are taken up deliberately, as part of these uses, not by drift.
 
 **Success metrics**
 
