@@ -65,9 +65,9 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
       return (
         <div className="b-cards" style={{ gridTemplateColumns: `repeat(${cardColumns(block.cards.length)}, minmax(0, 1fr))` }}>
           {block.cards.map((c, i) => (
-            <div key={i} className="b-card" style={{ borderTopColor: primary(theme).hex }}>
-              {c.label && <span className="b-card-label" style={{ color: primary(theme).hex }}>{c.label}</span>}
-              {c.value && <span className="b-card-value" style={{ color: primary(theme).hex, fontFamily: theme.fonts.heading }}>{c.value}</span>}
+            <div key={i} className="b-card">
+              {c.label && <span className="b-card-label" style={{ color: `var(--accent, ${primary(theme).hex})` }}>{c.label}</span>}
+              {c.value && <span className="b-card-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}>{c.value}</span>}
               {c.heading && <strong className="b-card-heading" style={{ fontFamily: theme.fonts.heading }}>{c.heading}</strong>}
               {c.text && <span className="b-card-text">{c.text}</span>}
               {c.items?.length ? <ul className="b-card-items">{c.items.map((x, j) => <li key={j}>{x}</li>)}</ul> : null}
@@ -78,7 +78,7 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
     case "stat":
       return (
         <figure className="b-stat">
-          <span className="b-stat-value" style={{ color: primary(theme).hex, fontFamily: theme.fonts.heading }}>{block.value || "—"}</span>
+          <span className="b-stat-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}>{block.value || "—"}</span>
           {block.label && <span className="b-stat-label">{block.label}</span>}
           {block.source && <figcaption className="b-source">Source: {block.source}</figcaption>}
         </figure>

@@ -12,6 +12,7 @@ import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { BuildSteps } from "@/build/BuildSteps";
 import { SlideView } from "@/components/SlideView";
+import { frameFor, type Frame } from "@/layout/frame";
 import { BlockEditor } from "@/components/BlockEditor";
 import { knowledge } from "@/knowledge/client";
 import type { OutlineItem, OutlineSection, Presentation } from "@/knowledge/types";
@@ -344,7 +345,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
           {item && (
             <>
               {note && <p className="small notice" style={{ marginTop: 0 }}>{note}</p>}
-              <ItemPage key={item.id} k={k} item={item} page={page} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit}
+              <ItemPage key={item.id} k={k} item={item} page={page} frame={page ? frameFor(deck, page.id) : undefined} theme={theme} pace={pace} act={act} onDraft={() => draftOne(draftItemPage(item, p, o))} onRedraft={() => page && redraft(item, page)} onForm={(f) => page && setForm(page, f)} onHeadline={setHeadline} commit={commit}
                 evidence={item.page_type === "knowledge_check" ? (
                   (() => {
                     const inSection = o.items.filter((x) => x.section_id === item.section_id && x.page_type === "assertion");
@@ -384,7 +385,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
             </>
           )}
           {section && (
-            <SectionPage key={section.id} k={k} section={section} page={page} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline}
+            <SectionPage key={section.id} k={k} section={section} page={page} frame={page ? frameFor(deck, page.id) : undefined} theme={theme} act={act} onDraft={() => draftOne(draftSectionPage(section))} onHeadline={setHeadline}
               tools={
                 <div className="pe-evidence stack" style={{ gap: 10 }}>
                   <div className="row" style={{ alignItems: "center" }}>
@@ -434,7 +435,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
 type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 type Commit = ReturnType<typeof useDeck>["commit"];
 
-function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm, onHeadline, commit, evidence, onFillReferences }: { k: Repo; item: OutlineItem; page: Slide | null; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onForm: (f: FormId) => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit; evidence: React.ReactNode; onFillReferences?: () => void }) {
+function ItemPage({ k, item, page, frame, theme, pace, act, onDraft, onRedraft, onForm, onHeadline, commit, evidence, onFillReferences }: { k: Repo; item: OutlineItem; page: Slide | null; frame?: Frame; theme: ReturnType<typeof getTheme>; pace: number; act: Act; onDraft: () => void; onRedraft: () => void; onForm: (f: FormId) => void; onHeadline: (s: Slide, claim: string) => void; commit: Commit; evidence: React.ReactNode; onFillReferences?: () => void }) {
   const type = pageType(item.page_type);
   const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
   const families: PageFamily[] = ["assertion", "framing", "engagement"];
@@ -462,7 +463,7 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm,
       </div>
       {page && item.page_type === "assertion" && page.pageType === "assertion" && <FormSwitch current={guessForm(page)} onChange={onForm} />}
       {page ? (
-        <PageCanvas key={page.id} page={page} theme={theme} commit={commit} onHeadline={onHeadline} under={item.page_type !== "references" ? evidence : undefined} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
+        <PageCanvas key={page.id} page={page} frame={frame} theme={theme} commit={commit} onHeadline={onHeadline} under={item.page_type !== "references" ? evidence : undefined} placeholder={item.page_type === "assertion" ? "Write your assertion in your own words" : item.intent || type.name} redraftNote={page.pageType && page.pageType !== item.page_type ? `This page was drafted as ${pageType(page.pageType).name}; the item is now ${type.name}.` : ""} onRedraft={onRedraft} redraftAs={type.name} />
       ) : (
         <div className="pe-undrafted stack" style={{ gap: 8 }}>
           <strong>{type.name}: not drafted yet</strong>
@@ -477,7 +478,7 @@ function ItemPage({ k, item, page, theme, pace, act, onDraft, onRedraft, onForm,
   );
 }
 
-function SectionPage({ k, section, page, theme, act, onDraft, onHeadline, tools }: { k: Repo; section: OutlineSection; page: Slide | null; theme: ReturnType<typeof getTheme>; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void; tools?: React.ReactNode }) {
+function SectionPage({ k, section, page, frame, theme, act, onDraft, onHeadline, tools }: { k: Repo; section: OutlineSection; page: Slide | null; frame?: Frame; theme: ReturnType<typeof getTheme>; act: Act; onDraft: () => void; onHeadline: (s: Slide, claim: string) => void; tools?: React.ReactNode }) {
   const [title, setTitle] = useState(section.title);
   return (
     <div className="stack" style={{ gap: 12 }}>
@@ -497,7 +498,7 @@ function SectionPage({ k, section, page, theme, act, onDraft, onHeadline, tools 
           <div className="row"><button className="small" onClick={() => act("Saving…", () => k.updateSection(section.id, { section_page: true }))}>Add a section page</button></div>
         </div>
       ) : page ? (
-        <PageCanvas page={page} theme={theme} onHeadline={onHeadline} placeholder="Section title" />
+        <PageCanvas page={page} frame={frame} theme={theme} onHeadline={onHeadline} placeholder="Section title" />
       ) : (
         <div className="pe-undrafted stack" style={{ gap: 8 }}>
           <strong>Section page: not drafted yet</strong>
@@ -510,7 +511,7 @@ function SectionPage({ k, section, page, theme, act, onDraft, onHeadline, tools 
 }
 
 /** The page, edited: the headline in place; blocks and notes below. */
-function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs, under }: { page: Slide; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string; under?: React.ReactNode }) {
+function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs, under }: { page: Slide; frame?: Frame; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string; under?: React.ReactNode }) {
   const [draft, setDraft] = useState(page);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => setDraft(page), [page]);
@@ -528,7 +529,7 @@ function PageCanvas({ page, theme, commit, onHeadline, placeholder, redraftNote,
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="pe-canvas">
-        <SlideView slide={draft} theme={theme} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
+        <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
       </div>
       <div className="row small" style={{ alignItems: "center" }}>
         <span className="muted" style={{ flex: 1 }}>Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).</span>

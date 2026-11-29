@@ -7,6 +7,7 @@ import type { AudienceView } from "@/present/state";
 import { audienceChannel, type AudienceMessage } from "@/present/channel";
 import { getTheme } from "@/theme/llu";
 import { SlideView } from "@/components/SlideView";
+import { frameFor } from "@/layout/frame";
 import { JoinScreen } from "@/components/JoinScreen";
 import { LiveContext, type LiveInfo } from "@/components/LiveContext";
 
@@ -43,7 +44,7 @@ export default function AudiencePage() {
         {view.kind === "join" ? (
           <JoinScreen code={view.code} url={view.url} theme={theme} />
         ) : slide ? (
-          <SlideView slide={slide} theme={theme} />
+          <SlideView slide={slide} theme={theme} frame={deck ? frameFor(deck, slide.id) : undefined} />
         ) : (
           <span className="sr-only">Waiting for the presenter</span>
         )}

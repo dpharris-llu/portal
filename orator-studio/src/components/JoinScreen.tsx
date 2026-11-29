@@ -8,7 +8,6 @@ export function JoinScreen({ code, url, theme }: { code: string; url: string; th
   const host = new URL(url).host;
   return (
     <div className="slide join-screen" style={{ background: theme.background, color: theme.text }}>
-      <div className="slide-accent" style={{ background: primary(theme).hex }} />
       <div className="join-inner">
         <div>
           <p className="join-lead">Join from your phone</p>

@@ -43,7 +43,7 @@ const area = (r: Rect) => r.w * r.h;
 const cx = (r: Rect) => r.x + r.w / 2;
 const cy = (r: Rect) => r.y + r.h / 2;
 const inside = (inner: Rect, outer: Rect) => cx(inner) >= outer.x && cx(inner) <= outer.x + outer.w && cy(inner) >= outer.y && cy(inner) <= outer.y + outer.h;
-const NUMBER = /^[$€£]?\s?\d[\d,.]*\s?(%|\+|[kKmMbB]|points?|pts?)?$/;
+const NUMBER = /^([$€£]?\s?\d[\d,.]*\s?(%|\+|[kKmMbB]|points?|pts?)?|\d[\d,.]*\s?(of|\/)\s?\d[\d,.]*)$/;
 const SECTION_NO = /^(0?[1-9]|1\d)\.?$/;
 const QUOTE_MARK = /^[“”"'‘’«»„❝❞]+$/;
 const LONG_QUOTE = /^[“"«„][\s\S]{60,}[”"»]$/;
@@ -175,7 +175,8 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
   const belowHead = (t: TextItem) => !head || t.box.y > head.box.y + head.box.h + 0.07;
 
   // Cards: filled boxes holding text (and text boxes that are themselves filled).
-  const boxes = kept.filter((i) => i.kind === "shape").map((s) => s.box).filter((b) => area(b) < 0.4 && area(b) > 0.004);
+  // A band behind the headline (a header bar) is not a card.
+  const boxes = kept.filter((i) => i.kind === "shape").map((s) => s.box).filter((b) => area(b) < 0.4 && area(b) > 0.004 && !(head && (inside(head.box, b) || b.y + b.h <= head.box.y + head.box.h + 0.12)));
   const groups = new Map<Rect, TextItem[]>();
   for (const t of texts) {
     if (used.has(t)) continue;
@@ -199,18 +200,30 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
   } else cardGroups = [];
 
   // Numbers with what they measure: a big number, or several as cards.
-  const numbers = rest().filter((t) => NUMBER.test(textOf(t).trim()) && t.size >= 20);
+  // Numbers, each read with its label (the small text just above it) and its caption (just below, or beside it).
+  const isNumber = (t: TextItem) => NUMBER.test(textOf(t).trim()) && t.size >= 20;
+  const overlapX = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w;
+  const labelAbove = (n: TextItem) => rest().filter((t) => t !== n && !isNumber(t) && t.size < n.size && overlapX(t.box, n.box) && t.box.y < n.box.y && n.box.y - (t.box.y + t.box.h) < 0.05).sort((a, b) => b.box.y - a.box.y)[0];
+  const figures = rest().filter(isNumber);
+  const figureSize = Math.min(...figures.map((t) => t.size));
+  // A short word set as large as the figures beside them ("MC Emergency" under "Top location") reads as one of them.
+  const wordFigures = figures.length ? rest().filter((t) => !isNumber(t) && textOf(t).trim().length <= 30 && t.size >= Math.max(18, figureSize * 0.6) && labelAbove(t)) : [];
+  const numbers = reading([...figures, ...wordFigures]);
   if (numbers.length) {
+    for (const n of numbers) used.add(n);
     const stats = numbers.map((n) => {
-      used.add(n);
-      const near = rest().filter((t) => !NUMBER.test(textOf(t).trim()) && near_(n.box, t.box)).slice(0, 2);
-      near.forEach((t) => used.add(t));
-      const [first, second] = near.map((t) => textOf(t).replace(/\s*\n\s*/g, " ").trim());
-      return { value: textOf(n).trim(), heading: second ? first : "", text: second ?? first ?? "" };
+      const label = labelAbove(n);
+      if (label) used.add(label);
+      const caption =
+        rest().filter((t) => t.size < n.size && overlapX(t.box, n.box) && t.box.y >= n.box.y + n.box.h * 0.6 && t.box.y - (n.box.y + n.box.h) < 0.06).sort((a, b) => a.box.y - b.box.y)[0] ??
+        rest().find((t) => near_(n.box, t.box));
+      if (caption) used.add(caption);
+      const one = (t?: TextItem) => (t ? textOf(t).replace(/\s*\n\s*/g, " ").trim() : "");
+      return { value: textOf(n).trim(), label: one(label), heading: "", text: one(caption) };
     });
     const y = top(numbers);
-    if (stats.length === 1) place(y, { id: newId("b"), type: "stat", value: stats[0].value, label: [stats[0].heading, stats[0].text].filter(Boolean).join(": ") });
-    else place(y, { id: newId("b"), type: "cards", cards: stats });
+    if (stats.length === 1) place(y, { id: newId("b"), type: "stat", value: stats[0].value, label: [stats[0].label, stats[0].text].filter(Boolean).join(": ") });
+    else place(y, { id: newId("b"), type: "cards", cards: stats.map((c) => (c.label ? c : { value: c.value, heading: "", text: c.text })) });
   }
 
   // Headings each followed by a short text (icon lists, steps): cards.

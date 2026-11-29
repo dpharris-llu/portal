@@ -7,6 +7,7 @@
 import type { Block, Slide } from "@/model/types";
 import type { Theme } from "@/theme/types";
 import { layoutSlide, SLIDE_W, type SlideLayout } from "@/layout/engine";
+import { isDarkPage, type Frame } from "@/layout/frame";
 import { BlockView } from "./BlockView";
 
 const cq = (px: number) => `${((px / SLIDE_W) * 100).toFixed(3)}cqw`;
@@ -20,6 +21,7 @@ export function SlideView({
   label,
   onClaimChange,
   claimPlaceholder = "Headline",
+  frame,
 }: {
   slide: Slide;
   theme: Theme;
@@ -29,19 +31,41 @@ export function SlideView({
   /** Makes the headline editable in place; called when the author leaves it. */
   onClaimChange?: (claim: string) => void;
   claimPlaceholder?: string;
+  /** Where the page sits in its talk: its section's label, its number, the footer. */
+  frame?: Frame;
 }) {
   const l = layout ?? layoutSlide(slide, theme);
   const accent = theme.colors.find((c) => c.role === "primary")?.hex ?? theme.text;
+  const dark = frame?.dark ?? isDarkPage(slide);
+  // A quote or poll page whose headline is its own words shows them once.
+  const only = slide.blocks.length === 1 ? slide.blocks[0] : undefined;
+  const repeats = !onClaimChange && Boolean(only && ((only.type === "quote" && only.text.trim() === slide.claim.trim()) || (only.type === "poll" && only.question.trim() === slide.claim.trim())));
   return (
     <div
-      className={`slide ${className}`}
-      style={{ background: theme.background, color: theme.text, fontFamily: theme.fonts.body }}
+      className={`slide ${dark ? "slide-dark" : ""} ${className}`}
+      style={{ background: dark ? `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, #000) 100%)` : theme.background, color: dark ? "#fff" : theme.text, fontFamily: theme.fonts.body, ["--accent" as string]: dark ? "#fff" : accent }}
       role="img"
       aria-label={label ?? `Slide: ${slide.claim}`}
       data-layout={l.name}
+      data-page={slide.pageType ?? ""}
     >
-      <div className="slide-accent" style={{ background: accent }} />
-      <h2
+      {frame?.section !== undefined && (
+        <span className="slide-section-no" style={{ left: pct(l.title.rect.x), top: pct(Math.max(0.05, l.title.rect.y - 0.2)), fontSize: cq(theme.sizes.title * 1.9), fontFamily: theme.fonts.heading }}>
+          {String(frame.section).padStart(2, "0")}
+        </span>
+      )}
+      {frame?.kicker && !dark && (
+        <span className="slide-kicker" style={{ left: pct(l.title.rect.x), top: pct(l.title.rect.y - 0.055), fontSize: cq(theme.sizes.small * 0.85), color: accent }}>
+          {frame.kicker}
+        </span>
+      )}
+      {(frame?.footer || frame?.page) && slide.pageType !== "title" && (
+        <span className="slide-footer" style={{ fontSize: cq(theme.sizes.small * 0.62) }}>
+          <span>{frame.footer}</span>
+          <span>{frame.page}</span>
+        </span>
+      )}
+      {!repeats && <h2
         className="slide-title"
         style={{
           left: pct(l.title.rect.x),
@@ -50,7 +74,7 @@ export function SlideView({
           height: pct(l.title.rect.h),
           fontSize: cq(l.title.fontPx),
           fontFamily: theme.fonts.heading,
-          alignItems: l.name === "statement" ? "center" : "flex-end",
+          alignItems: l.name === "statement" || dark ? "center" : "flex-start",
         }}
       >
         {onClaimChange ? (
@@ -79,7 +103,7 @@ export function SlideView({
           // Outside the editor an empty headline shows nothing: never placeholder text on a projector.
           slide.claim
         )}
-      </h2>
+      </h2>}
       {l.boxes.map((box, i) => (
         <div
           key={box.blockId}

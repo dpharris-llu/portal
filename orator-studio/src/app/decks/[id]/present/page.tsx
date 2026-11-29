@@ -13,6 +13,7 @@ import { buildIndex, search, LOW_CONFIDENCE } from "@/search/index";
 import { initPresenter, presenterReducer, type PresenterAction, type PresenterState } from "@/present/state";
 import { audienceChannel, type AudienceMessage } from "@/present/channel";
 import { SlideView } from "@/components/SlideView";
+import { frameFor } from "@/layout/frame";
 import { CommandBar } from "@/components/CommandBar";
 import { TopBar } from "@/components/TopBar";
 import { listenOnce, speechAvailable } from "@/lib/speech";
@@ -238,7 +239,7 @@ function Presenter({ deck }: { deck: Deck }) {
                 </button>
                 <button onClick={() => dispatch({ type: "cancelPreview" })}>Cancel <span className="kbd">Esc</span></button>
               </div>
-              <SlideView slide={preview} theme={theme} />
+              <SlideView slide={preview} theme={theme} frame={frameFor(deck, preview.id)} />
             </>
           )}
           {!preview && (
@@ -254,7 +255,7 @@ function Presenter({ deck }: { deck: Deck }) {
             {state.audience.kind === "join" ? (
               <JoinScreen code={state.audience.code} url={state.audience.url} theme={theme} />
             ) : liveSlide ? (
-              <SlideView slide={liveSlide} theme={theme} />
+              <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
             ) : (
               <div className="slide" style={{ background: "#000" }} aria-label="Audience screen is blank" />
             )}
@@ -277,7 +278,7 @@ function Presenter({ deck }: { deck: Deck }) {
           {preview && liveSlide && (
             <div>
               <p className="small" style={{ margin: "0 0 4px" }}><span className="live-tag">LIVE</span> Audience still sees:</p>
-              <SlideView slide={liveSlide} theme={theme} />
+              <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
             </div>
           )}
           <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
@@ -288,7 +289,7 @@ function Presenter({ deck }: { deck: Deck }) {
           {next && (
             <div>
               <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>Next</h2>
-              <SlideView slide={next} theme={theme} />
+              <SlideView slide={next} theme={theme} frame={frameFor(deck, next.id)} />
             </div>
           )}
           <p className="small muted">

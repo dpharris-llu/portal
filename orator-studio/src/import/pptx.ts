@@ -199,7 +199,8 @@ function chartFrom(pkg: Package, chartPath: string, fileName: string): ChartBloc
     values: cache(child(ser, "c:val")).map((v) => Number(v) || 0),
   }));
   const labels = cache(child(kids(chart, "c:ser")[0], "c:cat"));
-  const kind = pie ? "pie" : bar ? (child(bar, "c:barDir")?.attrs.val === "bar" ? "hbar" : "bar") : "line";
+  const stacked = /stacked/i.test(child(bar, "c:grouping")?.attrs.val ?? "");
+  const kind = pie ? "pie" : bar ? (stacked && kids(bar, "c:ser").length > 1 ? "stacked" : child(bar, "c:barDir")?.attrs.val === "bar" ? "hbar" : "bar") : "line";
   return {
     id: newId("b"),
     type: "chart",

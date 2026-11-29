@@ -54,6 +54,12 @@ export function textLength(b: Block): { chars: number; lines: number } {
 export const cardColumns = (n: number) => (n === 4 ? 2 : Math.min(3, Math.max(1, n)));
 
 export function fitScale(b: Block, rect: Rect, bodyPx: number): { scale: number; fits: boolean } {
+  if (b.type === "stat") {
+    // The number is 5.2 times the body size, its label 1.25 times, over one or two lines.
+    const lines = b.label ? Math.min(3, Math.ceil(b.label.length / Math.max(1, Math.floor((rect.w * SLIDE_W) / (bodyPx * 1.25 * 0.52))))) : 0;
+    const scale = (rect.h * SLIDE_H) / (bodyPx * (5.2 + lines * 1.25 * 1.3 + 0.6));
+    return { scale: Math.max(0.3, Math.min(1, Math.floor(scale * 100) / 100)), fits: scale >= 0.3 };
+  }
   if (b.type === "cards") {
     const cols = cardColumns(b.cards.length);
     const rows = Math.ceil(b.cards.length / cols);
@@ -146,6 +152,22 @@ export function layoutSlide(slide: Slide, theme: Theme): SlideLayout {
   const override = LAYOUT_NAMES.find((n) => n === slide.layoutOverride);
   const name = override ?? chooseLayout(slide.blocks);
 
+  // Title, section and closing pages: a large headline on the left, anything else beneath it.
+  const pt = slide.pageType ?? "";
+  if (["title", "section", "qa", "acknowledgments"].includes(pt) && !override) {
+    const big = theme.sizes.title * (pt === "title" ? 1.35 : 1.25);
+    const tRect: Rect = pt === "title" ? { x: m, y: 0.2, w: 1 - 2 * m, h: 0.36 } : { x: m, y: 0.38, w: 1 - 2 * m, h: 0.26 };
+    const below: Rect = { x: m, y: tRect.y + tRect.h + gapY, w: (1 - 2 * m) * 0.8, h: Math.max(0.05, 1 - (tRect.y + tRect.h + gapY) - mY * 1.4) };
+    const rs = splitVertical(below, slide.blocks.map(weightOf), gapY);
+    const warnings: string[] = [];
+    const boxes = slide.blocks.map((b, i) => {
+      const fit = fitScale(b, rs[i], theme.sizes.body * 0.8);
+      return { blockId: b.id, rect: rs[i], fontScale: fit.scale * 0.8 };
+    });
+    const fit = Math.min(1, (tRect.w * SLIDE_W) / (Math.max(1, slide.claim.length) * big * 0.5) * 2);
+    return { name: "statement", title: { rect: tRect, fontPx: Math.round(big * Math.max(0.6, fit)) }, boxes, freeform: slide.freeform?.rect, warnings };
+  }
+
   const titleFont = name === "statement" ? theme.sizes.title * 1.3 : theme.sizes.title;
   const titleH = name === "statement" ? 0.5 : 0.2;
   const titleRect: Rect =
@@ -166,12 +188,14 @@ export function layoutSlide(slide: Slide, theme: Theme): SlideLayout {
     case "visual":
     case "stack": {
       // With cards: one picture, chart or number goes in a column on the right; the rest runs down the left.
+      // With cards: up to two pictures, charts or numbers go in a column on the right; the rest runs down the left.
       const side = blocks.some((b) => b.type === "cards") ? blocks.filter((b) => isVisual(b) && b.type !== "cards") : [];
-      if (side.length === 1) {
-        const sideW = body.w * 0.32;
-        const main = blocks.filter((b) => b !== side[0]);
+      if (side.length >= 1 && side.length <= 2) {
+        const sideW = body.w * (side.some((b) => b.type === "chart") ? 0.42 : 0.32);
+        const main = blocks.filter((b) => !side.includes(b));
         const mainRects = splitVertical({ ...body, w: body.w - sideW - gapX }, main.map(weightOf), gapY);
-        rects = blocks.map((b) => (b === side[0] ? { x: body.x + body.w - sideW, y: body.y, w: sideW, h: body.h } : mainRects[main.indexOf(b)]));
+        const sideRects = splitVertical({ x: body.x + body.w - sideW, y: body.y, w: sideW, h: body.h }, side.map(weightOf), gapY);
+        rects = blocks.map((b) => (side.includes(b) ? sideRects[side.indexOf(b)] : mainRects[main.indexOf(b)]));
       } else rects = splitVertical(body, blocks.map(weightOf), gapY);
       break;
     }

@@ -217,7 +217,6 @@ a.list-row:hover, .list-row:has(> a:hover) { background: var(--panel); color: in
 
 /* Slide rendering */
 .slide { position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border: 1px solid var(--line); }
-.slide-accent { position: absolute; left: 0; top: 0; width: 1.2cqw; height: 100%; }
 .slide-title { position: absolute; margin: 0; display: flex; line-height: 1.1; font-weight: 700; overflow: hidden; }
 .slide-box { position: absolute; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
 .slide-box[data-type="table"], .slide-box[data-type="quote"] { justify-content: center; }
@@ -724,8 +723,21 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .build-steps .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; border: 1px solid currentColor; }
 /* Cards: a row of short pieces, as designed slides use them. */
 .b-cards { display: grid; gap: 0.6em; height: 100%; grid-auto-rows: minmax(0, 1fr); }
-.b-card { display: flex; flex-direction: column; gap: 0.25em; padding: 0.55em 0.7em; background: #fff; border: 1px solid #e3e6ea; border-top: 4px solid; border-radius: 8px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06); min-width: 0; overflow: hidden; font-size: 0.8em; line-height: 1.3; }
+.b-card { display: flex; flex-direction: column; gap: 0.25em; padding: 0.7em 0.8em; background: #fff; border: 1px solid #eceef1; border-radius: 10px; box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08), 0 1px 3px rgba(16, 24, 40, 0.06); min-width: 0; overflow: hidden; font-size: 0.8em; line-height: 1.3; }
 .b-card-label { font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .b-card-value { font-size: 2.2em; font-weight: 700; line-height: 1; }
 .b-card-heading { font-size: 1.15em; line-height: 1.2; }
 .b-card-items { margin: 0; padding-left: 1.1em; }
+
+/* Page frames, in the style of well-made generated decks: dark title, section and closing pages; a label above content headlines; a quiet footer. */
+.slide-kicker { position: absolute; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+.slide-section-no { position: absolute; font-weight: 700; line-height: 1; color: rgba(255, 255, 255, 0.35); }
+.slide-footer { position: absolute; left: 6%; right: 6%; bottom: 3.2%; display: flex; justify-content: space-between; color: #8a8f98; letter-spacing: 0.02em; }
+.slide-dark .slide-footer { color: rgba(255, 255, 255, 0.6); }
+.slide-dark .slide-title { color: #fff; }
+.slide-dark .b-text, .slide-dark .b-bullets { color: rgba(255, 255, 255, 0.88); }
+.slide-dark .b-bullets { list-style: none; padding: 0; }
+.slide-dark .b-card { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); box-shadow: none; color: #fff; }
+.slide:not(.slide-dark) .slide-title { color: #1b2333; }
+.slide:not(.slide-dark) .slide-box[data-type="text"]:first-of-type .b-text { color: #5b6270; }
+.slide-dark .b-text { line-height: 1.35; white-space: pre-line; }
