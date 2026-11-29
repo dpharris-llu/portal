@@ -28,16 +28,30 @@ const gdelt = () => process.env.GDELT_BASE || GDELT_BASE;
  * spaced out and cached for ten minutes; its messages are passed on.
  */
 let gdeltNext = 0;
+/** After GDELT fails, don't make every search wait on it again for five minutes. */
+let gdeltDownUntil = 0;
 const gdeltCache = new Map<string, { at: number; results: Candidate[] }>();
 export async function searchNews(words: string, fetchImpl?: typeof fetch): Promise<Candidate[]> {
   if (!gdeltTerms(words)) return [];
   const url = gdeltUrl(gdelt(), words);
   const hit = gdeltCache.get(url);
   if (hit && Date.now() - hit.at < 10 * 60_000) return hit.results;
+  if (Date.now() < gdeltDownUntil) throw new SearchError("GDELT, the news index, isn't answering right now (it failed a few minutes ago). The other sections are unaffected; news will be tried again shortly.");
   const wait = gdeltNext - Date.now();
   gdeltNext = Math.max(Date.now(), gdeltNext) + 5_000;
   if (wait > 0) await sleep(wait);
-  const text = await get(url, "application/json", fetchImpl);
+  // GDELT is a free service that is sometimes slow to answer: one more try before giving up.
+  let text: string;
+  try {
+    text = await get(url, "application/json", fetchImpl, 12_000);
+  } catch {
+    try {
+      text = await get(url, "application/json", fetchImpl, 12_000);
+    } catch {
+      gdeltDownUntil = Date.now() + 5 * 60_000;
+      throw new SearchError("GDELT, the news index, didn't answer (twice). It's a free service with occasional outages; try again later. The other sections are unaffected.");
+    }
+  }
   let json: unknown;
   try {
     json = JSON.parse(text);
