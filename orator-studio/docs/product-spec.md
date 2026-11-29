@@ -950,7 +950,41 @@ Before choosing a word from another language, ask native speakers how it lands (
 | Kumu and other Hawaiian and Māori words | Cultural weight (outside brands using them draw criticism); Kumu is also existing relationship-mapping software |
 | Scholia, Lectora | Existing tools (a Wikidata scholarly tool; an e-learning authoring product), from general knowledge |
 
-**For LLU's office:** search Makor, Yurai, Bukal and Lucerna (in that order), starting with the pending LUCERNA Class 9 application; check domains; and confirm, as already listed below, whether the product may use the LLU palette and appear beside LLU's logos.
+**Coined names (sound good, mean nothing).** Like Vercel or Supabase: a made-up word owns its meaning, is easier to clear as a mark, and carries no baggage in other languages. The product owner added a rule: **no L or R**, because many languages swap the two and speakers find them hard to get right. Names were built from sounds that hold steady across English, Spanish and Tagalog (M, N, V, S, T, D, Z and open vowels).
+
+| Name | Say it | First-pass findings |
+| --- | --- | --- |
+| **Sevinza** | seh-VIN-zah | Nothing found under the name. Nearest: Serinza Solutions (a Spanish Drupal firm), Sovanza (a digital agency). **Lead coined candidate.** |
+| **Sevinto** | seh-VIN-toh | Nothing found. Near the Finnish *sovinto*, "reconciliation" (a pleasant echo). |
+| **Sevinda** | seh-VIN-dah | Nothing found. May recall the Turkish name Sevinç. |
+| **Sevintu** | seh-VIN-too | Nothing found; the ending is less natural in English. |
+| **Sevinta** | seh-VIN-tah | The product owner's preference before the domain check. No software or trademark use; sevinta.com belongs to a Dutch flower wholesaler, and a Lithuanian flower shop and a watermelon variety use the name. Nearest mark: SEVINA TECHNOLOGIES, registered for software development (Class 42). Kept as a fallback with another domain (sevinta.app). |
+
+The .com status of Sevinza, Sevinto, Sevinda and Sevintu was not confirmed (the development sandbox can't reach the domain registry); a web search can't show a domain that is registered and parked. **Check at a registrar before anything else**, and consider registering the chosen .com while LLU checks.
+
+Coined names ruled out:
+
+| Name | Reason |
+| --- | --- |
+| Velmara | velmara.com taken (a gift shop); beauty and fashion brands; a pending VELMARA application for cosmetics; **VELMARQ is a registered US mark for AI software services**; also has an L and an R |
+| Mavendi | A 2012 expense-tracking app of the same name; a bra brand and a "health" bracelet with health claims; MAVEN is a registered mark for an online course platform, which Mavendi could be read as building on |
+| Sevinti | Too close to Sevinci, a web and AI agency for health and education businesses |
+| Ardena | A pharmaceutical contract manufacturer |
+| Corvela | Too close to CorVel, a workers' compensation company in health care |
+| Ovelin | The former company name of Yousician (music learning) |
+| Tavora | One letter from Tevora, a cybersecurity firm |
+| Pelora | A German startup (2025) |
+| Brevio | Auditing software (Oslo) |
+| Novadi | One letter from Novade, field-management software |
+| Nuvesta | Nuvestan is listed as software; "-vest" reads as finance |
+| Simova | Close to SIMAVI, a Romanian software firm working in health care |
+| Odesta | Heard as "Odessa" |
+| Tessavi | Spelling uncertain (one S or two) |
+| Lirelo, Marevo, Solvane | Clean in a first pass, but dropped under the no-L-or-R rule |
+
+**Tagline candidate: "the source of it."** Proposed by the product owner as a name ("Source of It"); it doesn't work as one (awkward in a sentence, "It" reads as information technology, a common phrase is weak as a mark), but it works well as a tagline beside any name: "Sevinza: the source of it." It sits beside "Every fact, its provenance."
+
+**For LLU's office:** search Makor, Yurai, Bukal and Lucerna (in that order), starting with the pending LUCERNA Class 9 application, and the coined name Sevinza (with Sevinta as fallback); check domains; and confirm, as already listed below, whether the product may use the LLU palette and appear beside LLU's logos.
 
 **Name.** OratorStudio replaces the earlier working name, LecternAI. It has not yet been through a trademark search. Before the name is public, run a trademark search, check domains and app store listings, and decide who files. LLU would own any mark.
 
@@ -984,7 +1018,8 @@ Contrast ratios are WCAG 2.1 calculations from the hex values.
 - [ ] Confirm with LLU brand staff that the product may use the LLU palette and how it may be shown beside LLU logos.
 - [ ] Choose a brand typeface to replace Inter and Source Serif 4 (Appendix C).
 - [ ] Trademark, domain, and app store check for OratorStudio and the module names.
-- [ ] LLU's formal search of the name shortlist above (Makor, Yurai, Bukal, Lucerna), then the rename in one pass: wordmark, titles, spec and app.
+- [ ] Check at a registrar whether sevinza.com (and the other coined variants) is free.
+- [ ] LLU's formal search of the name shortlist above (Makor, Yurai, Bukal, Lucerna, and the coined Sevinza), then the rename in one pass: wordmark, titles, spec and app.
 - [ ] Decide whether the motto changes to name the four modules.
 
 ## Appendix C. Interface design
