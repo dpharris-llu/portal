@@ -145,3 +145,15 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 ## Data rules for version .3
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
+
+## Live data (0016)
+
+Run `supabase/migrations/0016_live_data.sql` once in the SQL Editor. It adds two tables that only administrators can change: approved hosts, and data connections.
+
+Then, signed in as an administrator: **Curate → Live data**.
+1. **Weather forecast…** → check the place and its latitude and longitude (Loma Linda is filled in) → **Set up**.
+2. When it says `api.weather.gov` isn't approved yet, click **Approve api.weather.gov**.
+3. **Fetch a sample** to see the next hours, then **Save**.
+
+Anyone signed in can then use it in Pages: on a timeline, chart or big number, choose **Live data → Loma Linda weather**. The page refreshes when it's opened while presenting; tick "Keep updating while the page is on screen" to refresh at the connection's interval (30 minutes for weather). Nothing else to set: the National Weather Service needs no key. Its forecasts cover the United States only.
+

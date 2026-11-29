@@ -28,6 +28,7 @@ export const CURATE_PARTS: { key: string; name: string; href: string; job: strin
   { key: "discover", name: "Discover", href: "/discover", job: "Find evidence in trusted databases, add your own, or bring in your body of work" },
   { key: "knowledge", name: "Body of Knowledge", href: "/knowledge", job: "Your sources and the facts drawn from them, checked and kept for every talk" },
   { key: "library", name: "Library", href: "/library", job: "Images, files, links and videos to show" },
+  { key: "live", name: "Live data", href: "/curate/live", job: "Feeds a page can show and keep current, such as a weather forecast" },
 ];
 
 export function moduleFor(path: string): ModuleKey | null {

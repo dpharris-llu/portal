@@ -9,7 +9,20 @@ import { useAssetUrl } from "@/lib/assets";
 import { cardColumns } from "@/layout/engine";
 import { TimelineView } from "./TimelineView";
 
+/** Live data shows where it's from and when: "Live · Loma Linda weather · 2:05 PM", or "as of" when the last refresh failed. */
+function LiveNote({ block }: { block: Block }) {
+  const live = "live" in block ? block.live : undefined;
+  if (!live?.fetchedAt) return null;
+  const t = new Date(live.fetchedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  return <p className="b-live">{live.error ? `${live.name} · as of ${t}` : `Live · ${live.name} · ${t}`}</p>;
+}
+
 export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
+  const body = <BlockBody block={block} theme={theme} />;
+  return "live" in block && block.live ? <div className="b-live-wrap">{body}<LiveNote block={block} /></div> : body;
+}
+
+function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
   switch (block.type) {
     case "text":
       return <p className="b-text">{block.text}</p>;

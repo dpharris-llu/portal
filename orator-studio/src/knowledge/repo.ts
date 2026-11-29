@@ -6,7 +6,7 @@
  */
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
-import type { Assertion, AssertionFact, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, PresentationMaterial, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
+import type { Assertion, AssertionFact, DataConnection, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, PresentationMaterial, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
 export type NewSource = Pick<Source, "kind" | "title"> & Partial<Omit<Source, "id" | "owner_id" | "created_at" | "updated_at" | "status" | "discard_reason">>;
@@ -244,6 +244,15 @@ export function repo(db: Backend) {
       const items = draft.sections.flatMap((s, si) => s.items.map((i, position) => ({ presentation_id: presentationId, section_id: sections.find((x) => x.position === si)!.id, position, page_type: i.page_type, intent: i.intent, label: i.label ?? "", minutes: i.minutes ?? null, suggested_by: suggestedBy })));
       if (items.length) await db.insert("outline_items", items);
     },
+
+    // ---------- Live data (0016): administrators set these up; the database refuses anyone else ----------
+    listDataConnections: () => db.select("data_connections").then((r) => r.sort((a, b) => a.name.localeCompare(b.name))),
+    saveDataConnection: (c: Pick<DataConnection, "name" | "url" | "refresh_minutes" | "mapping"> & { id?: Id; note?: string }) =>
+      c.id ? one(db.update("data_connections", { id: c.id }, { name: c.name, url: c.url, refresh_minutes: c.refresh_minutes, mapping: c.mapping, note: c.note ?? "", updated_at: new Date().toISOString() })) : one(db.insert("data_connections", [{ name: c.name, url: c.url, refresh_minutes: c.refresh_minutes, mapping: c.mapping, note: c.note ?? "" }])),
+    removeDataConnection: (id: Id) => db.remove("data_connections", { id }),
+    listDataHosts: () => db.select("data_hosts").then((r) => r.sort((a, b) => a.host.localeCompare(b.host))),
+    approveDataHost: (host: string) => db.insert("data_hosts", [{ host: host.trim().toLowerCase() }]),
+    removeDataHost: (host: string) => db.remove("data_hosts", { host }),
 
     // ---------- The Library (0013) ----------
     /** Your items and the LLU library's, newest first. */

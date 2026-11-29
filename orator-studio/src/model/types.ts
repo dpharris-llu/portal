@@ -64,6 +64,23 @@ export interface QuoteBlock extends BlockBase {
   attribution?: string;
 }
 
+/**
+ * A block fed by a live data connection (0016): which connection, how many
+ * points, and when the data on the page was fetched. The block holds the last
+ * data fetched, so it shows (marked "as of") when the feed can't be reached.
+ */
+export interface LiveBinding {
+  connectionId: string;
+  /** The connection's name, shown on the page ("Loma Linda forecast"). */
+  name: string;
+  points: number;
+  fetchedAt?: string;
+  /** Keep updating while the page is on screen (otherwise: when the page is opened). */
+  auto?: boolean;
+  /** Why the last refresh failed, if it did. */
+  error?: string;
+}
+
 /** Links a chart or table to confirmed figures in one of the deck's data sources. */
 export interface Binding {
   sourceId: Id;
@@ -103,6 +120,7 @@ export interface ChartBlock extends BlockBase {
   source?: string;
   /** Set when the figures come from confirmed document data; the values above are a copy. */
   binding?: Binding;
+  live?: LiveBinding;
 }
 
 export type PollKind = "choice" | "rating" | "ranking" | "text" | "wordcloud";
@@ -133,6 +151,7 @@ export interface StatBlock extends BlockBase {
   /** What it measures, in a few words. */
   label: string;
   source?: string;
+  live?: LiveBinding;
 }
 
 /** A link on a page (F-162): its title, a short address, and a QR code the room can scan. */
@@ -192,6 +211,7 @@ export interface TimelineBlock extends BlockBase {
   spacing?: "even" | "scale";
   /** The event to pick out ("we are here"). */
   highlight?: number;
+  live?: LiveBinding;
 }
 
 export type Block = TextBlock | BulletsBlock | ImageBlock | TableBlock | QuoteBlock | ChartBlock | PollBlock | StatBlock | LinkBlock | VideoBlock | CardsBlock | TimelineBlock;

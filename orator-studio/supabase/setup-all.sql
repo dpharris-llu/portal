@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0015). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0016). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -16,7 +16,7 @@ drop table if exists
   public.assertion_facts, public.presentation_assertions, public.presentation_topics,
   public.observations, public.assertions, public.topic_sources, public.topic_relations,
   public.facts, public.sources, public.topics, public.members, public.comments,
-  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.presentation_materials, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
+  public.review_flags, public.search_runs, public.to_explore, public.ingest_items, public.ingest_jobs, public.data_connections, public.data_hosts, public.presentation_materials, public.library_items, public.outline_item_facts, public.outline_items, public.outline_sections,
   public.argument_ops, public.arguments,
   public.presentation_ops, public.presentations,
   public.deck_ops, public.decks,
@@ -1462,3 +1462,46 @@ grant all on public.presentation_materials to service_role;
 
 alter table public.presentation_materials add column if not exists share_token text;
 create unique index if not exists presentation_materials_share_token_idx on public.presentation_materials (share_token) where share_token is not null;
+
+-- ===== Part 2: migrations/0016_live_data.sql =====
+-- Live data (product owner, November 29, 2026): pages can show data from a
+-- feed (a weather forecast first) and refresh it. Administrators alone set up
+-- connections and approve the hosts they come from; everyone signed in can
+-- use a connection on their pages. The server fetches only from approved
+-- hosts, so it can't be used to fetch arbitrary addresses.
+
+create table if not exists public.data_hosts (
+  host text primary key check (host = lower(host) and host !~ '[/:@\s]'),
+  added_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.data_connections (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid default auth.uid() references auth.users(id) on delete set null,
+  name text not null,
+  url text not null check (url ~ '^https://'),
+  refresh_minutes integer not null default 15 check (refresh_minutes between 1 and 1440),
+  -- Which list in the feed holds the points, and which fields give each point's time, label, value and line.
+  mapping jsonb not null default '{}',
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.data_hosts enable row level security;
+alter table public.data_connections enable row level security;
+
+drop policy if exists "read data hosts" on public.data_hosts;
+drop policy if exists "admins change data hosts" on public.data_hosts;
+create policy "read data hosts" on public.data_hosts for select to authenticated using (true);
+create policy "admins change data hosts" on public.data_hosts for all to authenticated using (public.is_app_admin()) with check (public.is_app_admin());
+
+drop policy if exists "read data connections" on public.data_connections;
+drop policy if exists "admins change data connections" on public.data_connections;
+create policy "read data connections" on public.data_connections for select to authenticated using (true);
+create policy "admins change data connections" on public.data_connections for all to authenticated using (public.is_app_admin()) with check (public.is_app_admin());
+
+grant select, insert, update, delete on public.data_hosts, public.data_connections to authenticated;
+grant all on public.data_hosts, public.data_connections to service_role;
+

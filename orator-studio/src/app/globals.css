@@ -767,3 +767,8 @@ a.button.primary:hover { background: #0a2f6b; color: #fff; }
 .b-step-heading { font-size: 1.15em; }
 .b-step-arrow { flex: 0 0 1.4em; height: 0; margin-top: 1.2em; border-top: 0.16em solid #c3c8cf; position: relative; }
 .b-step-arrow::after { content: ""; position: absolute; right: -0.1em; top: -0.42em; border: 0.34em solid transparent; border-left: 0.5em solid #c3c8cf; border-right: 0; }
+/* Live data: where it's from and when, under the block. */
+.b-live-wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.b-live-wrap > :first-child { flex: 1 1 auto; min-height: 0; }
+.b-live { margin: 0.3em 0 0; font-size: 0.42em; color: #8a8f98; letter-spacing: 0.02em; flex: 0 0 auto; }
+.slide-dark .b-live { color: rgba(255, 255, 255, 0.65); }

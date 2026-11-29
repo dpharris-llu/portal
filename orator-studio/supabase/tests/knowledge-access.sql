@@ -94,3 +94,17 @@ select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
 insert into presentation_materials (presentation_id, item_id) select 'eeeeeeee-0000-0000-0000-000000000001', id from library_items where title = 'My photo' returning 'material attached and returned';
 select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
 select 'stranger sees materials: ' || count(*) from presentation_materials;
+-- LIVE DATA (0016): administrators approve hosts and set up connections; everyone signed in reads them; others can't change them
+reset role;
+insert into public.app_admins (user_id) values ('22222222-2222-2222-2222-222222222222');
+set role authenticated;
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+insert into data_hosts (host) values ('api.weather.gov') returning 'host approved by an administrator: ' || host;
+insert into data_connections (name, url, mapping) values ('Loma Linda forecast', 'https://api.weather.gov/points/34.0483,-117.2611', '{"list": "properties.periods"}') returning 'connection saved by an administrator: ' || name;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+select 'others see connections: ' || count(*) from data_connections;
+insert into data_hosts (host) values ('evil.example.com');
+insert into data_connections (name, url) values ('mine', 'https://evil.example.com/feed');
+update data_connections set url = 'https://evil.example.com/feed';
+select 'hosts after a non-administrator''s attempt: ' || count(*) from data_hosts;
+select 'connections pointing elsewhere after a non-administrator''s attempt: ' || count(*) from data_connections where url like '%evil%';

@@ -14,6 +14,7 @@ import { initPresenter, presenterReducer, type PresenterAction, type PresenterSt
 import { audienceChannel, type AudienceMessage } from "@/present/channel";
 import { SlideView } from "@/components/SlideView";
 import { frameFor } from "@/layout/frame";
+import { useLiveDeck } from "@/live/useLiveDeck";
 import { CommandBar } from "@/components/CommandBar";
 import { TopBar } from "@/components/TopBar";
 import { listenOnce, speechAvailable } from "@/lib/speech";
@@ -38,14 +39,16 @@ export default function PresentPage() {
   return <Presenter deck={deck} />;
 }
 
-function Presenter({ deck }: { deck: Deck }) {
-  const theme = getTheme(deck.meta.themeId);
-  const index = useMemo(() => buildIndex(deck), [deck]);
+function Presenter({ deck: base }: { deck: Deck }) {
+  const theme = getTheme(base.meta.themeId);
+  const index = useMemo(() => buildIndex(base), [base]);
   const [state, dispatch] = useReducer(
-    (s: PresenterState, a: PresenterAction) => presenterReducer(deck, s, a),
-    deck,
+    (s: PresenterState, a: PresenterAction) => presenterReducer(base, s, a),
+    base,
     (d) => initPresenter(d),
   );
+  // Live data on the pages on screen (the room's and the presenter's preview) refreshes as they open.
+  const deck = useLiveDeck(base, [state.audience.kind === "slide" ? state.audience.slideId : "", state.preview ?? "", base.narrative[state.index] ?? ""].filter(Boolean));
   const [cmdk, setCmdk] = useState<{ open: boolean; query: string }>({ open: false, query: "" });
   const [listening, setListening] = useState(false);
   const [started] = useState(() => Date.now());

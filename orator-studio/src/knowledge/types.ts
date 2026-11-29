@@ -341,6 +341,42 @@ export interface PresentationMaterial {
   created_at: string;
 }
 
+/** A host an administrator approved for live data (0016): the server fetches only from these. */
+export interface DataHost {
+  host: string;
+  added_by: Id | null;
+  created_at: string;
+}
+
+/**
+ * Which part of a feed holds the points, and how each becomes a point: its
+ * time, its label (a template such as "{temperature}°{temperatureUnit} {shortForecast}"),
+ * its value and an optional line. Paths are dotted ("properties.periods").
+ * "follow" names a field in the first response that holds the address to
+ * fetch next (the National Weather Service gives a location's forecast that way).
+ */
+export interface DataMapping {
+  follow?: string;
+  list?: string;
+  time?: string;
+  label?: string;
+  value?: string;
+  text?: string;
+}
+
+/** A live data connection (0016), set up by an administrator, usable on anyone's pages. */
+export interface DataConnection {
+  id: Id;
+  owner_id: Id | null;
+  name: string;
+  url: string;
+  refresh_minutes: number;
+  mapping: DataMapping;
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -366,6 +402,8 @@ export interface Tables {
   outline_item_facts: OutlineItemFact;
   library_items: LibraryItem;
   presentation_materials: PresentationMaterial;
+  data_hosts: DataHost;
+  data_connections: DataConnection;
 }
 export type TableName = keyof Tables;
 
@@ -394,4 +432,6 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   outline_item_facts: ["item_id", "fact_id"],
   library_items: ["id"],
   presentation_materials: ["presentation_id", "item_id"],
+  data_hosts: ["host"],
+  data_connections: ["id"],
 };
