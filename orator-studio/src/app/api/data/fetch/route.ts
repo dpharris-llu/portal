@@ -48,8 +48,11 @@ export async function POST(request: Request) {
 
   const hit = cache.get(url.href);
   if (hit && Date.now() - hit.at < 60_000) return NextResponse.json(hit.body);
+  // PubMed: the server adds its NCBI key (more requests a second); the key never reaches the browser.
+  const target = new URL(url);
+  if (target.hostname === "eutils.ncbi.nlm.nih.gov" && process.env.NCBI_API_KEY && !target.searchParams.has("api_key")) target.searchParams.set("api_key", process.env.NCBI_API_KEY);
   try {
-    let res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "OratorStudio (https://orator-studio-dusky.vercel.app)", Accept: "application/geo+json, application/json, application/xml, text/csv;q=0.9, */*;q=0.5" } });
+    let res = await fetch(target, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { "User-Agent": "OratorStudio (https://orator-studio-dusky.vercel.app)", Accept: "application/geo+json, application/json, application/xml, text/csv;q=0.9, */*;q=0.5" } });
     if (res.status >= 300 && res.status < 400) {
       const next = new URL(res.headers.get("location") ?? "", url);
       if (next.hostname !== url.hostname || (next.protocol !== "https:" && !localTest)) return NextResponse.json({ error: "The feed redirected to another site, which isn't allowed." }, { status: 502 });

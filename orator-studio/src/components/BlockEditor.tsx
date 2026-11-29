@@ -2,6 +2,7 @@
 /** Structured editing for one block: authors edit meaning, never position (principle 1). */
 import { eventDate, unitOf } from "@/model/timeline";
 import { LiveDataPanel } from "@/live/LiveDataPanel";
+import { canBeLive } from "@/live/client";
 import type { TimelineDate, TimelineUnit } from "@/model/types";
 import { useEffect, useState } from "react";
 import type { Binding, Block, ChartBlock, ChartKind, DataSource, PollBlock } from "@/model/types";
@@ -252,7 +253,7 @@ export function BlockEditor({
         </div>
         );
       })()}
-      {(block.type === "timeline" || block.type === "chart" || block.type === "stat") && <LiveDataPanel block={block} onChange={(b) => onChange(b)} />}
+      {canBeLive(block) && <LiveDataPanel block={block} onChange={(b) => onChange(b)} />}
       {block.type === "poll" && block.check && <CheckEditor block={block} onChange={onChange} />}
       {block.type === "poll" && !block.check && (
         <>

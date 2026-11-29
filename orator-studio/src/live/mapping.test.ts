@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fill, lists, pointsFrom, timeParts, toChart, toStat, toTimeline, upcoming } from "./mapping";
+import { fill, latest, lists, pointsFrom, timeParts, toBullets, toCards, toChart, toStat, toTimeline, upcoming } from "./mapping";
 import type { ChartBlock, StatBlock, TimelineBlock } from "@/model/types";
 
 // The shape of a National Weather Service hourly forecast; the values are made up.
@@ -51,5 +51,32 @@ describe("a worldwide forecast (Open-Meteo's shape: columns, weather codes, a ti
     // 2:30 PM in Silang is 6:30 AM UTC: the 1 PM hour has passed.
     expect(upcoming(pts, 6, new Date("2026-12-01T06:30:00Z")).map((p) => p.label)).toEqual(["31.8°C Partly cloudy", "30.9°C Light showers"]);
     expect(timeParts(pts[1].time)).toMatchObject({ hour: 14 });
+  });
+});
+
+describe("the newest publications (PubMed's shape: ids, then details keyed by id)", () => {
+  // Made-up articles.
+  const search = { esearchresult: { count: "3", idlist: ["41000003", "41000001", "41000002"] } };
+  const details = {
+    result: {
+      uids: ["41000003", "41000001", "41000002"],
+      "41000001": { uid: "41000001", title: "Rest and burnout among nurses.", source: "J Nurs Manag", authors: [{ name: "Rivera A" }], sortpubdate: "2026/10/02 00:00" },
+      "41000002": { uid: "41000002", title: "Walking after meals.", source: "Diabetes Care", authors: [{ name: "Chen L" }], sortpubdate: "2026/09/15 00:00" },
+      "41000003": { uid: "41000003", title: "Sabbath keeping and wellbeing.", source: "J Relig Health", authors: [{ name: "Okafor N" }], sortpubdate: "2026/11/20 00:00" },
+    },
+  };
+  const m = { list: "result", time: "sortpubdate", label: "{title}", text: "{authors.0.name} et al., {source}", recent: true };
+
+  it("fills the second address with the first answer's ids, and reads the details in the search's order", () => {
+    expect(fill("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id={esearchresult.idlist}", search)).toBe("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=41000003,41000001,41000002");
+    expect(pointsFrom(details, m).map((p) => p.label)).toEqual(["Sabbath keeping and wellbeing.", "Rest and burnout among nurses.", "Walking after meals."]);
+  });
+
+  it("keeps the newest, past ones included, as dates (not midnight times), on cards or key points", () => {
+    const pts = latest(pointsFrom(details, m), 2);
+    expect(pts.map((p) => p.text)).toEqual(["Okafor N et al., J Relig Health", "Rivera A et al., J Nurs Manag"]);
+    expect(toCards({ id: "c", type: "cards", cards: [] }, pts).cards[0]).toEqual({ heading: "Sabbath keeping and wellbeing.", text: "Okafor N et al., J Relig Health · Nov 20, 2026" });
+    expect(toBullets({ id: "b", type: "bullets", items: [] }, pts).items[1]).toBe("Rest and burnout among nurses. (Rivera A et al., J Nurs Manag, Oct 2, 2026)");
+    expect(toTimeline({ id: "t", type: "timeline", style: "timeline", events: [] } as TimelineBlock, pts).unit).toBe("day");
   });
 });

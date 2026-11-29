@@ -9,11 +9,11 @@ import Link from "next/link";
 import { knowledge } from "@/knowledge/client";
 import type { DataConnection } from "@/knowledge/types";
 import type { Block, LiveBinding } from "@/model/types";
-import { refreshed } from "./client";
+import { refreshed, type LiveBlock } from "./client";
 
 const when = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 
-export function LiveDataPanel({ block, onChange }: { block: Extract<Block, { type: "timeline" | "chart" | "stat" }>; onChange: (b: Block) => void }) {
+export function LiveDataPanel({ block, onChange }: { block: LiveBlock; onChange: (b: Block) => void }) {
   const [conns, setConns] = useState<DataConnection[] | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -38,7 +38,7 @@ export function LiveDataPanel({ block, onChange }: { block: Extract<Block, { typ
       return;
     }
     const c = conns!.find((x) => x.id === id)!;
-    const next = { ...block, live: { connectionId: c.id, name: c.name, points: live?.points ?? (block.type === "stat" ? 1 : block.type === "chart" ? 12 : 6) } as LiveBinding } as Block;
+    const next = { ...block, live: { connectionId: c.id, name: c.name, points: live?.points ?? (block.type === "stat" ? 1 : block.type === "chart" ? 12 : block.type === "cards" ? 4 : 6) } as LiveBinding } as Block;
     onChange(next);
     void refresh(next, c);
   }

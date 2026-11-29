@@ -18,6 +18,34 @@ import { browserSupabase } from "@/lib/supabase/client";
 type Draft = { id?: string; name: string; url: string; refresh_minutes: number; mapping: DataMapping; note: string };
 const EMPTY: Draft = { name: "", url: "https://", refresh_minutes: 15, mapping: {}, note: "" };
 
+/**
+ * PubMed: the newest articles matching a search (an affiliation, an author),
+ * newest first. Two steps: the search gives the articles' ids, then their
+ * details (title, journal, date) are fetched. Refreshed daily.
+ */
+const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils";
+const publications = (term: string, name: string, count: number): Draft => ({
+  name: name || "Latest publications",
+  url: `${EUTILS}/esearch.fcgi?db=pubmed&term=${encodeURIComponent(term)}&sort=pub_date&retmax=${count}&retmode=json&tool=OratorStudio`,
+  refresh_minutes: 1440,
+  mapping: { follow: `${EUTILS}/esummary.fcgi?db=pubmed&retmode=json&tool=OratorStudio&id={esearchresult.idlist}`, list: "result", time: "sortpubdate", label: "{title}", text: "{authors.0.name} et al., {source}", recent: true },
+  note: `PubMed: ${term}`,
+});
+
+function PublicationsButton({ onPick }: { onPick: (d: Draft) => void }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState({ term: '"Loma Linda University"[Affiliation]', name: "Latest LLU publications", count: 20 });
+  if (!open) return <button className="small" onClick={() => setOpen(true)}>Publications (PubMed)…</button>;
+  return (
+    <span className="row small" style={{ gap: 4, alignItems: "flex-end", flexBasis: "100%" }}>
+      <input aria-label="Name" value={q.name} onChange={(e) => setQ({ ...q, name: e.target.value })} style={{ width: 180 }} />
+      <input aria-label="PubMed search" title='A PubMed search, such as "Loma Linda University"[Affiliation] or Smith J[Author] AND "Loma Linda"[Affiliation]' value={q.term} onChange={(e) => setQ({ ...q, term: e.target.value })} style={{ flex: "1 1 260px" }} />
+      <select aria-label="How many" value={q.count} onChange={(e) => setQ({ ...q, count: Number(e.target.value) })} style={{ width: "auto" }}>{[10, 20, 50].map((n) => <option key={n} value={n}>newest {n}</option>)}</select>
+      <button className="small primary" disabled={!q.term.trim()} onClick={() => { onPick(publications(q.term.trim(), q.name.trim(), q.count)); setOpen(false); }}>Set up</button>
+    </span>
+  );
+}
+
 /** Open-Meteo: an hourly forecast anywhere in the world (free, no key). Times come in the place's own time zone. */
 const worldWeather = (lat: string, lon: string, place: string, unit: "C" | "F"): Draft => ({
   name: `${place || "Local"} weather`,
@@ -77,6 +105,7 @@ export default function LiveDataPage() {
             <h2 className="section-h" style={{ flex: 1, margin: 0 }}>Connections</h2>
             {canEdit && !draft && <button className="primary small" onClick={() => setDraft({ ...EMPTY })}>New connection</button>}
             {canEdit && !draft && <WeatherButton onPick={(d) => setDraft(d)} />}
+            {canEdit && !draft && <PublicationsButton onPick={(d) => setDraft(d)} />}
           </div>
           {conns === null ? <p className="small muted">Loading…</p> : conns.length === 0 ? <p className="small muted">None yet.{canEdit ? "" : " An administrator sets them up."}</p> : (
             <div className="list-card">
@@ -191,7 +220,7 @@ function ConnectionEditor({ draft, hosts, onCancel, onSaved, onHost }: { draft: 
         <label style={{ flex: "0 0 140px" }}>Refresh every<select value={d.refresh_minutes} onChange={(e) => setD({ ...d, refresh_minutes: Number(e.target.value) })}>{[1, 5, 15, 30, 60, 240, 1440].map((n) => <option key={n} value={n}>{n < 60 ? `${n} min` : n === 60 ? "hour" : n === 1440 ? "day" : `${n / 60} hours`}</option>)}</select></label>
       </div>
       <label>Feed address (https)<input value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} /></label>
-      <label className="small">Follow (optional): a field holding the address of the real feed<input value={m.follow ?? ""} onChange={(e) => setM({ follow: e.target.value || undefined })} placeholder="properties.forecastHourly" /></label>
+      <label className="small">Then fetch (optional): a field holding the next address, or an address with fields in braces<input value={m.follow ?? ""} onChange={(e) => setM({ follow: e.target.value || undefined })} placeholder="properties.forecastHourly" /></label>
       {host && !approved && (
         <p className="small notice row" style={{ margin: 0, alignItems: "center" }}>
           <span style={{ flex: 1 }}><code>{host}</code> isn&apos;t an approved host yet.</span>
@@ -211,12 +240,13 @@ function ConnectionEditor({ draft, hosts, onCancel, onSaved, onHost }: { draft: 
               </div>
               <label className="small">Label: fields in braces<input value={m.label ?? ""} onChange={(e) => setM({ label: e.target.value })} placeholder="{temperature}°{temperatureUnit} {shortForecast}" /></label>
               <label className="small">Line (optional)<input value={m.text ?? ""} onChange={(e) => setM({ text: e.target.value || undefined })} /></label>
+              <label className="inline small"><input type="checkbox" checked={Boolean(m.recent)} onChange={(e) => setM({ recent: e.target.checked || undefined })} /> Newest first, past items included (publications, recalls); otherwise from now on (forecasts)</label>
               <span className="small muted">Fields: {list.fields.map((f) => <code key={f} style={{ marginRight: 6 }}>{`{${f}}`}</code>)}</span>
               <div className="stack" style={{ gap: 2 }}>
                 <strong className="small">Preview</strong>
                 {preview.map((p, i) => {
                   const t = timeParts(p.time);
-                  return <span key={i} className="small">{t ? formatDate(t, t.hour !== undefined ? "datetime" : "day") : p.time} · <strong>{p.label}</strong>{p.value !== undefined ? ` · ${p.value}` : ""}{p.text ? ` · ${p.text}` : ""}</span>;
+                  return <span key={i} className="small">{t ? formatDate(t, t.hour !== undefined && (t.hour !== 0 || t.minute !== 0) ? "datetime" : "day") : p.time} · <strong>{p.label}</strong>{p.value !== undefined ? ` · ${p.value}` : ""}{p.text ? ` · ${p.text}` : ""}</span>;
                 })}
               </div>
             </>

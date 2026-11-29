@@ -353,7 +353,9 @@ export interface DataHost {
  * time, its label (a template such as "{temperature}°{temperatureUnit} {shortForecast}"),
  * its value and an optional line. Paths are dotted ("properties.periods").
  * "follow" names a field in the first response that holds the address to
- * fetch next (the National Weather Service gives a location's forecast that way).
+ * fetch next (the National Weather Service gives a location's forecast that
+ * way), or is an address with fields in braces filled from the first response
+ * (PubMed: search for the newest articles' ids, then fetch their details).
  */
 export interface DataMapping {
   follow?: string;
@@ -366,6 +368,8 @@ export interface DataMapping {
   offset?: string;
   /** Weather codes to words: "wmo" adds a {weather} field ("Partly cloudy") from {weather_code}. */
   codes?: "wmo";
+  /** Newest first, past points included (publications, recalls); otherwise from now on (forecasts). */
+  recent?: boolean;
 }
 
 /** A live data connection (0016), set up by an administrator, usable on anyone's pages. */

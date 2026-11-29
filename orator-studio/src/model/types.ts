@@ -39,6 +39,7 @@ export interface TextBlock extends BlockBase {
 export interface BulletsBlock extends BlockBase {
   type: "bullets";
   items: string[];
+  live?: LiveBinding;
   /** Indent level per item (0 = top). Omitted means all top level. */
   levels?: number[];
 }
@@ -177,6 +178,7 @@ export interface VideoBlock extends BlockBase {
 export interface CardsBlock extends BlockBase {
   type: "cards";
   cards: { value?: string; label?: string; heading: string; text: string; items?: string[] }[];
+  live?: LiveBinding;
 }
 
 /**

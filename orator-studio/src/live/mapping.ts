@@ -5,7 +5,7 @@
  * fill a timeline, a chart or a big number. Pure: no fetching here.
  */
 import type { DataMapping } from "@/knowledge/types";
-import type { ChartBlock, StatBlock, TimelineBlock, TimelineDate, TimelineUnit } from "@/model/types";
+import type { BulletsBlock, CardsBlock, ChartBlock, StatBlock, TimelineBlock, TimelineDate, TimelineUnit } from "@/model/types";
 import { formatDate } from "@/model/timeline";
 
 export type LivePoint = { time?: string; label: string; value?: number; text?: string };
@@ -20,6 +20,8 @@ export function at(obj: unknown, path: string | undefined): unknown {
 export const fill = (template: string, item: unknown) =>
   template.replace(/\{([^{}]+)\}/g, (_, p: string) => {
     const v = at(item, p.trim());
+    // A list of plain values reads as a comma-separated list (PubMed's ids for the next step).
+    if (Array.isArray(v)) return v.filter((x) => typeof x !== "object").join(",");
     return v === undefined || v === null || typeof v === "object" ? "" : String(v);
   }).replace(/\s+/g, " ").trim();
 
@@ -30,7 +32,11 @@ export const fill = (template: string, item: unknown) =>
 function asRecords(v: unknown): unknown[] | null {
   if (Array.isArray(v)) return v;
   if (!v || typeof v !== "object") return null;
-  const cols = Object.entries(v as Record<string, unknown>).filter(([, x]) => Array.isArray(x)) as [string, unknown[]][];
+  const o = v as Record<string, unknown>;
+  // Records keyed by id, with a list giving their order (PubMed: { uids: [...], "41234567": {...} }).
+  const order = Object.values(o).find((x): x is string[] => Array.isArray(x) && x.length > 0 && x.every((k) => typeof k === "string" && o[k] !== null && typeof o[k] === "object"));
+  if (order) return order.map((k) => o[k]);
+  const cols = Object.entries(o).filter(([, x]) => Array.isArray(x)) as [string, unknown[]][];
   if (cols.length < 2 || new Set(cols.map(([, x]) => x.length)).size !== 1) return null;
   return cols[0][1].map((_, i) => Object.fromEntries(cols.map(([k, x]) => [k, x[i]])));
 }
@@ -92,9 +98,15 @@ export function pointsFrom(data: unknown, m: DataMapping): LivePoint[] {
  * converted to the viewer's time zone.
  */
 export function timeParts(t: string | undefined): TimelineDate | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t ?? "");
+  const m = /^(\d{4})[-/](\d{2})[-/](\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(t ?? "");
   if (!m) return null;
   return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]), ...(m[4] ? { hour: Number(m[4]), minute: Number(m[5]) } : {}) };
+}
+
+/** The newest points first (publications, recalls), at most `limit`. */
+export function latest(points: LivePoint[], limit: number): LivePoint[] {
+  const t = (p: LivePoint) => (p.time ? Date.parse(p.time.replace(/\//g, "-").replace(" ", "T")) : NaN);
+  return [...points].sort((a, b) => (t(b) || 0) - (t(a) || 0)).slice(0, Math.max(1, limit));
 }
 
 /** Points from now on (a forecast's past hours are dropped), at most `limit`. */
@@ -103,8 +115,11 @@ export function upcoming(points: LivePoint[], limit: number, now = new Date()): 
   return future.slice(0, Math.max(1, limit));
 }
 
+/** Times of day only when the feed has them: dates stamped at midnight (PubMed's) are days. */
+const hasTimes = (points: LivePoint[]) => points.some((p) => { const d = timeParts(p.time); return d?.hour !== undefined && (d.hour !== 0 || d.minute !== 0); });
+
 export function toTimeline(b: TimelineBlock, points: LivePoint[]): TimelineBlock {
-  const unit: TimelineUnit = b.unit ?? (points.some((p) => timeParts(p.time)?.hour !== undefined) ? "time" : "day");
+  const unit: TimelineUnit = b.unit ?? (hasTimes(points) ? "time" : "day");
   return {
     ...b,
     unit,
@@ -116,7 +131,7 @@ export function toTimeline(b: TimelineBlock, points: LivePoint[]): TimelineBlock
 }
 
 export function toChart(b: ChartBlock, points: LivePoint[], name: string): ChartBlock {
-  const unit: TimelineUnit = points.some((p) => timeParts(p.time)?.hour !== undefined) ? "time" : "day";
+  const unit: TimelineUnit = hasTimes(points) ? "time" : "day";
   const withValues = points.filter((p) => p.value !== undefined);
   return {
     ...b,
@@ -131,4 +146,17 @@ export function toStat(b: StatBlock, points: LivePoint[], name: string): StatBlo
   const p = points.find((x) => x.value !== undefined || x.label) ?? points[0];
   if (!p) return b;
   return { ...b, value: p.label || String(p.value ?? ""), label: p.text || b.label, source: name };
+}
+
+/** "Nov 28, 2026", or the time as the feed wrote it. */
+const dayOf = (p: LivePoint) => { const d = timeParts(p.time); return d ? formatDate(d, "day") : p.time ?? ""; };
+
+/** Cards: each point's label as the heading, its line and date beneath (the newest publications). */
+export function toCards(b: CardsBlock, points: LivePoint[]): CardsBlock {
+  return { ...b, cards: points.map((p) => ({ heading: p.label, text: [p.text, dayOf(p)].filter(Boolean).join(" · ") })) };
+}
+
+/** Key points: "Label (line, date)". */
+export function toBullets(b: BulletsBlock, points: LivePoint[]): BulletsBlock {
+  return { ...b, items: points.map((p) => { const tail = [p.text, dayOf(p)].filter(Boolean).join(", "); return tail ? `${p.label} (${tail})` : p.label; }) };
 }
