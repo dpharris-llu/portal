@@ -4,7 +4,12 @@
  * event and date, and its pace. Used to create a presentation and to change
  * its details. The type shows its typical shape, since that is what the
  * suggested outline will start from.
+ *
+ * Examples sit under each label, not inside the box (product owner: text in
+ * the box is distracting; screen readers announce a hint tied to the box with
+ * aria-describedby, and a placeholder vanishes as soon as you type).
  */
+import { useId } from "react";
 import type { PresentationDetails } from "@/knowledge/repo";
 import { describeBudget, minutesWord, PRESENTATION_TYPES, typeOf, type PresentationKind } from "./presentationTypes";
 
@@ -38,6 +43,9 @@ export function PresentationForm({ value, onChange, titleAutoFocus }: { value: D
   const set = (patch: Partial<DetailsDraft>) => onChange({ ...value, ...patch });
   const type = typeOf(value.kind);
   const d = detailsOf(value);
+  const id = useId();
+  const hint = (name: string, text: string) => <span id={`${id}-${name}`} className="field-hint">{text}</span>;
+  const described = (name: string) => ({ "aria-describedby": `${id}-${name}` });
   return (
     <div className="stack" style={{ gap: 14 }}>
       <fieldset className="type-choice">
@@ -58,22 +66,26 @@ export function PresentationForm({ value, onChange, titleAutoFocus }: { value: D
 
       <label>
         Title
-        <input value={value.title} autoFocus={titleAutoFocus} onChange={(e) => set({ title: e.target.value })} placeholder="Why weekly rest matters for clinicians" />
+        {hint("title", "For example: Why weekly rest matters for clinicians")}
+        <input value={value.title} autoFocus={titleAutoFocus} onChange={(e) => set({ title: e.target.value })} {...described("title")} />
       </label>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label style={{ flex: "2 1 280px" }}>
           Purpose: what should change because of this talk?
-          <input value={value.purpose} onChange={(e) => set({ purpose: e.target.value })} placeholder={type.purposeHint} />
+          {hint("purpose", `For example: ${type.purposeHint}`)}
+          <input value={value.purpose} onChange={(e) => set({ purpose: e.target.value })} {...described("purpose")} />
         </label>
         <label style={{ flex: "1 1 220px" }}>
           Audience
-          <input value={value.audience} onChange={(e) => set({ audience: e.target.value })} placeholder={type.audienceHint} />
+          {hint("audience", `For example: ${type.audienceHint}`)}
+          <input value={value.audience} onChange={(e) => set({ audience: e.target.value })} {...described("audience")} />
         </label>
       </div>
       <div className="row" style={{ alignItems: "flex-end" }}>
         <label style={{ flex: "2 1 240px" }}>
           Event
-          <input value={value.event} onChange={(e) => set({ event: e.target.value })} placeholder="Nursing Grand Rounds" />
+          {hint("event", "For example: Nursing Grand Rounds")}
+          <input value={value.event} onChange={(e) => set({ event: e.target.value })} {...described("event")} />
         </label>
         <label style={{ flex: "0 1 170px" }}>
           Date
@@ -85,10 +97,10 @@ export function PresentationForm({ value, onChange, titleAutoFocus }: { value: D
         </label>
         <label style={{ flex: "0 1 150px" }}>
           Minutes a page
-          <input type="number" min={0.25} max={30} step={0.25} value={value.pace} onChange={(e) => set({ pace: e.target.value })} placeholder={String(type.pace)} aria-describedby="pace-note" />
+          <input type="number" min={0.25} max={30} step={0.25} value={value.pace} onChange={(e) => set({ pace: e.target.value })} aria-describedby={`${id}-pace`} />
         </label>
       </div>
-      <p id="pace-note" className="small muted" style={{ margin: 0 }}>
+      <p id={`${id}-pace`} className="small muted" style={{ margin: 0 }}>
         {describeBudget(d)} {d.pace ? `Your own pace; the usual for a ${type.name.toLowerCase()} is about ${minutesWord(type.pace)} a page.` : `The usual pace for a ${type.name.toLowerCase()}; set your own if you speak faster or slower.`}
       </p>
     </div>

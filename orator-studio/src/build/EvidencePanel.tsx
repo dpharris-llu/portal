@@ -14,6 +14,7 @@ import { FindEvidence } from "@/discover/FindEvidence";
 import type { Fact, LinkRole, OutlineItem, OutlineSection, Source } from "@/knowledge/types";
 import type { Repo } from "@/knowledge/repo";
 import { evidenceLine, numberIn, type Evidence } from "./fromEvidence";
+import { Spinner } from "@/components/Working";
 
 const ROLES: LinkRole[] = ["supports", "qualifies", "contradicts"];
 
@@ -25,8 +26,10 @@ export function queryFor(item: Pick<OutlineItem, "label" | "intent">, sectionTit
 
 const whereOf = (fact: Fact, source?: Source) => [source?.short || source?.title, fact.page !== null && fact.page !== undefined ? source?.page_labels?.[String(fact.page)] ?? `p. ${fact.page}` : ""].filter(Boolean).join(", ");
 
-export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint }: {
+export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint, startFinding }: {
   heading?: string;
+  /** Open Find evidence at once (arriving from the Plan's Find evidence link). */
+  startFinding?: boolean;
   hint?: string;
   k: Repo;
   item: OutlineItem;
@@ -40,7 +43,7 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
   canDraft?: boolean;
   numberPick?: boolean;
 }) {
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState(Boolean(startFinding));
   const [picking, setPicking] = useState(false);
   const [message, setMessage] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -90,7 +93,7 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
         <div className="row" style={{ alignItems: "center" }}>
           {onClaude && (
             <button className="small primary" disabled={thinking} onClick={async () => { setThinking(true); try { await onClaude(); } finally { setThinking(false); } }}>
-              {thinking ? "Claude is drafting…" : "Ask Claude to choose the form and draft it"}
+              {thinking ? <><Spinner claude /> Claude is drafting…</> : "Ask Claude to choose the form and draft it"}
             </button>
           )}
           <button className="small" onClick={() => onDraft()}>Draft in this form</button>
@@ -245,7 +248,7 @@ export function CheckDrafter({ facts, assertions, request, onDraft }: {
     <section className="pe-evidence stack" style={{ gap: 6 }} aria-label="Draft a knowledge check">
       <div className="row" style={{ alignItems: "center" }}>
         <strong style={{ flex: 1 }}>Knowledge check <span className="small muted">· from {usable.length} supporting fact{usable.length === 1 ? "" : "s"} in this section</span></strong>
-        <button className="small primary" disabled={busy || !usable.length} onClick={draft}>{busy ? "Claude is writing…" : "Draft with Claude"}</button>
+        <button className="small primary" disabled={busy || !usable.length} onClick={draft}>{busy ? <><Spinner claude /> Claude is writing…</> : "Draft with Claude"}</button>
       </div>
       {!usable.length && <p className="small muted" style={{ margin: 0 }}>Link evidence to the assertions in this section first: the question and its answer come from those facts.</p>}
       {error && <p className="small error" style={{ margin: 0 }}>{error}</p>}

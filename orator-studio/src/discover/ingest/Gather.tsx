@@ -15,6 +15,7 @@ import type { Repo } from "@/knowledge/repo";
 import { candidateDoc, citationOf, shortFor, sourceFromCandidate } from "../candidates";
 import { parseLibrary, type LibraryEntry } from "../library";
 import { OFFICE_ACCEPT, readAnyDocument } from "@/documents/office";
+import { Working } from "@/components/Working";
 
 type NewItem = Pick<IngestItem, "kind" | "origin" | "title"> & Partial<IngestItem>;
 
@@ -69,7 +70,7 @@ export function Gather({ k, jobId, have, onAdded }: { k: Repo; jobId: string; ha
           <button key={m} className={mode === m ? "small primary" : "small"} aria-pressed={mode === m} onClick={() => setMode(mode === m ? null : m)} disabled={busy}>{label}</button>
         ))}
       </div>
-      {status && <p className="small" role="status">{status}</p>}
+      {status && <Working>{status}</Working>}
       {error && <p className="small notice" role="alert">{error}</p>}
       {mode === "mine" && <Publications haveIds={haveIds} busy={busy} onError={setError} onPick={async (works) => {
         try {
@@ -159,7 +160,7 @@ function Publications({ haveIds, busy, onPick, onError }: { haveIds: Set<string>
         <input aria-label="Your name or ORCID" placeholder="Your name as published, or your ORCID" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: "1 1 260px" }} />
         <button className="small" disabled={busy || q.trim().length < 3}>Find me</button>
       </form>
-      {loading && <p className="small" role="status">{loading}</p>}
+      {loading && <Working>{loading}</Working>}
       {authors && !works && (
         authors.length === 0 ? <p className="small muted">No one by that name in OpenAlex. Try another spelling, or your ORCID.</p> : (
           <div className="list-card">

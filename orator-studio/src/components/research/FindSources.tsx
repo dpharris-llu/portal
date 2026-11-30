@@ -10,6 +10,7 @@ import { SearchPlan, searchPlanPrompt } from "@/ai/search";
 import { askClaudeFor, claudeAvailable, ClaudeError, type Transport } from "@/ai/analysis-client";
 import { shortCitation } from "@/ai/evidence";
 import { ReadAndPick, type SourceDoc } from "./ReadAndPick";
+import { Working } from "@/components/Working";
 
 export async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -211,7 +212,7 @@ export function FindSources({ arg, apply, onDone, initial }: { arg: Argument; ap
         <button className="primary small" disabled={(query || want).trim().length < 2 || Boolean(busy)} onClick={search}>Search</button>
         <button className="small ghost" onClick={onDone}>Close</button>
       </div>
-      {busy && <p className="small" role="status">{busy}</p>}
+      {busy && <Working>{busy}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
       {results && (
         <>

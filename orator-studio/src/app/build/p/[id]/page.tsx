@@ -14,6 +14,7 @@ import { detailsOf, draftOf, PresentationForm } from "@/build/PresentationForm";
 import { describeBudget, typeOf } from "@/build/presentationTypes";
 import { OutlineEditor } from "@/build/OutlineEditor";
 import { BuildSteps } from "@/build/BuildSteps";
+import { Working } from "@/components/Working";
 
 export default function PresentationPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,7 +64,7 @@ export default function PresentationPage() {
       </TopBar>
       <main className="wide stack" style={{ gap: 24 }}>
         <Details v={v} onSave={(patch) => run("Saving…", () => k.updatePresentation(id, patch))} onDelete={() => run("Deleting…", async () => { await k.deletePresentation(id); router.push("/build"); })} />
-        {busy && <p className="small" role="status">{busy}</p>}
+        {busy && <Working>{busy}</Working>}
         {error && <p className="notice" role="alert">{error}</p>}
         {v.flags.length > 0 && (
           <section className="notice stack" style={{ gap: 6 }}>

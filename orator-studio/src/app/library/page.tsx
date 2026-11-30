@@ -14,6 +14,7 @@ import { browserSupabase } from "@/lib/supabase/client";
 import { cleanUrl, kindOfFile, looksLikeVideo, storeFile } from "@/library/files";
 import { ItemEditor } from "@/library/ItemEditor";
 import { Thumb } from "@/library/Thumb";
+import { Working } from "@/components/Working";
 
 const KINDS: [LibraryKind | "all", string][] = [["all", "Everything"], ["image", "Images"], ["file", "Files"], ["link", "Links"], ["video", "Videos"]];
 
@@ -110,7 +111,7 @@ export default function LibraryPage() {
 
         {message && <p className="notice" role="status">{message}</p>}
         {error && <p className="notice" role="alert">{error}</p>}
-        {busy && <p className="small" role="status">{busy}</p>}
+        {busy && <Working>{busy}</Working>}
 
         {canAdd ? (
           <section className="discover-panel stack" style={{ gap: 12 }}>

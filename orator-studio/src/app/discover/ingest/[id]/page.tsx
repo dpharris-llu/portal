@@ -18,6 +18,7 @@ import { dollars } from "@/ai/pricing";
 import { Gather } from "@/discover/ingest/Gather";
 import { ReviewItem } from "@/discover/ingest/ReviewItem";
 import type { Candidate } from "@/find/types";
+import { Working } from "@/components/Working";
 
 const STATUS: Record<IngestItem["status"], string> = { waiting: "To read", no_text: "No text", reading: "Being read", read: "To review", failed: "Not read", kept: "Kept", skipped: "Skipped" };
 const PILL: Partial<Record<IngestItem["status"], string>> = { read: "navy", kept: "ok", failed: "warn", no_text: "warn" };
@@ -222,7 +223,7 @@ export default function IngestJobPage({ params }: { params: Promise<{ id: string
         </header>
         {message && <p className="notice" role="status">{message}</p>}
         {error && <p className="notice" role="alert">{error}</p>}
-        {busy && <p className="small" role="status">{busy}</p>}
+        {busy && <Working>{busy}</Working>}
 
         {/* 1. Gather */}
         <section className="discover-panel stack" style={{ gap: 10 }}>

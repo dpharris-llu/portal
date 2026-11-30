@@ -11,6 +11,7 @@ import { bookName, formatReference, parseReference, type Passage, type Version }
 import { byBook, CREDIT, isFunctionWord, lexicon, loadBook, occurrences, refToText, type BookData, type LexEntry, type Word } from "@/find/wordstudy";
 import { post } from "./FindSources";
 import type { ScriptureHost } from "./BiblePanel";
+import { Working } from "@/components/Working";
 
 type Study = { strong: string; lex: LexEntry | null; refs: string[] };
 const SHOW = 40;
@@ -89,7 +90,7 @@ export function WordStudy({ host, versions }: { host: ScriptureHost; versions: V
         )}
         <button className="small primary" disabled={!parsed || Boolean(busy)} onClick={showVerse}>Show the original</button>
       </div>
-      {busy && <p className="small" role="status" style={{ margin: 0 }}>{busy}</p>}
+      {busy && <Working style={{ margin: 0 }}>{busy}</Working>}
       {error && <p className="small error" role="alert" style={{ margin: 0 }}>{error}</p>}
 
       {verse && (

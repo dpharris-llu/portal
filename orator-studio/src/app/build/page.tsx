@@ -101,40 +101,47 @@ export default function BuildHome() {
         </header>
 
         <div className="row" style={{ gap: 10 }}>
-          <button className="primary" onClick={() => setCreating(true)} disabled={creating}>
+          <button className="primary" onClick={() => { setCreating(true); setExploring(false); }} disabled={creating}>
             <Icon name="plus" size={16} /> New presentation
           </button>
           <Link href="/import" className="button" title="Text, images, tables and notes convert; anything else is kept as an image, with a report">
             <Icon name="upload" size={16} /> Import from PowerPoint
           </Link>
           <button disabled={busy} onClick={openDemo} title="A short sample presentation: its Plan, Pages, evidence, a poll and a knowledge check">{busy ? "Making it…" : "Open the demo"}</button>
+          <button aria-expanded={exploring} onClick={() => { setExploring(!exploring); setCreating(false); }} title="Not sure what to say yet? Claude helps shape an idea into questions, what's known and debated, and searches to run">
+            ✦ Explore an idea
+          </button>
         </div>
+
+        {exploring && !creating && (
+          <section className="add-box stack" style={{ gap: 10 }} aria-labelledby="explore-h">
+            <div className="row" style={{ alignItems: "baseline" }}>
+              <strong id="explore-h" style={{ flex: 1 }}>Explore an idea</strong>
+              <button type="button" className="small ghost" onClick={() => setExploring(false)}>Close</button>
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>Not sure what to say yet? Describe the idea; Claude helps shape it into questions, what&apos;s known and debated, and searches to run in Discover.</p>
+            <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/discover?q=${encodeURIComponent(words)}`)} />
+          </section>
+        )}
 
         {creating && (
           <section className="stack" style={{ gap: 12 }}>
             <form className="add-box stack" style={{ gap: 10 }} onSubmit={create}>
               <div className="row" style={{ alignItems: "baseline" }}>
                 <strong style={{ flex: 1 }}>New presentation: what will you say, and to whom?</strong>
-                {list && list.length > 0 && <button type="button" className="small ghost" onClick={() => setCreating(false)}>Cancel</button>}
+                <button type="button" className="small ghost" onClick={() => setCreating(false)}>Cancel</button>
               </div>
               <PresentationForm value={draft} onChange={setDraft} />
               <div className="row">
                 <button className="primary" disabled={busy}>Create presentation</button>
               </div>
             </form>
-            <details className="add-box explore-box" open={exploring} onToggle={(e) => setExploring((e.target as HTMLDetailsElement).open)}>
-              <summary><strong>Not sure what to say yet? Explore an idea</strong> <span className="small muted">Claude helps shape it into questions, what&apos;s known and debated, and searches to run.</span></summary>
-              {exploring && (
-                <div style={{ marginTop: 12 }}>
-                  <ExploreIdea searched={new Set()} onSearch={(words) => router.push(`/discover?q=${encodeURIComponent(words)}`)} />
-                </div>
-              )}
-            </details>
           </section>
         )}
 
-        <section className="stack" style={{ gap: 12 }}>
-          {error && <p className="notice" role="alert">{error}</p>}
+        {error && <p className="notice" role="alert">{error}</p>}
+        {/* While a new presentation is being described, the list stays out of the way (product owner). */}
+        {!creating && <section className="stack" style={{ gap: 12 }}>
           {list === null ? (
             <p className="small muted">Loading…</p>
           ) : list.length === 0 ? (
@@ -161,7 +168,7 @@ export default function BuildHome() {
               ))}
             </div>
           )}
-        </section>
+        </section>}
 
       </main>
     </>

@@ -18,6 +18,7 @@ import { TopicPicker } from "@/components/TopicPicker";
 import { suggestTopics } from "@/ai/topicsClient";
 import type { TopicIndex } from "@/knowledge/topicLabels";
 import type { OutlineItem, Presentation } from "@/knowledge/types";
+import { Working } from "@/components/Working";
 
 const where = (s: Source, page: number | null) => (page ? (s.page_labels?.[String(page)] ?? `p. ${page}`) : "");
 
@@ -133,7 +134,7 @@ export default function SourcePage() {
           {uses > 0 && <p className="small" style={{ margin: 0 }}>Facts from this source back {uses} assertion{uses === 1 ? "" : "s"}.</p>}
         </header>
         {error && <p className="notice" role="alert">{error}</p>}
-        {busy && <p className="small" role="status">{busy}</p>}
+        {busy && <Working>{busy}</Working>}
 
         {topicInfo && (
           <section className="stack" style={{ gap: 6 }} aria-labelledby="topics-h">

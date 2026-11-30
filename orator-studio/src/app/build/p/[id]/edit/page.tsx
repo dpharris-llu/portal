@@ -39,6 +39,7 @@ import { Materials } from "@/build/Materials";
 import { Drawer } from "@/components/Drawer";
 import type { PollBlock } from "@/model/types";
 import { newId } from "@/model/ids";
+import { isClaude, isWorking, Spinner } from "@/components/Working";
 
 const BLOCK_TYPES: BlockType[] = ["text", "bullets", "cards", "timeline", "stat", "image", "chart", "table", "quote", "poll", "link", "video"];
 const BLOCK_NAME: Partial<Record<BlockType, string>> = { bullets: "key points", stat: "big number" };
@@ -104,6 +105,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   );
   const [o, setO] = useState<Outline | null>(null);
   const [sel, setSel] = useState<Sel>(null);
+  const [findFor, setFindFor] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const theme = getTheme(deck?.meta.themeId ?? "llu");
@@ -134,8 +136,13 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   useEffect(() => {
     if (!sel && o?.sections.length) {
       // A link can name the item to open (a topic's page links straight to an assertion).
-      const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("item") : null;
-      if (asked && o.items.some((i) => i.id === asked)) return setSel({ kind: "item", id: asked });
+      const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const asked = params?.get("item");
+      if (asked && o.items.some((i) => i.id === asked)) {
+        // From the Plan's "Find evidence": open the search for that item at once.
+        if (params?.get("find") === "1") setFindFor(asked);
+        return setSel({ kind: "item", id: asked });
+      }
       const first = ordered(o)[0];
       setSel(first.items[0] ? { kind: "item", id: first.items[0].id } : { kind: "section", id: first.section.id });
     }
@@ -288,7 +295,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
         <Link href="/build" className="small">← Build</Link>
         <BuildSteps id={p.id} current="pages" />
         <strong className="small" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{p.title}</strong>
-        <span className="status" role="status">{busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
+        <span className="status" role="status">{busy && isWorking(busy) && <Spinner claude={isClaude(busy)} />} {busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
         <button onClick={() => setMaterialsOpen(true)}>Materials{materialCount ? ` (${materialCount})` : ""}</button>
         <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
         <button onClick={() => void travel("redo")} disabled={!future.length || Boolean(busy)} title={future.length ? `Redo: ${future[future.length - 1].label} (Ctrl+Shift+Z)` : "Nothing to redo"}>Redo</button>
@@ -397,6 +404,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                     numberPick={Boolean(page && page.pageType === "assertion" && guessForm(page) === "big_number")}
                     onDraft={(pick) => page && draftFromFacts(page, evidenceFor(item.id, ev), pick)}
                     onClaude={page ? () => claudeDraft(page, evidenceFor(item.id, ev)) : undefined}
+                    startFinding={findFor === item.id}
                   />
                 )}
                 onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}

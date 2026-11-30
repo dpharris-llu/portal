@@ -11,6 +11,7 @@ import { paperForClaude } from "@/evidence/text";
 import { formatCitation, PaperReading, readPaperPrompt, shortCitation, verifyReading, type CheckedReading } from "@/ai/evidence";
 import { askClaudeFor, claudeAvailable, ClaudeError, type Transport } from "@/ai/analysis-client";
 import { nextId, type ArgOpBody, type Argument, type Fact, type WorkspaceSource } from "@/model/argument";
+import { Working } from "@/components/Working";
 
 export interface SourceDoc {
   name: string;
@@ -114,7 +115,7 @@ export function ReadAndPick({ arg, apply, doc, onDone }: { arg: Argument; apply:
         {transport && <button className={mode === "claude" ? "small primary" : "small"} onClick={() => setMode("claude")} aria-pressed={mode === "claude"}>Claude reads it</button>}
         <button className={mode === "pick" ? "small primary" : "small"} onClick={() => setMode("pick")} aria-pressed={mode === "pick"}>I'll pick sentences</button>
       </div>
-      {status && <p className="small" role="status">{status}</p>}
+      {status && <Working>{status}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
 
       {mode === "claude" && reading && (

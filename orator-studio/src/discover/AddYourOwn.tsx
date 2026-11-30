@@ -13,6 +13,7 @@ import { DeckFacts } from "./DeckFacts";
 import type { DeckFact } from "./deckFacts";
 import type { NewSource } from "@/knowledge/repo";
 import { ReadSource, type SourceDoc } from "./ReadSource";
+import { Working } from "@/components/Working";
 
 /** A Bible passage as a Scripture source with the passage as its one fact. */
 export async function keepPassage(p: KeptPassage) {
@@ -116,7 +117,7 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
             A paper, report or your own writing (PDF, Word, PowerPoint or Excel)
             <input type="file" accept=".pdf,.docx,.pptx,.xlsx" onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />
           </label>
-          {status && <p className="small" role="status">{status}</p>}
+          {status && <Working>{status}</Working>}
           {deck && (
             <DeckFacts
               source={deck.source}

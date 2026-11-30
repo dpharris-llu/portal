@@ -13,6 +13,7 @@ import { knowledge } from "@/knowledge/client";
 import { KIND_LABEL } from "@/discover/labels";
 import { pageType } from "@/build/pageTypes";
 import { topicKey } from "@/knowledge/topicLabels";
+import { Working } from "@/components/Working";
 
 type Data = Awaited<ReturnType<ReturnType<typeof knowledge>["topicData"]>>;
 
@@ -126,7 +127,7 @@ export default function TopicPage() {
                 </div>
               )}
             </header>
-            {busy && <p className="small" role="status">{busy}</p>}
+            {busy && <Working>{busy}</Working>}
 
             <section className="stack" style={{ gap: 10 }} aria-labelledby="t-src">
               <h2 id="t-src" className="section-h">Sources</h2>

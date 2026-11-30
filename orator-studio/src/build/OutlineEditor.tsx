@@ -18,6 +18,7 @@ import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "./pageTypes"
 import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "./outline";
 import { paceOf } from "./presentationTypes";
 import { useTopicDrawer } from "@/components/TopicDrawer";
+import { Working } from "@/components/Working";
 
 export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
   const [o, setO] = useState<Outline | null>(null);
@@ -103,7 +104,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
       {t.over > 0 && <p className="small warn-text" style={{ margin: 0 }}>{halfMinutes(t.over)} minutes over: cut or shorten items, or allow more time.</p>}
       {unwritten > 0 && <p className="small muted" style={{ margin: 0 }}>{unwritten} assertion{unwritten === 1 ? "" : "s"} still to write in your own words.</p>}
       {note && <p className="small muted" style={{ margin: 0 }}>Claude: {note}</p>}
-      {busy && <p className="small" role="status">{busy}</p>}
+      {busy && <Working>{busy}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
 
       {empty ? (
@@ -159,12 +160,17 @@ type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, itemTopics }: { k: Repo; o: Outline; section: OutlineSection; items: OutlineItem[]; index: number; count: number; minutes: number; pace: number; act: Act; itemTopics: Map<string, string[]> }) {
   const [title, setTitle] = useState(section.title);
   const [confirming, setConfirming] = useState(false);
+  // Sections fold like an accordion, open to begin with (product owner).
+  const [open, setOpen] = useState(true);
   useEffect(() => setTitle(section.title), [section.title]);
   return (
     <li className="outline-section">
       <div className="row outline-section-head">
+        <button type="button" className="small ghost fold" aria-expanded={open} aria-label={open ? `Fold the section ${section.title || "untitled"}` : `Unfold the section ${section.title || "untitled"}`} onClick={() => setOpen(!open)}>
+          <span className={`chev${open ? " open" : ""}`} aria-hidden="true">▸</span>
+        </button>
         <input className="outline-title" aria-label="Section title" placeholder="Section title" value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => title !== section.title && act("Saving…", () => k.updateSection(section.id, { title: title.trim() }))} />
-        <span className="small muted">{halfMinutes(minutes)} min</span>
+        <span className="small muted">{halfMinutes(minutes)} min{!open ? ` · ${items.length} item${items.length === 1 ? "" : "s"}` : ""}</span>
         <label className="inline small" title="Open the section with its own page (a divider)">
           <input type="checkbox" checked={section.section_page} onChange={(e) => act("Saving…", () => k.updateSection(section.id, { section_page: e.target.checked }))} /> Section page
         </label>
@@ -180,12 +186,14 @@ function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, 
           <button className="small ghost" onClick={() => (items.length ? setConfirming(true) : act("Removing…", () => k.removeSection(section.id)))}>Remove</button>
         )}
       </div>
+      {open && <>
       <ol className="outline-items">
         {items.map((item, ii) => (
           <ItemRow key={item.id} k={k} o={o} item={item} first={index === 0 && ii === 0} last={index === count - 1 && ii === items.length - 1} pace={pace} act={act} topics={itemTopics.get(item.id) ?? []} />
         ))}
       </ol>
       <button className="small ghost" onClick={() => act("Adding…", () => k.addItem(section, { page_type: "assertion" }))}>+ Add an item</button>
+      </>}
     </li>
   );
 }
@@ -224,6 +232,10 @@ function ItemRow({ k, o, item, first, last, pace, act, topics }: { k: Repo; o: O
           <input aria-label={`${type.name} label`} placeholder={item.intent || type.does} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={saveLabel} />
         )}
         {item.intent && label && <span className="small muted">{item.suggested_by === "claude" ? "Suggested: " : ""}{item.intent}</span>}
+        <span className="item-links">
+          <Link href={`/build/p/${item.presentation_id}/edit?item=${item.id}`} className="small">Open its page →</Link>
+          {isAssertion && <Link href={`/build/p/${item.presentation_id}/edit?item=${item.id}&find=1`} className="small">Find evidence</Link>}
+        </span>
         {topics.length > 0 && (
           <span className="source-topics" aria-label="Topics, from its facts">
             {topics.map((t) => (

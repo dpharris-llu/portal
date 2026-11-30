@@ -11,6 +11,7 @@ import type { TopicEntry } from "@/knowledge/topicLabels";
 import { obviousDuplicates, type MergeGroup } from "@/ai/suggestTopics";
 import { suggestMerges } from "@/ai/topicsClient";
 import { claudeAvailable } from "@/ai/analysis-client";
+import { Working } from "@/components/Working";
 
 const uses = (t: TopicEntry) => t.facts.size + t.sources.size;
 
@@ -100,7 +101,7 @@ export default function TopicsPage() {
                     </button>
                   )}
                 </div>
-                {busy && <p className="small" role="status" style={{ margin: 0 }}>{busy}</p>}
+                {busy && <Working style={{ margin: 0 }}>{busy}</Working>}
                 {shownGroups.length === 0 ? (
                   <p className="small muted" style={{ margin: 0 }}>{claudeGroups === null ? "No spelling duplicates. Claude can also look for topics that mean the same thing (an acronym and its words, synonyms)." : "Claude found no topics that mean the same thing."}</p>
                 ) : (

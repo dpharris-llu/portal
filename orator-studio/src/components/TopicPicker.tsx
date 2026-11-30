@@ -9,6 +9,7 @@
 import { useId, useState } from "react";
 import { useTopicDrawer } from "./TopicDrawer";
 import { parseTopics, topicKey, withoutTopic } from "@/knowledge/topicLabels";
+import { Spinner } from "@/components/Working";
 
 export function TopicPicker({
   topics,
@@ -104,7 +105,7 @@ export function TopicPicker({
           </datalist>
           {suggest && ideas === null && (
             <button type="button" className="small ghost topic-suggest" disabled={asking} onClick={ask} title="Claude suggests topics, reusing the ones you already have">
-              {asking ? "Thinking…" : "✦ Suggest"}
+              {asking ? <><Spinner claude /> Thinking…</> : "✦ Suggest"}
             </button>
           )}
         </>

@@ -8,6 +8,7 @@ import type { Repo } from "@/knowledge/repo";
 import type { LibraryItem, LibraryKind } from "@/knowledge/types";
 import { addFiles, addLink } from "./add";
 import { Thumb } from "./Thumb";
+import { Working } from "@/components/Working";
 
 export function LibraryPicker({ k, onPick, kinds, exclude, pickLabel = "Add" }: { k: Repo; onPick: (item: LibraryItem) => void | Promise<void>; kinds?: LibraryKind[]; exclude?: Set<string>; pickLabel?: string }) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -68,7 +69,7 @@ export function LibraryPicker({ k, onPick, kinds, exclude, pickLabel = "Add" }: 
           )}
         </div>
       )}
-      {busy && <p className="small" role="status">{busy}</p>}
+      {busy && <Working>{busy}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
       {items === null ? (
         <p className="small muted">Loading…</p>

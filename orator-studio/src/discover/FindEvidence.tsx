@@ -21,6 +21,7 @@ const RESEARCH = ["pubmed", "openalex", "clinicaltrials", "bookshelf"];
 const NEWS_WORDS = new Set(["report", "reported", "say", "said", "find", "found", "finding", "link", "linked", "show", "shown", "suggest", "study", "research", "researcher", "scientist", "expert", "less", "more", "rise", "rising", "fall", "falling", "lower", "higher", "help", "may", "could", "might", "today", "week", "year", "data", "survey", "highlight", "warn", "announce", "release", "unveil", "launch", "reveal", "says"]);
 import { ReadSource, type SourceDoc } from "./ReadSource";
 import { Drawer } from "@/components/Drawer";
+import { Working } from "@/components/Working";
 
 /** A saved search: what was asked, where, and what came back, so it can be reopened without running again. */
 export type SearchRecord = {
@@ -285,7 +286,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             <span className="small muted">Searched in research sources only: {RESEARCH.filter((id) => LIVE.some((l) => l.id === id)).map(sourceName).join(", ")}. Read the story to check names, journals or dates it mentions; the best match may not be first.</span>
           </div>
           {original.sections === null ? (
-            <p className="small" role="status">Searching…</p>
+            <Working>Searching…</Working>
           ) : (
             <>
               {original.error && <p className="small error" role="alert">{original.error}</p>}
@@ -345,7 +346,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
         </label>
         <button className="primary" disabled={Boolean(busy) || want.trim().length < 2}>Find evidence</button>
       </form>
-      {busy && !reading && <p className="small" role="status" style={{ margin: 0 }}>{busy}</p>}
+      {busy && !reading && <Working style={{ margin: 0 }}>{busy}</Working>}
       {recent.length > 0 && (
         <div className="stack" style={{ gap: 4 }}>
           <span className="small muted">Recent searches (reopen without running again):</span>

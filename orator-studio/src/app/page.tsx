@@ -7,6 +7,7 @@ import { ModeBanner } from "@/components/ModeBanner";
 import { Icon } from "@/components/Icon";
 import { MODULES } from "@/components/ModuleNav";
 import { knowledge } from "@/knowledge/client";
+import { browserSupabase } from "@/lib/supabase/client";
 
 const BLURB: Record<string, string> = {
   build: "Describe the talk, let Claude suggest an outline, find evidence for each part, and build the pages from it.",
@@ -35,6 +36,11 @@ export default function Home() {
   const [hello, setHello] = useState("Welcome");
   useEffect(() => {
     setHello(greeting());
+    // Greet by first name (set on People when invited).
+    browserSupabase()?.auth.getUser().then(({ data }) => {
+      const first = String(data.user?.user_metadata?.first_name ?? "").trim();
+      if (first) setHello(`${greeting()}, ${first}`);
+    });
     const k = knowledge();
     k.listPresentations().catch(() => []).then((p) =>
       setRecent(
