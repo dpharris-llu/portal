@@ -231,6 +231,8 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   /** A fresh draft for the item's current type, in the old page's place; the headline and the author's notes stay. Undo brings the old page back. */
   /** Put a new version of a page in the old one's place, as one undoable step. */
   function replacePage(old: Slide, next: Slide, reason: string) {
+    // A page not drafted yet (drafted from its evidence straight away) is simply added.
+    if (!deck!.slides[old.id]) return commit({ kind: "slide.insert", slide: next, section: "narrative", index: deck!.narrative.length }, reason);
     const index = deck!.narrative.indexOf(old.id);
     commit([{ kind: "slide.delete", slideId: old.id }, { kind: "slide.insert", slide: next, section: "narrative", index: index < 0 ? deck!.narrative.length : index }], reason);
   }
@@ -400,10 +402,11 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                     sectionTitle={o.sections.find((s) => s.id === item.section_id)?.title ?? ""}
                     items={evidenceFor(item.id, ev)}
                     onChanged={() => void loadEvidence()}
-                    canDraft={Boolean(page && page.pageType === "assertion")}
+                    // Drafting from the evidence works on a page not drafted yet too (walkthrough, November 30, 2026).
+                    canDraft={item.page_type === "assertion" && (!page || page.pageType === "assertion")}
                     numberPick={Boolean(page && page.pageType === "assertion" && guessForm(page) === "big_number")}
-                    onDraft={(pick) => page && draftFromFacts(page, evidenceFor(item.id, ev), pick)}
-                    onClaude={page ? () => claudeDraft(page, evidenceFor(item.id, ev)) : undefined}
+                    onDraft={(pick) => draftFromFacts(page ?? draftItemPage(item, p, o), evidenceFor(item.id, ev), pick)}
+                    onClaude={() => claudeDraft(page ?? draftItemPage(item, p, o), evidenceFor(item.id, ev))}
                     startFinding={findFor === item.id}
                   />
                 )}

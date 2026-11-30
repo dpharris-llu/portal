@@ -26,7 +26,7 @@ export function explorePrompt(r: ExploreRequest): string {
   return [
     "An author has an idea for a presentation or study and isn't yet sure what they want to say. Help them explore it before they look for evidence.",
     `The idea: ${r.idea}`,
-    r.existingTopics.length ? `Topics already in their library (suggest these again only if they fit; don't create near-duplicates): ${r.existingTopics.join("; ")}` : "",
+    r.existingTopics.length ? `Topics they already use as labels on their sources and facts (reuse these names, spelled the same, whenever they fit; don't create near-duplicates): ${r.existingTopics.join("; ")}` : "",
     "",
     "Everything you write is your general knowledge, shown to the author labeled as such, never as evidence. Don't cite studies, numbers or quotations: the author will find and check the evidence themselves.",
     "- overview: 3 to 5 sentences on what the idea touches and why it matters, in plain language.",
