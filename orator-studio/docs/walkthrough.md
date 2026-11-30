@@ -35,7 +35,9 @@ Use only non-sensitive content: no patient information.
    union all
    select 'facts.topics (run 0018)' where not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'facts' and column_name = 'topics')
    union all
-   select 'access_requests (run 0024)' where to_regclass('public.access_requests') is null;
+   select 'access_requests (run 0024)' where to_regclass('public.access_requests') is null
+   union all
+   select 'page_visits (run 0025)' where to_regclass('public.page_visits') is null;
    ```
 
    **Expect:** no rows. If any rows come back, stop and send them to me.
@@ -49,6 +51,7 @@ Use only non-sensitive content: no patient information.
 6. Copy only the link from the letter, open a private (incognito) window and paste it. **Expect:** a page with a **Sign in to OratorStudio** button. Clicking it signs you in as the second person, with an empty Build.
 7. Close the private window. On People, click **Copy sign-in link** for that person. **Expect:** "Link copied".
 7b. (After 0024.) In a private window, open the sign-in page and click **Request a login link** under "Want to preview the alpha version?". Fill in a made-up name and a third address you own, and send. **Expect:** "Your request has been sent." Back in your own window, reload Home. **Expect:** "1 person is asking to join OratorStudio" with **See the request**. On People, under **Asking to join**, click **Invite**. **Expect:** the invitation letter, as in step 4, and the request is gone from the list.
+7d. (After 0025.) On People, under **The About page**, make a personal link for a made-up name and copy it. Open it in a private window. Back on People (reload): **Expect:** 1 visit, 1 different visitor, the name listed "personal link", and the link "opened 1 time". At the foot of About, signed in, you see the same counts; in the private window you see only the line "Visits to this page are counted…". (Your own visits as an administrator aren't counted.)
 7c. Open **/about** (also **About** at the bottom of the menu, and "What is OratorStudio?" on the sign-in page). **Expect:** "Your message matters.", "From curiosity to connection.", the journey graphic on the Body of Knowledge, the four commitments, and "Stay connected to your sources", ending "worthy of trust".
 
 ## 2. Build: a presentation with Claude (12 min)

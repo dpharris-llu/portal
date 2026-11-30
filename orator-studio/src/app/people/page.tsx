@@ -7,8 +7,10 @@
 import { useEffect, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { dollars } from "@/ai/pricing";
+import { AboutCounts } from "@/app/about/AboutVisits";
+import type { AboutStats } from "@/lib/visits";
 
-type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string };
+type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string; source?: string };
 type Person = { id: string; email: string; firstName: string; lastName: string; admin: boolean; invitedAt: string | null; invitedBy: string | null; lastSignIn: string | null; blocked: boolean; claudeThisMonth: number };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -139,6 +141,8 @@ export default function PeoplePage() {
               </div>
             </form>
 
+            <AboutSection />
+
             {(state.requests?.length ?? 0) > 0 && (
               <section className="stack" style={{ gap: 10 }} aria-labelledby="requests-h">
                 <h2 id="requests-h" className="section-h">Asking to join ({state.requests!.length})</h2>
@@ -147,7 +151,7 @@ export default function PeoplePage() {
                     <li key={r.id} className="row" style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)", alignItems: "flex-start", gap: 12 }}>
                       <div className="stack" style={{ gap: 2, flex: "1 1 280px" }}>
                         <strong>{r.firstName} {r.lastName}</strong>
-                        <span className="small">{r.email} · asked {day(r.createdAt)}</span>
+                        <span className="small">{r.email} · asked {day(r.createdAt)}{r.source === "about" ? " · from the About page" : ""}</span>
                         {r.note && <span className="small muted">&ldquo;{r.note}&rdquo;</span>}
                       </div>
                       <button className="small primary" disabled={busy} onClick={() => void inviteRequest(r)}>Invite</button>
@@ -234,5 +238,83 @@ export default function PeoplePage() {
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * The About page (0025): how many visit it, who (where it can be known), and
+ * personal links: a link to About made for a named person, so their visit
+ * shows under their name.
+ */
+function AboutSection() {
+  const [stats, setStats] = useState<AboutStats | null>(null);
+  const [err, setErr] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [made, setMade] = useState<string>("");
+  const [copied, setCopied] = useState("");
+  const load = () =>
+    fetch("/api/visits", { cache: "no-store" })
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error ?? "Couldn't load the visits.");
+        setStats(j);
+      })
+      .catch((e) => setErr(e.message));
+  useEffect(() => {
+    load();
+  }, []);
+  const site = typeof window === "undefined" ? "" : window.location.origin;
+  const urlFor = (token: string) => `${site}/about?for=${token}`;
+  async function make(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    const r = await fetch("/api/about-links", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, email }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return setErr(j.error ?? "That didn't work.");
+    setMade(urlFor(j.token));
+    setName("");
+    setEmail("");
+    await load();
+  }
+  async function copy(url: string) {
+    await navigator.clipboard.writeText(url);
+    setCopied(url);
+  }
+  return (
+    <section className="stack" style={{ gap: 10 }} aria-labelledby="about-h">
+      <h2 id="about-h" className="section-h">The About page</h2>
+      {err && <p className="notice" role="alert" style={{ margin: 0 }}>{err}</p>}
+      {stats && <AboutCounts stats={stats} heading={false} />}
+      <form className="add-box stack" style={{ gap: 10 }} onSubmit={make}>
+        <strong>A personal link to About</strong>
+        <span className="small muted">Send someone their own link, and their visit shows under their name. If they pass it on, others&apos; visits show under their name too.</span>
+        <div className="row" style={{ alignItems: "flex-end" }}>
+          <label style={{ flex: "1 1 200px" }}>Their name<input required value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></label>
+          <label style={{ flex: "1 1 240px" }}>Email <span className="small muted">(optional)</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <button className="primary" disabled={!name.trim()}>Make the link</button>
+        </div>
+        {made && (
+          <div className="row">
+            <code className="small" style={{ wordBreak: "break-all" }}>{made}</code>
+            <button type="button" className="small" onClick={() => void copy(made)}>{copied === made ? "Copied" : "Copy"}</button>
+          </div>
+        )}
+      </form>
+      {stats && stats.links.length > 0 && (
+        <ul className="list-card" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {stats.links.map((l) => (
+            <li key={l.id} className="row" style={{ padding: "10px 16px", borderBottom: "1px solid var(--line)", gap: 12 }}>
+              <span style={{ flex: "1 1 240px" }}>
+                <strong>{l.name}</strong>
+                {l.email ? <span className="small muted"> · {l.email}</span> : null}
+                <span className="small muted"> · {l.visits ? `opened ${l.visits} time${l.visits === 1 ? "" : "s"}, last ${day(l.last)}` : "not opened yet"}</span>
+              </span>
+              <button className="small" onClick={() => void copy(urlFor(l.token))}>{copied === urlFor(l.token) ? "Copied" : "Copy link"}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Visits to About (0025)
+
+Run `supabase/migrations/0025_about_visits.sql` once in the SQL Editor. It counts visits to /about (administrators' own visits aren't counted; repeat visits from one browser within half an hour count once), names signed-in colleagues and personal links, and marks requests for a login link sent from About. Administrators see the counts at the foot of About and on People, where personal links are made. Only the server reads or writes these tables. Without it, About works and nothing is counted. Safe to run twice.
+
 ## Requests for a login link (0024)
 
 Run `supabase/migrations/0024_access_requests.sql` once in the SQL Editor. It keeps requests from the sign-in page ("Want to preview the alpha version? … Request a login link"): name, email and a line about why. Administrators see them on People (**Invite** or **Decline**) and a count on Home. Only the server reads or writes the table. Without it, the form says requests can't be taken yet. Safe to run twice.

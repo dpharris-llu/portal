@@ -163,3 +163,27 @@ do $$ begin
 end $$;
 reset role;
 select 'requests: server only';
+
+-- ABOUT VISITS (0025): only the server reads or writes them
+insert into public.about_links (token, name) values ('Tok3nAbc12', 'Pat Example');
+insert into public.page_visits (visitor, link_id) select 'browser-1', id from public.about_links where token = 'Tok3nAbc12';
+insert into public.page_visits (visitor) values ('browser-2');
+select 'about visits: ' || count(*) || ', named ' || count(link_id) from public.page_visits;
+set role anon;
+do $$ begin
+  begin
+    perform 1 from public.page_visits;
+    raise exception 'a visitor could read visits';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set role authenticated;
+do $$ begin
+  begin
+    perform 1 from public.about_links;
+    raise exception 'a signed-in person could read personal links';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+select 'visits: server only';

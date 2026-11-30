@@ -82,6 +82,8 @@ export default function LoginPage() {
  * waits on People for an administrator, who invites or declines it.
  */
 function RequestInvitation({ email: initial }: { email: string }) {
+  // Sent from the About page's "Request a login link".
+  const [source] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("from") === "about" ? "about" : undefined));
   const [email, setEmail] = useState(initial);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
@@ -92,7 +94,7 @@ function RequestInvitation({ email: initial }: { email: string }) {
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
-    const res = await fetch("/api/access-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, firstName: first, lastName: last, note, website }) }).catch(() => null);
+    const res = await fetch("/api/access-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, firstName: first, lastName: last, note, website, ...(source ? { source } : {}) }) }).catch(() => null);
     const json = await res?.json().catch(() => ({}));
     if (res?.ok) setState("sent");
     else {

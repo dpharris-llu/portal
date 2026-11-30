@@ -9,6 +9,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Wordmark } from "@/components/Wordmark";
+import { AboutVisits } from "./AboutVisits";
 
 export const metadata: Metadata = {
   title: "About OratorStudio",
@@ -178,8 +179,15 @@ export default function AboutPage() {
 
       <div className="row" style={{ gap: 12 }}>
         <Link href="/" className="button primary" style={{ minHeight: 44, padding: "0 20px" }}>Open OratorStudio</Link>
-        <Link href="/login?ask=1" className="button" style={{ minHeight: 44, padding: "0 20px" }}>Request a login link</Link>
+        <Link href="/login?ask=1&from=about" className="button" style={{ minHeight: 44, padding: "0 20px" }}>Request a login link</Link>
       </div>
+
+      <footer className="stack" style={{ gap: 16 }}>
+        <p className="small muted" style={{ margin: 0 }}>
+          Visits to this page are counted. Visits by signed-in colleagues, and through personal links, are seen by name by the OratorStudio team.
+        </p>
+        <AboutVisits />
+      </footer>
     </main>
   );
 }

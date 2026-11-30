@@ -11,6 +11,8 @@ const Request_ = z.object({
   note: z.string().max(600).optional(),
   // A field people never see: filled in only by bots.
   website: z.string().max(200).optional(),
+  // Where it was sent from (the About page).
+  source: z.enum(["about"]).optional(),
 });
 
 /** POST: ask for an invitation (open to anyone; see lib/people.ts requestAccess). */
@@ -19,7 +21,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Give your name and email address." }, { status: 400 });
   if (parsed.data.website) return NextResponse.json({ ok: true });
   try {
-    await requestAccess({ ...parsed.data, note: parsed.data.note ?? "" });
+    await requestAccess({ email: parsed.data.email, firstName: parsed.data.firstName, lastName: parsed.data.lastName, note: parsed.data.note ?? "", source: parsed.data.source });
     return NextResponse.json({ ok: true });
   } catch (e) {
     const err = e instanceof PeopleError ? e : new PeopleError("Something went wrong.", 500);

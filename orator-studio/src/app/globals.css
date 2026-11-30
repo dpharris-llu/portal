@@ -985,3 +985,9 @@ span.working.moving { display: inline-flex; }
 .about-connected p { margin: 0; max-width: 68ch; }
 .about-trust { display: grid; gap: 4px; font-size: 18px; margin-top: 6px !important; }
 .about-trust strong { font-family: var(--serif); font-size: 24px; color: var(--navy); }
+/* Visits to About: for administrators */
+.about-counts { gap: 10px; padding: 16px; border: 1px dashed var(--line-strong, #c9ced6); border-radius: var(--r-card); }
+.about-count-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.about-count-row div { display: grid; gap: 2px; }
+.about-count-row strong { font-family: var(--serif); font-size: 28px; color: var(--navy); line-height: 1; }
+.about-count-row span { font-size: 13px; color: var(--muted); }

@@ -164,31 +164,36 @@ export async function setAdmin(userId: string, makeAdmin: boolean, by: User): Pr
 
 // ---------- Requests to join (0024) ----------
 
-export type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string };
+export type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string; source: string };
 
 /**
  * Someone asks for an invitation (no sign-in needed). One open request per
  * address: asking again replaces the details. Says nothing about whether the
  * address already has an account, so the form can't be used to find out.
  */
-export async function requestAccess(input: { email: string; firstName: string; lastName: string; note: string }): Promise<void> {
+export async function requestAccess(input: { email: string; firstName: string; lastName: string; note: string; source?: string }): Promise<void> {
   const email = normalEmail(input.email);
   if (!validEmail(email)) throw new PeopleError("That isn't a valid email address.");
   if (!input.firstName.trim() || !input.lastName.trim()) throw new PeopleError("Give your first and last name.");
   const db = serviceClient();
-  const row = { email, first_name: input.firstName.trim().slice(0, 80), last_name: input.lastName.trim().slice(0, 80), note: input.note.trim().slice(0, 600) };
+  const row = { email, first_name: input.firstName.trim().slice(0, 80), last_name: input.lastName.trim().slice(0, 80), note: input.note.trim().slice(0, 600), ...(input.source ? { source: input.source.slice(0, 40) } : {}) };
   const { data: open } = await db.from("access_requests").select("id").eq("status", "waiting").eq("email", email).maybeSingle();
-  const { error } = open
-    ? await db.from("access_requests").update({ ...row, created_at: new Date().toISOString() }).eq("id", open.id)
-    : await db.from("access_requests").insert(row);
+  const save = (r: Record<string, string>) => (open ? db.from("access_requests").update({ ...r, created_at: new Date().toISOString() }).eq("id", open.id) : db.from("access_requests").insert(r));
+  let { error } = await save(row);
+  // Before 0025 there's no source column: keep the request without it.
+  if (error && /source/.test(error.message) && "source" in row) {
+    const { source: _, ...rest } = row as Record<string, string>;
+    void _;
+    ({ error } = await save(rest));
+  }
   if (error) throw new PeopleError(/access_requests/.test(error.message) ? "Requests can't be taken yet: run supabase/migrations/0024_access_requests.sql." : `Your request couldn't be saved (${error.message}).`, 502);
 }
 
 /** Requests waiting for an administrator, newest first. Empty when the table isn't there yet. */
 export async function waitingRequests(): Promise<AccessRequest[]> {
-  const { data, error } = await serviceClient().from("access_requests").select("id,email,first_name,last_name,note,created_at").eq("status", "waiting").order("created_at", { ascending: false }).limit(200);
+  const { data, error } = await serviceClient().from("access_requests").select("*").eq("status", "waiting").order("created_at", { ascending: false }).limit(200);
   if (error) return [];
-  return (data ?? []).map((r) => ({ id: r.id, email: r.email, firstName: r.first_name, lastName: r.last_name, note: r.note, createdAt: r.created_at }));
+  return (data ?? []).map((r) => ({ id: r.id, email: r.email, firstName: r.first_name, lastName: r.last_name, note: r.note, createdAt: r.created_at, source: r.source ?? "" }));
 }
 
 /** Mark a request invited or declined. */
