@@ -90,7 +90,7 @@ describe("audience sessions", () => {
     expect(vote(s, "d2", "q1").ok).toBe(true);
     expect(vote(s, "d0", "q1").ok).toBe(false); // own question
     expect(vote(s, "d2", "q1").ok).toBe(true); // toggles off
-    expect(participantView(s, "d1").questions).toEqual([{ id: "q1", text: "What does the pilot cost?", votes: 1, voted: true, mine: false, answered: false }]);
+    expect(participantView(s, "d1").questions).toEqual([{ id: "q1", text: "What does the pilot cost?", votes: 1, voted: true, mine: false, answered: false, page: null }]);
     expect(hostView(s).questions.map((q) => q.id)).toEqual(["q1"]);
   });
 

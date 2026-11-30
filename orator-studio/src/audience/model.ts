@@ -42,9 +42,17 @@ export interface PollRecord {
 
 export type QuestionStatus = "pending" | "approved" | "dismissed" | "answered";
 
+/** The page a question is about: one the person could see (product owner: "ask a question about any slide"). */
+export interface QuestionPage {
+  id: string;
+  number: number;
+  headline: string;
+}
+
 export interface Question {
   id: string;
   text: string;
+  page?: QuestionPage | null;
   device: string;
   at: number;
   status: QuestionStatus;
@@ -231,7 +239,7 @@ export function cleanQuestion(text: string): Result<string> {
   return ok(t);
 }
 
-export function ask(s: Session, device: string, text: string, id: string, now: number): Result<string> {
+export function ask(s: Session, device: string, text: string, id: string, now: number, page?: QuestionPage | null): Result<string> {
   const d = s.devices[device];
   if (!d) return fail("Join the session first.");
   if (s.ended) return fail("This session has ended.");
@@ -241,7 +249,7 @@ export function ask(s: Session, device: string, text: string, id: string, now: n
   const t = cleaned.value;
   if (now - d.lastAsk < LIMITS.askIntervalMs) return fail("You can ask another question in a few seconds.");
   d.lastAsk = now;
-  s.questions.push({ id, text: t, device, at: now, status: "pending", flagged: isFlagged(t), votes: [] });
+  s.questions.push({ id, text: t, device, at: now, status: "pending", flagged: isFlagged(t), votes: [], page: page ?? null });
   return ok(id);
 }
 
@@ -345,7 +353,7 @@ export interface HostView {
   results: Record<string, PollResults>;
   /** Free-text poll responses awaiting moderation, for the active poll. */
   pendingTexts: { device: string; text: string; flagged: boolean }[];
-  questions: { id: string; text: string; status: QuestionStatus; flagged: boolean; votes: number; at: number }[];
+  questions: { id: string; text: string; status: QuestionStatus; flagged: boolean; votes: number; at: number; page?: QuestionPage | null }[];
   /** What every phone may see; the presenter relays it in cloud mode. */
   room: RoomView;
 }
@@ -356,7 +364,7 @@ export interface RoomView {
   ended: boolean;
   qaOpen: boolean;
   poll: PollSpec | null;
-  questions: { id: string; text: string; votes: number; answered: boolean }[];
+  questions: { id: string; text: string; votes: number; answered: boolean; page?: QuestionPage | null }[];
   reveal?: Reveal | null;
   materials?: SharedMaterial[];
   page?: RoomPage | null;
@@ -371,7 +379,7 @@ export function roomView(s: Session): RoomView {
     poll: p && p.open ? p.spec : null,
     questions: s.questions
       .filter((q) => q.status === "approved" || q.status === "answered")
-      .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, answered: q.status === "answered" })),
+      .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, answered: q.status === "answered", page: q.page ?? null })),
     reveal: s.reveal ?? null,
     materials: s.materials ?? [],
     page: s.page ?? null,
@@ -396,7 +404,7 @@ export function hostView(s: Session): HostView {
       : [],
     questions: s.questions
       .filter((q) => q.status !== "dismissed")
-      .map((q) => ({ id: q.id, text: q.text, status: q.status, flagged: q.flagged, votes: q.votes.length, at: q.at })),
+      .map((q) => ({ id: q.id, text: q.text, status: q.status, flagged: q.flagged, votes: q.votes.length, at: q.at, page: q.page ?? null })),
     room: roomView(s),
   };
 }
@@ -407,7 +415,7 @@ export interface ParticipantView {
   qaOpen: boolean;
   poll: (PollSpec & { responded: boolean }) | null;
   /** Only approved questions are visible to the room (A-04). */
-  questions: { id: string; text: string; votes: number; voted: boolean; mine: boolean; answered: boolean }[];
+  questions: { id: string; text: string; votes: number; voted: boolean; mine: boolean; answered: boolean; page?: QuestionPage | null }[];
   /** This device's own questions still waiting for approval. */
   myPending: number;
   /** A knowledge-check answer the presenter has revealed. */
@@ -427,7 +435,7 @@ export function participantView(s: Session, device: string): ParticipantView {
     poll: p && p.open ? { ...p.spec, responded: Boolean(p.responses[device]) } : null,
     questions: s.questions
       .filter((q) => q.status === "approved" || q.status === "answered")
-      .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, voted: q.votes.includes(device), mine: q.device === device, answered: q.status === "answered" }))
+      .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, voted: q.votes.includes(device), mine: q.device === device, answered: q.status === "answered", page: q.page ?? null }))
       .sort(byRoomOrder),
     myPending: s.questions.filter((q) => q.device === device && q.status === "pending").length,
     reveal: s.reveal ?? null,

@@ -45,6 +45,29 @@ function readAnswers(code: string): Record<string, number> {
   }
 }
 
+/**
+ * Private notes, one per page, kept only in this browser (product owner,
+ * November 30, 2026: "device only"). Never sent to the server, so neither the
+ * presenter nor anyone else can read them.
+ */
+interface PageNote { text: string; number: number; headline: string; at: string }
+const notesKey = (code: string) => `orator-notes-${code.toUpperCase()}`;
+function readNotes(code: string): Record<string, PageNote> {
+  try {
+    return JSON.parse(localStorage.getItem(notesKey(code)) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function writeNote(code: string, pageId: string, note: PageNote | null) {
+  try {
+    const all = readNotes(code);
+    if (note && note.text.trim()) all[pageId] = note;
+    else delete all[pageId];
+    localStorage.setItem(notesKey(code), JSON.stringify(all));
+  } catch {}
+}
+
 function loadMine(code: string): Set<string> {
   try {
     return new Set(JSON.parse(localStorage.getItem(mineKey(code)) ?? "[]"));
@@ -58,7 +81,7 @@ export default function ParticipantPage() {
   const [device, setDevice] = useState<string | null>(null);
   const [view, setView] = useState<ParticipantView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [tab, setTab] = useState<"poll" | "qa" | "materials">("poll");
+  const [tab, setTab] = useState<"poll" | "qa" | "notes" | "materials">("poll");
   const [msg, setMsg] = useState<string | null>(null);
   const mine = useRef<Set<string>>(new Set());
   const viewRef = useRef<ParticipantView | null>(null);
@@ -247,6 +270,8 @@ export default function ParticipantPage() {
   const shownId = viewing && room?.pages[viewing] ? viewing : currentId && room?.pages[currentId] ? currentId : null;
   const page = shownId ? room!.pages[shownId] : null;
   const nav = room && shownId ? roomNav(room.shown, shownId, currentId) : null;
+  // The page in view, for asking about it and for notes.
+  const about = page && shownId ? { id: shownId, number: page.frame.page ?? (room!.shown.indexOf(shownId) + 1), headline: page.slide.claim.slice(0, 300) } : null;
   // A poll open on the page in view is answered right under it.
   const pollHere = Boolean(view.poll && page?.slide.blocks.some((b) => b.id === view.poll!.blockId));
 
@@ -288,6 +313,7 @@ export default function ParticipantPage() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "poll"} onClick={() => setTab("poll")}>Poll{view.poll && !view.poll.responded ? " •" : ""}</button>
         <button role="tab" aria-selected={tab === "qa"} onClick={() => setTab("qa")}>Questions ({view.questions.length})</button>
+        {about && <button role="tab" aria-selected={tab === "notes"} onClick={() => setTab("notes")}>My notes</button>}
         {materials.length > 0 && <button role="tab" aria-selected={tab === "materials"} onClick={() => setTab("materials")}>Materials ({materials.length})</button>}
       </div>
       {msg && <p role="alert" className="error">{msg}</p>}
@@ -302,8 +328,10 @@ export default function ParticipantPage() {
         )
       ) : tab === "materials" ? (
         <MaterialsCard materials={materials} />
+      ) : tab === "notes" && about ? (
+        <NotesCard key={about.id} code={view.code} about={about} />
       ) : (
-        <QaCard view={view} send={send} />
+        <QaCard view={view} send={send} about={about} />
       )}
       </div>
     </main>
@@ -425,9 +453,36 @@ function PollCard({ view, send }: { view: ParticipantView; send: (a: { type: str
   );
 }
 
-function QaCard({ view, send }: { view: ParticipantView; send: (a: { type: string; [k: string]: unknown }) => Promise<boolean> }) {
+/** My notes on the page in view: saved as you type, on this device only. */
+function NotesCard({ code, about }: { code: string; about: { id: string; number: number; headline: string } }) {
+  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : readNotes(code)[about.id]?.text ?? ""));
+  const [saved, setSaved] = useState(true);
+  useEffect(() => {
+    if (saved) return;
+    const t = setTimeout(() => {
+      writeNote(code, about.id, { text, number: about.number, headline: about.headline, at: new Date().toISOString() });
+      setSaved(true);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [text, saved, code, about]);
+  const count = typeof window === "undefined" ? 0 : Object.keys(readNotes(code)).length;
+  return (
+    <section className="card" aria-label="My notes">
+      <label>
+        <span className="small muted">Page {about.number} · {about.headline}</span>
+        <textarea rows={8} value={text} onChange={(e) => { setText(e.target.value); setSaved(false); }} placeholder="Your own notes on this page" aria-describedby="notes-private" />
+      </label>
+      <p id="notes-private" className="small muted" style={{ margin: 0 }}>
+        {saved ? "Saved" : "Saving…"} on this device only: nobody else, not even the presenter, can see them.{count > 0 ? ` Notes on ${count} page${count === 1 ? "" : "s"}.` : ""}
+      </p>
+    </section>
+  );
+}
+
+function QaCard({ view, send, about }: { view: ParticipantView; send: (a: { type: string; [k: string]: unknown }) => Promise<boolean>; about?: { id: string; number: number; headline: string } | null }) {
   const [text, setText] = useState("");
   const [sent, setSent] = useState(false);
+  const [onPage, setOnPage] = useState(true);
   return (
     <>
       {view.qaOpen ? (
@@ -435,7 +490,7 @@ function QaCard({ view, send }: { view: ParticipantView; send: (a: { type: strin
           className="card"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await send({ type: "ask", text })) {
+            if (await send({ type: "ask", text, page: about && onPage ? about : null })) {
               setText("");
               setSent(true);
             }
@@ -445,6 +500,12 @@ function QaCard({ view, send }: { view: ParticipantView; send: (a: { type: strin
             Ask a question
             <textarea value={text} onChange={(e) => { setText(e.target.value); setSent(false); }} maxLength={280} rows={3} />
           </label>
+          {about && (
+            <label className="inline small">
+              <input type="checkbox" checked={onPage} onChange={(e) => setOnPage(e.target.checked)} />
+              About page {about.number}: {about.headline}
+            </label>
+          )}
           <button className="primary" disabled={text.trim().length < 3}>Send</button>
           {(sent || view.myPending > 0) && (
             <p className="small" role="status">
@@ -461,7 +522,7 @@ function QaCard({ view, send }: { view: ParticipantView; send: (a: { type: strin
           {view.questions.map((q) => (
             <li key={q.id} className="row">
               <span style={{ flex: 1 }}>
-                {q.text}
+                {q.page && <span className="pill" title={q.page.headline}>p. {q.page.number}</span>} {q.text}
                 {q.mine && <span className="muted small"> (yours)</span>}
                 {q.answered && <span className="muted small"> · answered</span>}
               </span>

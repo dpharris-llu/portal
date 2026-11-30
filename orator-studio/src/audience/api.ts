@@ -44,7 +44,7 @@ export const Answer = z.discriminatedUnion("kind", [
 
 export const ParticipantAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("respond"), blockId: z.string().max(64), answer: Answer }),
-  z.object({ type: z.literal("ask"), text: z.string().max(1000) }),
+  z.object({ type: z.literal("ask"), text: z.string().max(1000), page: z.object({ id: z.string().max(80), number: z.number().int().min(1).max(999), headline: z.string().max(300) }).nullable().optional() }),
   z.object({ type: z.literal("vote"), questionId: z.string().max(64) }),
 ]);
 export type ParticipantAction = z.infer<typeof ParticipantAction>;

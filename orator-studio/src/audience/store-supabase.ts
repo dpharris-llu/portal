@@ -231,6 +231,11 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
             p_interval_ms: LIMITS.askIntervalMs,
           });
           if (err) return fail(err);
+          if (a.page) {
+            // The page it's about (0021); without that migration the question still arrives, without its page.
+            const { error } = await sb.rpc("live_set_question_page", { p_session: id, p_question: qid, p_page: a.page });
+            if (error) console.error("live_set_question_page", error.message);
+          }
           ping(id);
           return { ok: true, value: { id: qid } };
         }

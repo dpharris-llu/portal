@@ -176,7 +176,7 @@ export const memoryStore: LiveStore = {
         case "respond":
           return lift(respond(sess, device, a.blockId, a.answer, now)) as StoreResult<{ id?: string }>;
         case "ask": {
-          const r = ask(sess, device, a.text, randomUUID().slice(0, 12), now);
+          const r = ask(sess, device, a.text, randomUUID().slice(0, 12), now, a.page ?? null);
           return r.ok ? { ok: true, value: { id: r.value } } : fail(r.error);
         }
         case "vote":

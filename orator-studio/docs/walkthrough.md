@@ -109,14 +109,17 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 46. Back in Pages → Materials (in another tab), untick **Share with the room**. **Expect:** within about 30 seconds the photo leaves the phone's Materials, and its link no longer opens.
 47. End the session and reload the phone. **Expect:** "This session has ended", with any materials still shared listed and opening.
 
+48. On the phone, tap **← Back** to an earlier page, then **Questions**. **Expect:** "About page N: (its headline)" ticked under the box. Ask something. **Expect:** on the laptop, a red **⚑ 1 new question** flag pulses in the live panel. Click it. **Expect:** the questions drawer: the question with "p. N", **Approve**, **Dismiss** and **Show page N to me** (a private preview; the room keeps seeing the current page). Approve it. **Expect:** the phone lists it with "p. N".
+49. On the phone, open **My notes** and type a note. **Expect:** "Saved on this device only". Go to another page: its notes box is its own; come back and your note is there.
+
 ## 8. Import and the demo (5 min)
 
-48. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
-49. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
+50. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
+51. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
 
 ## 9. Cost (1 min)
 
-50. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
+52. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
 
 ---
 

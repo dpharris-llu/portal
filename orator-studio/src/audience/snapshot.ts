@@ -1,11 +1,11 @@
 /** Turn the `live_snapshot` JSON from Postgres into the model's Session, so the same view code serves both stores. */
-import type { Answer, PollSpec, QuestionStatus, Reveal, RoomPage, Session, SharedMaterial } from "./model";
+import type { Answer, PollSpec, QuestionPage, QuestionStatus, Reveal, RoomPage, Session, SharedMaterial } from "./model";
 
 export interface Snapshot {
   session: { id: string; code: string; locked: boolean; ended: boolean; qa_open: boolean; active_poll: string | null; created_at: string; page?: RoomPage | null; reveal?: Reveal | null; materials?: SharedMaterial[] | null };
   polls: { block_id: string; spec: PollSpec; open: boolean }[];
   responses: { block_id: string; device: string; answer: Answer; status: "pending" | "approved" | "rejected" | null; flagged: boolean; at: number }[];
-  questions: { id: string; device: string; text: string; status: QuestionStatus; flagged: boolean; at: number; votes: string[] }[];
+  questions: { id: string; device: string; text: string; status: QuestionStatus; flagged: boolean; at: number; votes: string[]; page?: QuestionPage | null }[];
   devices: string[];
 }
 
@@ -34,7 +34,7 @@ export function sessionFromSnapshot(snap: Snapshot): Session {
     reveal: snap.session.reveal ?? null,
     materials: snap.session.materials ?? [],
     polls,
-    questions: snap.questions.map((q) => ({ ...q, at: Number(q.at), votes: q.votes ?? [] })),
+    questions: snap.questions.map((q) => ({ ...q, at: Number(q.at), votes: q.votes ?? [], page: q.page ?? null })),
     devices: Object.fromEntries(snap.devices.map((d) => [d, { joinedAt: 0, lastSubmit: -Infinity, lastAsk: -Infinity }])),
   };
 }

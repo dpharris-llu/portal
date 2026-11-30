@@ -128,3 +128,8 @@ select public.live_set_room(id, false, null, false, null, false, null) from eng0
 select 'live room kept: ' || (s->'session'->'page'->>'headline') || ' / correct ' || (s->'session'->'reveal'->>'correct') || ' / materials ' || jsonb_array_length(s->'session'->'materials') from (select public.live_snapshot(id) as s from eng019) x;
 select public.live_set_room(id, false, null, true, null, true, '[]') from eng019;
 select 'after withdrawal: reveal ' || coalesce(s->'session'->>'reveal', 'none') || ' / materials ' || jsonb_array_length(s->'session'->'materials') || ' / page still ' || (s->'session'->'page'->>'number') from (select public.live_snapshot(id) as s from eng019) x;
+-- QUESTIONS ABOUT A PAGE (0021)
+select public.live_join('ENG019', 'phone-000000001', 100) from eng019;
+select public.live_ask(id, 'phone-000000001', 'q19', 'Why rest?', false, 0) from eng019;
+select public.live_set_question_page(id, 'q19', '{"id":"s4","number":4,"headline":"Rest lowers burnout"}') from eng019;
+select 'question about page: ' || (q->'page'->>'number') || ' / ' || (q->>'text') from (select jsonb_array_elements(public.live_snapshot(id)->'questions') as q from eng019) x;

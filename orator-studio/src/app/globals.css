@@ -874,3 +874,11 @@ span.working.moving { display: inline-flex; }
   .phone.room .room-head { grid-column: 1 / -1; }
   .phone.room .room-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
 }
+/* Presenter: a flag when a question arrives, and the questions drawer */
+@keyframes q-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(163, 2, 52, 0.45); } 50% { box-shadow: 0 0 0 8px rgba(163, 2, 52, 0); } }
+.q-flag { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+.q-flag:hover { background: color-mix(in srgb, var(--red) 85%, #000); color: #fff; }
+.q-flag.pulse { animation: q-pulse 1s ease-out 4; }
+.q-list li { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.q-text { font-size: 15px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .q-flag.pulse { animation: none; } }

@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Questions about a page (0021)
+
+Run `supabase/migrations/0021_question_pages.sql` once in the SQL Editor. A question from the room can now carry the page it's about (its number and headline), shown to the presenter. Without it, questions still arrive, without their page. Safe to run twice.
+
 ## The presentation on the room's screens (0020)
 
 Run `supabase/migrations/0020_room_copy.sql` once in the SQL Editor. It adds the room copy: the pages as the room may see them (no speaker notes, no unrevealed answers), kept a week, of which a device gets only the pages already shown. Only the server reads or writes it. Images in the copy are links signed for a week; images that lived only in the presenter's browser are uploaded to their Library folder (`<user>/room/…`) first. Safe to run twice.

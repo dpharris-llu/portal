@@ -4,7 +4,8 @@
  * moderation queues. Each question shows the best-matching slide (A-05), which
  * opens as a private preview, never straight on the audience screen.
  */
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Drawer } from "./Drawer";
 import type { Deck, PollBlock, Slide } from "@/model/types";
 import type { PollSpec } from "@/audience/model";
 import { search, LOW_CONFIDENCE, type SearchIndex } from "@/search/index";
@@ -54,6 +55,38 @@ export function LivePanel({
   const pending = questions.filter((q) => q.status === "pending");
   const approved = questions.filter((q) => q.status === "approved").sort((a, b) => b.votes - a.votes || a.at - b.at);
   const answered = questions.filter((q) => q.status === "answered");
+  // A flag on the presenter's screen when a question arrives (product owner); opening the questions drawer clears it.
+  const [drawer, setDrawer] = useState(false);
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const fresh = pending.filter((q) => !seen.has(q.id));
+  const freshCount = fresh.length;
+  const lastFresh = useRef(0);
+  const [pulse, setPulse] = useState(false);
+  useEffect(() => {
+    if (freshCount > lastFresh.current) {
+      setPulse(true);
+      const t = setTimeout(() => setPulse(false), 4000);
+      lastFresh.current = freshCount;
+      return () => clearTimeout(t);
+    }
+    lastFresh.current = freshCount;
+  }, [freshCount]);
+  // While the drawer is open, whatever arrives is seen there.
+  const ids = questions.map((q) => q.id).join(",");
+  useEffect(() => {
+    if (drawer) setSeen(new Set(ids.split(",")));
+  }, [drawer, ids]);
+  const openDrawer = () => {
+    setSeen(new Set(questions.map((q) => q.id)));
+    setDrawer(true);
+  };
+  const pageLabel = (q: { page?: { number: number; headline: string } | null }) => (q.page ? `p. ${q.page.number}` : "");
+  const showPage = (q: { id: string; page?: { id: string } | null }) => {
+    if (q.page && deck.slides[q.page.id]) {
+      dispatch({ type: "preview", slideId: q.page.id, via: "question" });
+      setDrawer(false);
+    }
+  };
 
   // A-05: best slide for each visible question, from the same local search as the command bar.
   const matches = useMemo(() => {
@@ -196,35 +229,69 @@ export function LivePanel({
         </div>
       )}
 
-      <div className="stack" style={{ gap: 6 }}>
-        <strong className="small">Questions to review ({pending.length})</strong>
-        {pending.length === 0 && <span className="small muted">Nothing waiting. New questions appear here first; the room sees them only after you approve.</span>}
-        <ul className="queue">
-          {pending.map((q) => (
-            <li key={q.id}>
-              <span>{q.flagged && <span className="flag">FLAGGED</span>} {q.text}</span>
-              <div className="row">
-                <button className="small" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "approved" })}>Approve</button>
-                <button className="small danger" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "dismissed" })}>Dismiss</button>
-                {matchButton(q.id)}
-              </div>
-            </li>
-          ))}
-        </ul>
-        {approved.length > 0 && <strong className="small">Approved, by votes</strong>}
-        <ul className="queue">
-          {approved.map((q) => (
-            <li key={q.id}>
-              <span><span className="votes">▲ {q.votes}</span> {q.text}</span>
-              <div className="row">
-                {matchButton(q.id)}
-                <button className="small" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "answered" })}>Answered</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        {answered.length > 0 && <span className="small muted">{answered.length} answered</span>}
+      <div className="row" style={{ alignItems: "center" }}>
+        {freshCount > 0 ? (
+          <button className={`q-flag${pulse ? " pulse" : ""}`} onClick={openDrawer} aria-live="polite">
+            ⚑ {freshCount} new question{freshCount === 1 ? "" : "s"}
+          </button>
+        ) : (
+          <button className="small" onClick={openDrawer}>Questions</button>
+        )}
+        <span className="small muted">{pending.length} to review · {approved.length} approved · {answered.length} answered</span>
       </div>
+      {drawer && (
+        <Drawer title="Questions from the room" onClose={() => setDrawer(false)}>
+          <section className="stack" style={{ gap: 8 }} aria-labelledby="q-review">
+            <h3 id="q-review" className="section-h" style={{ margin: 0 }}>To review ({pending.length})</h3>
+            {pending.length === 0 && <p className="small muted" style={{ margin: 0 }}>Nothing waiting. The room sees a question only after you approve it.</p>}
+            <ul className="queue q-list">
+              {pending.map((q) => (
+                <li key={q.id}>
+                  <span className="q-text">
+                    {q.flagged && <span className="flag">FLAGGED</span>} {q.page && <span className="pill navy" title={q.page.headline}>{pageLabel(q)}</span>} {q.text}
+                  </span>
+                  {q.page && <span className="small muted">About: {q.page.headline}</span>}
+                  <div className="row">
+                    <button className="small primary" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "approved" })}>Approve</button>
+                    <button className="small danger" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "dismissed" })}>Dismiss</button>
+                    {q.page && deck.slides[q.page.id] ? <button className="small" onClick={() => showPage(q)} title="Preview it privately; the room keeps seeing the current page">Show page {q.page.number} to me</button> : matchButton(q.id)}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="stack" style={{ gap: 8 }} aria-labelledby="q-approved">
+            <h3 id="q-approved" className="section-h" style={{ margin: 0 }}>Approved, by votes ({approved.length})</h3>
+            {approved.length === 0 && <p className="small muted" style={{ margin: 0 }}>None yet.</p>}
+            <ul className="queue q-list">
+              {approved.map((q) => (
+                <li key={q.id}>
+                  <span className="q-text">
+                    <span className="votes">▲ {q.votes}</span> {q.page && <span className="pill navy" title={q.page.headline}>{pageLabel(q)}</span>} {q.text}
+                  </span>
+                  <div className="row">
+                    <button className="small primary" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "answered" })}>Answered</button>
+                    {q.page && deck.slides[q.page.id] ? <button className="small" onClick={() => showPage(q)}>Show page {q.page.number} to me</button> : matchButton(q.id)}
+                    <button className="small ghost danger" onClick={() => act({ type: "moderateQuestion", questionId: q.id, status: "dismissed" })}>Dismiss</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+          {answered.length > 0 && (
+            <details>
+              <summary className="small">Answered ({answered.length})</summary>
+              <ul className="queue q-list">
+                {answered.map((q) => (
+                  <li key={q.id}>
+                    <span className="q-text muted">{q.page && <span className="pill">{pageLabel(q)}</span>} {q.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Drawer>
+      )}
     </section>
   );
 }
