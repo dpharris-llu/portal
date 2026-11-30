@@ -232,8 +232,13 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   ] })], "BEFORE PRESENTING: make sure every line here is true (in particular, that you have checked every source in the Body of Knowledge). Say it plainly: the talk practises what it preaches.");
   const hook = page("Where is AI already in your work?", [poll("In the past month, what have you most often asked an AI tool to do?", ["Nothing yet", "Summarize or explain an article", "Draft or polish writing", "Answer a clinical question", "Analyze data or write code", "Find references"])],
     "Show the join screen first so everyone can scan the QR code. Open the poll, give 60 seconds, then show the results. Name what you see: 'Most of us already use it, so the question is not whether, but how faithfully.' You'll come back to these results at the end.");
-  const objectives = page("Objectives", [b({ type: "bullets", items: ["Explain, in plain words, how today's AI produces its answers, and why it can be confidently wrong", "Weigh AI's real power against its documented dangers in research and practice", "Know the rules (the floor) and the habits of quality work (the ceiling)", "Commit to habits of integrity rooted in faithfulness"] })],
-    "Read them briefly. Promise one thing: no one will leave thinking AI is all good or all bad.");
+  const objectives = page("Objectives", [b({ type: "text", text: "By the end of this session, you will be able to:" }), b({ type: "bullets", items: [
+    "Explain how a chatbot produces an answer, and why a fluent answer can be false",
+    "Recognise the ways AI goes wrong in research and patient care, and where it genuinely helps",
+    "Decide when AI-assisted work becomes misconduct, who can be an author, and what you must disclose",
+    "Practise six habits of trustworthy AI use as an expression of faithfulness",
+  ] })],
+    "Say the lists aloud rather than show them: the ways AI goes wrong are invented references, invented data, altered images, automation bias, flattery and leaked patient data; the six habits are verify, disclose, record, own, protect, keep watching. One objective per section; each section ends with a check on it (sections 1 to 3 with a knowledge check, section 4 with the word cloud). Read them briefly. Promise one thing: no one will leave thinking AI is all good or all bad.");
 
   // ---------- 1. What AI is ----------
   const s1 = page("What AI is, and how it works");
@@ -346,9 +351,9 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   const faithful = page("Faithful in little, faithful in much", [b({ type: "quote", text: "He that is faithful in that which is least is faithful also in much: and he that is unjust in the least is unjust also in much.", attribution: `Luke 16:10 (KJV) ${cite("bible")}` })],
     "The 'least' things in research today: one unchecked reference, one undisclosed paragraph, one 'cleaned' outlier, one moved ruler. Small faithfulness is where integrity lives.");
   const word = page("One word for your integrity this week", [b({ type: "poll", poll: "wordcloud", question: "In one word: what will integrity look like in your use of AI this week?", options: [] })],
-    "Open the word cloud, let it build for a minute, read a few words aloud. Approve responses as they come in (you'll be asked to moderate text).");
-  const check4 = page("Check your understanding: putting it together", [check("Which practice best protects scientific integrity when using AI?", ["Use AI only for final drafts", "Verify every claim and reference at its original source, and disclose AI use", "Avoid AI entirely", "Ask a second AI to check the first"], 1, "Verifying at the source and disclosing AI use keeps a human accountable for every fact. Avoiding AI forfeits its benefits; a second AI can share the first one's errors.")],
-    "Approve before the talk. Open, 45 seconds, reveal. Then move to the summary.");
+    "This closes section 4 in place of a knowledge check: there is no right answer, only a commitment. Open the word cloud, let it build for a minute, read a few words aloud and tie one or two to the principles just shown. Approve responses as they come in (you'll be asked to moderate text). Then the summary.");
+  const check4 = page("Check your understanding: the habits", [check("Which practice best protects scientific integrity when using AI?", ["Use AI only for final drafts", "Verify every claim and reference at its original source, and disclose AI use", "Avoid AI entirely", "Ask a second AI to check the first"], 1, "Verifying at the source and disclosing AI use keeps a human accountable for every fact. Avoiding AI forfeits its benefits; a second AI can share the first one's errors.")],
+    "Approve before the talk. Open, 45 seconds, reveal. This closes section 3 with the authorship check before it; then on to section 4.");
 
   // ---------- Close ----------
   const principles = page("Principles to carry home", [b({ type: "cards", cards: [
@@ -359,15 +364,20 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     { label: "5", heading: "Transparency builds trust; secrecy builds suspicion", text: "AI can generate text; only humans can generate trust." },
     { label: "6", heading: "When AI assists, ethics insist", text: `Accountability cannot be delegated to an algorithm. ${cite("rtt")}` },
   ] })], "From my lecture 'Research Takes Time'. Read the six headings slowly; don't explain them, they are meant to be remembered. If there's time, add: 'AI is powerful; ethics make it purposeful', 'AI doesn't care who gets credit, but you should', and 'The data remembers what the humans forgot.' Invite them to pick one and write it in their notes.");
-  const summary = page("Summary", [b({ type: "bullets", items: ["AI predicts plausible words: fluency is not truth", "Its power is real, and so are fabricated references, edited images, fake data and automation bias", "Rules are the floor; verified, disclosed, owned work is the ceiling, and it catapults careers", "Be faithful in little: verify, disclose, record, own, protect"] })],
-    "Return to the hook poll results: 'Most of us already use AI. Let us be the people whose work can be trusted.'");
+  const summary = page("Summary", [b({ type: "text", text: "Today you have learned to:" }), b({ type: "bullets", items: [
+    "Explain: a chatbot predicts likely words, so a fluent answer can be false",
+    "Recognise: invented references and data, altered images, automation bias, flattery and leaked patient data, and where AI genuinely helps",
+    "Decide: misconduct is the same with or without AI; you are the author, and you disclose",
+    "Practise: verify, disclose, record, own, protect, keep watching, faithful in little",
+  ] })],
+    "The same four promises as the objectives, now kept. Return to the hook poll results: 'Most of us already use AI. Let us be the people whose work can be trusted.'");
   // The bibliography, numbered as cited, five to a page, in a fixed smaller type, so it stays readable on a projector.
   const refItems = REF_ORDER.map((key, i) => `${i + 1}. ${citationOf(key)}`);
   const refPages = Array.from({ length: Math.ceil(refItems.length / 5) }, (_, i) =>
     page(`References (${i + 1})`, [b({ type: "bullets", items: refItems.slice(i * 5, i * 5 + 5) })], i === 0 ? "Show briefly; participants who were allowed to save the talk have the full list." : ""));
   const qa = page("Questions", [], "Open questions on phones if they're closed. Use the questions drawer: approve, show the page a question is about, mark answered. About 10 minutes.");
 
-  const narrative = [title, speaker, disclosure, hook, objectives, s1, try1, try2, try3, predicts, topazPoll, topaz, check1, s2, scribes, fakedata, nejm, bias, flatter, luis, case1, check2, s3, floor, prevalence, icm, spot, reviews, cost, rules, case2, case3, habits, check3, s4, path, prov, daniel, white, faithful, word, check4, principles, summary, ...refPages, qa];
+  const narrative = [title, speaker, disclosure, hook, objectives, s1, try1, try2, try3, predicts, topazPoll, topaz, check1, s2, scribes, fakedata, nejm, bias, flatter, luis, case1, check2, s3, floor, prevalence, icm, spot, reviews, cost, rules, case2, case3, habits, check3, check4, s4, path, prov, daniel, white, faithful, principles, word, summary, ...refPages, qa];
   const kinds: Record<string, SlideKind> = { [title.id]: "title", [hook.id]: "poll", [s1.id]: "section", [s2.id]: "section", [s3.id]: "section", [s4.id]: "section", [prov.id]: "quote", [daniel.id]: "quote", [white.id]: "quote", [faithful.id]: "quote" };
 
   const repo = getRepo();
@@ -376,7 +386,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     {
       title: "Scientific Integrity in the AI Era",
       kind: "lecture",
-      purpose: "Healthcare professionals can explain how AI produces its answers, weigh its power and dangers, know the rules and the habits of quality work, and commit to faithful habits (verify, disclose, record, own, protect) in research and practice",
+      purpose: "Healthcare professionals can explain how a chatbot produces an answer and why a fluent answer can be false; recognise the ways AI goes wrong in research and patient care, and where it helps; decide when AI-assisted work becomes misconduct, who can be an author and what to disclose; and practise six habits of trustworthy AI use (verify, disclose, record, own, protect, keep watching) as an expression of faithfulness",
       audience: "International healthcare professionals (clinicians and researchers), Seventh-day Adventist",
       minutes: 40,
       event: "40 minutes plus 10 minutes of Q&A",
