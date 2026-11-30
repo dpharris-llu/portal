@@ -94,7 +94,10 @@ Topics belong to sources and facts. A source also shows the topics of its facts;
 36. **Publications (PubMed)…** Set it up for the latest LLU publications. **Expect:** a preview of recent papers, newest first.
 37. Under **Trusted news feeds**, add one or two of the suggested feeds. **Expect:** each one either previews stories or says plainly why it can't be read (for example, the site refused automated requests). Send me which feeds worked; remove any that didn't, and the adventistreview.org approved host.
 
-## 7. Engage with the room (6 min)
+## 7. Engage with the room (6 min): not expected to work yet
+
+**Skip this part for now.** A trace of the code (November 30, 2026) found that phones don't see the page on screen, a revealed answer disappears from phones within 20 seconds, phones that join late miss the reveal and the shared materials, and withdrawing materials isn't sent to phones. Polls and their results should work. These steps stay here for when it's fixed.
+
 
 38. **Engage → Present with the room** on your presentation. **Expect:** the presenter view, with a join code and a QR code.
 39. On your phone, scan the QR code or go to the site's /join and enter the code. **Expect:** the phone joins with no account, and the shared photo appears under Materials.
