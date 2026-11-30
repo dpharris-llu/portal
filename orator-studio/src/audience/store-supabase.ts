@@ -27,6 +27,26 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
     return data as T;
   }
 
+  /** Keep part of the room view with the session (0019); say plainly when that migration hasn't been run. */
+  async function setRoom(id: string, part: { page?: unknown; reveal?: unknown; materials?: unknown }): Promise<StoreResult> {
+    const { error } = await sb.rpc("live_set_room", {
+      p_session: id,
+      p_set_page: "page" in part,
+      p_page: part.page ?? null,
+      p_set_reveal: "reveal" in part,
+      p_reveal: part.reveal ?? null,
+      p_set_materials: "materials" in part,
+      p_materials: part.materials ?? null,
+    });
+    if (error) {
+      console.error("live_set_room", error.message);
+      if (/live_set_room|function .* does not exist|schema cache/i.test(error.message))
+        return fail("The database needs migration 0019 (Engage) before phones can see the page on screen, revealed answers and shared materials. Polls and questions still work.", 503);
+      throw new Error(`live_set_room: ${error.message}`);
+    }
+    return done(null, id);
+  }
+
   /** Tell the presenter something changed. Runs after the response is sent. */
   function ping(sessionId: string) {
     const send = async () => {
@@ -125,14 +145,11 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
           return done(null, id);
         // Kept with the session (0019), so a phone that reloads or joins late still sees them.
         case "page":
-          await rpc("live_set_room", { p_session: id, p_set_page: true, p_page: a.page, p_set_reveal: false, p_reveal: null, p_set_materials: false, p_materials: null });
-          return done(null, id);
+          return setRoom(id, { page: a.page });
         case "reveal":
-          await rpc("live_set_room", { p_session: id, p_set_page: false, p_page: null, p_set_reveal: true, p_reveal: a.reveal, p_set_materials: false, p_materials: null });
-          return done(null, id);
+          return setRoom(id, { reveal: a.reveal });
         case "materials":
-          await rpc("live_set_room", { p_session: id, p_set_page: false, p_page: null, p_set_reveal: false, p_reveal: null, p_set_materials: true, p_materials: a.materials });
-          return done(null, id);
+          return setRoom(id, { materials: a.materials });
       }
     },
 
