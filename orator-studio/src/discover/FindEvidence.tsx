@@ -22,6 +22,7 @@ const NEWS_WORDS = new Set(["report", "reported", "say", "said", "find", "found"
 import { ReadSource, type SourceDoc } from "./ReadSource";
 import { Drawer } from "@/components/Drawer";
 import { Working } from "@/components/Working";
+import { OriginalStudyPlan, originalStudyPrompt } from "@/ai/originalStudy";
 
 /** A saved search: what was asked, where, and what came back, so it can be reopened without running again. */
 export type SearchRecord = {
@@ -56,14 +57,30 @@ export function keptKey(s: Pick<Source, "ids" | "url">): string[] {
 }
 const candidateKeys = (c: Candidate) => [c.doi && `doi:${c.doi.toLowerCase()}`, c.pmid && `pmid:${c.pmid}`, c.provider === "clinicaltrials" && `nct:${c.id}`, `url:${c.url}`].filter(Boolean) as string[];
 
-function ResultCard({ c, kept, busy, onKeep, onOriginal }: { c: Candidate; kept: boolean; busy: boolean; onKeep: () => void; onOriginal?: () => void }) {
+/** Results removed from a search's list, remembered on this device per search topic. */
+const hiddenKey = (topic: string) => `orator.find.hidden.${topic.trim().toLowerCase()}`;
+function readHidden(topic: string): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(hiddenKey(topic)) ?? "[]"));
+  } catch {
+    return new Set();
+  }
+}
+function writeHidden(topic: string, ids: Set<string>) {
+  try {
+    localStorage.setItem(hiddenKey(topic), JSON.stringify([...ids]));
+  } catch {}
+}
+
+function ResultCard({ c, kept, busy, onKeep, onOriginal, deferred }: { c: Candidate; kept: boolean; busy: boolean; onKeep: () => void; onOriginal?: () => void; deferred?: boolean }) {
   return (
-    <li className="candidate">
+    <li className={`candidate${deferred ? " deferred" : ""}`}>
       <strong className="cand-title">{c.title}</strong>
       <span className="small muted">{[c.authors.slice(0, 3).join(", ") + (c.authors.length > 3 ? " et al." : ""), c.venue, c.year].filter(Boolean).join(" · ")}</span>
       <span className="row small">
         {c.kind !== "news" && <span className={c.access === "full text" ? "pill ok" : c.access === "registry record" ? "pill navy" : "pill"}>{c.access === "full text" ? "Free full text" : c.access === "abstract" ? "Abstract only" : c.access === "link only" ? "Link only" : "Registry record"}</span>}
         {c.badges.map((b) => <span key={b} className={b === "News, not peer-reviewed" ? "pill warn" : "pill"}>{b}</span>)}
+        {deferred && <span className="pill navy">Deferred</span>}
       </span>
       {c.abstract && (
         <details>
@@ -75,7 +92,7 @@ function ResultCard({ c, kept, busy, onKeep, onOriginal }: { c: Candidate; kept:
         <a className="small" href={c.url} target="_blank" rel="noopener noreferrer">{c.kind === "news" ? "Read the story" : "View the record"}</a>
         <span className="spacer" />
         {c.kind === "news" && onOriginal && <button className="small ghost" disabled={busy} onClick={onOriginal} title="Search the research databases for the study or report this story is about">Find the original study</button>}
-        {kept ? <span className="pill ok">In your Body of Knowledge</span> : c.kind === "news" ? <button className="small" disabled={busy} onClick={onKeep} title="Kept as a dated news source: context, not proof">Keep as news</button> : c.access === "link only" ? <span className="small muted">No abstract to read: open it, and upload the PDF to keep it</span> : <button className="small primary" disabled={busy} onClick={onKeep}>Keep</button>}
+        {kept ? <span className="pill ok">In your Body of Knowledge</span> : c.kind === "news" ? <button className="small" disabled={busy} onClick={onKeep} title="Kept as a dated news source: context, not proof">Keep as news</button> : c.access === "link only" ? <span className="small muted">No abstract to read: open it, and upload the PDF to keep it</span> : <button className="small primary" disabled={busy} onClick={onKeep} title="Read it and choose the facts worth keeping">Review</button>}
       </span>
     </li>
   );
@@ -100,6 +117,10 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
   const [error, setError] = useState("");
   const [reading, setReading] = useState<{ c: Candidate; doc: SourceDoc; story?: Candidate } | null>(null);
   const [recent, setRecent] = useState<SearchRecord[]>([]);
+  // From a review: Defer leaves a result in the list, marked; Remove from list hides it from this search (product owner).
+  const [deferred, setDeferred] = useState<Set<string>>(new Set());
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  useEffect(() => setHidden(readHidden(want)), [want]); // eslint-disable-line react-hooks/exhaustive-deps
   const [shownFrom, setShownFrom] = useState<string | null>(null);
 
   // Saved searches, newest first: reopen one without running it again.
@@ -107,7 +128,12 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
     k.db
       .select("search_runs")
       .then((rows) => {
-        const runs = rows.sort((a, b) => b.created_at.localeCompare(a.created_at)).map((r) => r.record).filter(isSearch);
+        // Newest first, one entry per topic: running the same search again replaces it in the list.
+        const runs = rows
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((r) => r.record)
+          .filter(isSearch)
+          .filter((r, i, all) => all.findIndex((x) => x.topic.trim().toLowerCase() === r.topic.trim().toLowerCase()) === i);
         setRecent(runs);
         runs.forEach((r) => onSearched?.(r.topic));
       })
@@ -162,15 +188,36 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
    * research sources only, in a panel over the results, so the search and
    * its news stay as they were. A study kept from there notes the story.
    */
-  const [original, setOriginal] = useState<{ story: Candidate; sections: LandscapeSection[] | null; error?: string } | null>(null);
+  const [original, setOriginal] = useState<{ story: Candidate; sections: LandscapeSection[] | null; error?: string; clues?: string; searched?: string } | null>(null);
   async function findOriginal(story: Candidate) {
     setOriginal({ story, sections: null });
-    // Headline words that describe the story, not the study ("report", "links", "less"), would make every database miss it.
-    const terms = topicTerms(story.title).filter((w) => !NEWS_WORDS.has(w)).slice(0, 5).join(" ");
+    // Without Claude: the headline's own words, less those that describe the news rather than the study ("report", "links").
+    const titleWords = topicTerms(story.title).filter((w) => !NEWS_WORDS.has(w)).join(" ") || story.title;
+    let plan = { query: titleWords, words: titleWords, clues: "" };
+    // With Claude: it reads the story for the study's clues (journal, authors, institution, finding, year) and searches for that study.
+    if (transport) {
+      try {
+        const req = { title: story.title.slice(0, 400), summary: (story.abstract ?? "").slice(0, 3000), outlet: story.venue ?? "", published: story.published ?? "" };
+        const { value } = await askClaudeFor({
+          prompt: originalStudyPrompt(req),
+          parse: (raw) => {
+            const r = OriginalStudyPlan.safeParse(raw);
+            return r.success ? r.data : null;
+          },
+          route: "/api/sources/original",
+          payload: req,
+          key: "value",
+        });
+        plan = value;
+      } catch {
+        // Fall back to the headline's words.
+      }
+    }
+    setOriginal((o) => (o && o.story.id === story.id ? { ...o, clues: plan.clues, searched: plan.query } : o));
     const research = RESEARCH.filter((id) => LIVE.some((l) => l.id === id));
     try {
-      const { sections } = await post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: terms || story.title, words: story.title.slice(0, 300), plain: terms || story.title, sources: research });
-      setOriginal((o) => (o && o.story.id === story.id ? { story, sections } : o));
+      const { sections } = await post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: plan.query, words: plan.words.slice(0, 300), plain: plan.words, sources: research });
+      setOriginal((o) => (o && o.story.id === story.id ? { ...o, story, sections } : o));
     } catch (e) {
       setOriginal((o) => (o && o.story.id === story.id ? { story, sections: [], error: e instanceof Error ? e.message : String(e) } : o));
     }
@@ -285,8 +332,10 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             <span className="small">{[original.story.venue, original.story.badges.find((b) => /\d{4}$/.test(b))].filter(Boolean).join(" · ")} · <a href={original.story.url} target="_blank" rel="noopener noreferrer">Read the story</a></span>
             <span className="small muted">Searched in research sources only: {RESEARCH.filter((id) => LIVE.some((l) => l.id === id)).map(sourceName).join(", ")}. Read the story to check names, journals or dates it mentions; the best match may not be first.</span>
           </div>
+          {original.clues && <p className="small" style={{ margin: 0 }}><strong>Claude is looking for:</strong> {original.clues}</p>}
+          {original.searched && <p className="small muted" style={{ margin: 0 }}>Search: {original.searched}</p>}
           {original.sections === null ? (
-            <Working>Searching…</Working>
+            <Working>{original.searched ? "Searching the research databases…" : transport ? "Claude is reading the story for clues to the study…" : "Searching…"}</Working>
           ) : (
             <>
               {original.error && <p className="small error" role="alert">{original.error}</p>}
@@ -313,6 +362,16 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             doc={reading.doc}
             busy={Boolean(busy)}
             onCancel={() => setReading(null)}
+            onDefer={() => {
+              setDeferred((d) => new Set(d).add(reading.c.id));
+              setReading(null);
+            }}
+            onRemove={() => {
+              const next = new Set(hidden).add(reading.c.id);
+              setHidden(next);
+              writeHidden(want, next);
+              setReading(null);
+            }}
             onKeep={async (source, facts) => {
               setBusy("Keeping…");
               try {
@@ -404,20 +463,21 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
       {sections && total === 0 && <p className="small muted">Nothing found. Try broader words.</p>}
       {sections?.map((sec) => {
         const all = open.has(sec.key);
-        const list = all ? sec.results : sec.results.slice(0, SHOW);
+        const results = sec.results.filter((c) => !hidden.has(c.id));
+        const list = all ? results : results.slice(0, SHOW);
         return (
           <div key={sec.key} className="landscape-section">
-            <h3 className="sub-h" style={{ margin: 0 }}>{sec.title} <span className="small muted">({sec.results.length})</span></h3>
+            <h3 className="sub-h" style={{ margin: 0 }}>{sec.title} <span className="small muted">({results.length})</span></h3>
             <p className="small muted" style={{ margin: 0 }}>{sec.note}</p>
             {sec.broadened && <p className="small notice" style={{ margin: 0 }}>Nothing matched your exact topic, so these are on the broader topic: <em>{sec.broadened}</em>.</p>}
             {sec.error && <p className="small warn-text" style={{ margin: 0 }}>{sec.error}</p>}
-            {!sec.error && sec.results.length === 0 && <p className="small muted" style={{ margin: 0 }}>None found.</p>}
+            {!sec.error && results.length === 0 && <p className="small muted" style={{ margin: 0 }}>None found.</p>}
             <ul className="candidates">
-              {list.map((c) => <ResultCard key={c.id} c={c} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => (c.kind === "news" ? void keepNews(c) : choose(c))} onOriginal={() => void findOriginal(c)} />)}
+              {list.map((c) => <ResultCard key={c.id} c={c} deferred={deferred.has(c.id)} kept={candidateKeys(c).some((x) => kept.has(x))} busy={Boolean(busy)} onKeep={() => (c.kind === "news" ? void keepNews(c) : choose(c))} onOriginal={() => void findOriginal(c)} />)}
             </ul>
-            {sec.results.length > SHOW && (
+            {results.length > SHOW && (
               <button className="small ghost" onClick={() => setOpen((o) => { const n = new Set(o); if (all) n.delete(sec.key); else n.add(sec.key); return n; })}>
-                {all ? "Show fewer" : `Show all ${sec.results.length}`}
+                {all ? "Show fewer" : `Show all ${results.length}`}
               </button>
             )}
           </div>

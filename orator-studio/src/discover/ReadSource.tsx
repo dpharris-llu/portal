@@ -27,7 +27,7 @@ export interface SourceDoc {
 
 const sentences = (t: string) => t.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z0-9(“"])/).map((x) => x.trim()).filter((x) => x.length > 25);
 
-export function ReadSource({ doc, onKeep, onCancel, busy }: { doc: SourceDoc; onKeep: (source: NewSource, facts: NewFact[]) => void; onCancel: () => void; busy?: boolean }) {
+export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: { doc: SourceDoc; onKeep: (source: NewSource, facts: NewFact[]) => void; onCancel: () => void; busy?: boolean; /** Close, leaving it in the results marked Deferred. */ onDefer?: () => void; /** Close, and hide it from these results. */ onRemove?: () => void }) {
   const [transport, setTransport] = useState<Transport | null | undefined>(undefined);
   const [mode, setMode] = useState<"claude" | "pick" | null>(null);
   const [status, setStatus] = useState("");
@@ -188,8 +188,11 @@ export function ReadSource({ doc, onKeep, onCancel, busy }: { doc: SourceDoc; on
           <p className="small muted" style={{ margin: 0 }}>Each sentence you tick becomes a fact, word for word from the source.</p>
         </div>
       )}
-      <div className="row">
-        <button className="primary small" disabled={!keep.size || busy} onClick={keepIt}>Keep the source with {keep.size} fact{keep.size === 1 ? "" : "s"}</button>
+      {/* Stays in view at the bottom while the facts scroll (product owner). */}
+      <div className="row sticky-actions">
+        <button className="primary small" disabled={!keep.size || busy} onClick={keepIt}>{keep.size ? `Keep the source with ${keep.size} fact${keep.size === 1 ? "" : "s"}` : "Keep the source with facts"}</button>
+        {onRemove && <button className="small" disabled={busy} onClick={onRemove} title="Hide it from these results">Remove from list</button>}
+        {onDefer && <button className="small" disabled={busy} onClick={onDefer} title="Leave it in the results, marked Deferred, to decide later">Defer</button>}
         <button className="small ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>

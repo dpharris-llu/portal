@@ -60,9 +60,10 @@ export function DeckFacts({ source, facts, onKeep, onClaude, onCancel, busy }: {
           </div>
         ))}
       </div>
-      <div className="row">
+      {/* Stays in view at the bottom of the window while the facts scroll (product owner). */}
+      <div className="row sticky-actions page">
         <button className="primary" disabled={busy || keep.size === 0 || !meta.title.trim()} onClick={() => onKeep({ ...source, title: meta.title.trim(), short: source.short, citation: meta.citation.trim() || meta.title.trim() }, facts.flatMap((f, i) => (keep.has(i) ? [{ kind: f.kind, text: f.text, quote: f.quote, page: f.page, checked: f.checked }] : [])))}>
-          {busy ? "Keeping…" : `Keep ${keep.size} fact${keep.size === 1 ? "" : "s"}`}
+          {busy ? "Keeping…" : `Keep the source with ${keep.size} fact${keep.size === 1 ? "" : "s"}`}
         </button>
         {onClaude && <button className="ghost" onClick={onClaude}>Have Claude read it instead</button>}
         <button className="ghost" onClick={onCancel}>Cancel</button>

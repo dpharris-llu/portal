@@ -846,3 +846,7 @@ span.working.moving { display: inline-flex; }
 .item-links a { color: var(--blue, #1f5fa8); text-decoration: none; }
 .item-links a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+/* Review actions stay in view at the bottom of a drawer or panel while the facts scroll */
+.sticky-actions { position: sticky; bottom: -28px; z-index: 2; background: #fff; border-top: 1px solid var(--line); padding: 12px 0 14px; margin-top: 4px; }
+.candidate.deferred { border-left: 3px solid var(--navy); padding-left: 10px; }
+.sticky-actions.page { bottom: 0; }
