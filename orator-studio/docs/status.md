@@ -140,6 +140,14 @@ Paused for a change of direction; picked up again only when the product owner sa
 **Build**
 - [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
 
+**From the live walkthrough (November 30, 2026)**
+- [x] Home greets by first name; New presentation hides the list while open, puts examples under labels (aria-describedby) instead of inside boxes, and Explore an idea is its own action on Build
+- [x] A twirling ✦ while Claude works, a ring for other waits (`src/components/Working.tsx`)
+- [x] Plan: sections fold (open by default); each item links to its page, and assertions to Find evidence for it (Pages opens with the search open)
+- [x] Find evidence: results say **Review**; the review ends with Keep the source with N facts, Remove from list (hidden from this search), Defer (left in the list, marked), Cancel, kept in view while scrolling (also for uploaded decks); recent searches list each topic once; Find the original study has Claude read the story for the study's clues
+- [x] Link from your Body of Knowledge: grouped by source, related to the assertion first, then most recent
+- [ ] Engage (walkthrough part 7) not yet working live: see the trace below
+
 **Topics as labels (replacing topic containers)**
 - [x] Revised (November 30, 2026; migration 0018): topics on sources and on single facts (a picker under each fact on the source's page); a source shows its facts' topics outlined; a Plan item shows its linked facts' topics, read-only; the topic drawer and page list sources (directly or through their facts), then the assertions using those facts; rename, merge and remove work on sources and facts. The step-1 notes below describe the earlier model
 - [x] Step 1 (November 30, 2026; migration 0017): topics on Plan items and sources (several each; capitalization kept, case and spacing ignored when matching); an assertion's topics carry up to the sources of the facts linked to it (any role: the source is about the topic whichever way it points), shown outlined as inherited and worked out when read, never stored; Body of Knowledge filters by topic and shows each source's topics; **Topics** page (all topics, with counts) and a page per topic (its assertions by presentation, sources given it directly, sources it carried up to); rename a topic everywhere, which merges it into an existing one of the same name; remove a topic from everything; existing topic containers copied in as labels
