@@ -923,3 +923,6 @@ span.working.moving { display: inline-flex; }
 .chat-actions { margin-top: 8px; gap: 4px; align-items: center; }
 .chat-ask { position: sticky; bottom: -28px; background: #fff; padding: 10px 0 14px; display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); }
 .chat-ask textarea { flex: 1; resize: none; field-sizing: content; max-height: 30vh; }
+.chat-followups { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.chat-followups button { text-align: left; border-color: var(--navy); color: var(--navy); background: #fff; white-space: normal; }
+.chat-followups button:hover { background: var(--navy-soft); }

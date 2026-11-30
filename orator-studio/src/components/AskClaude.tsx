@@ -17,7 +17,7 @@ import { Drawer } from "./Drawer";
 import { Spinner } from "./Working";
 import { knowledge } from "@/knowledge/client";
 import type { Chat, ChatMessage } from "@/knowledge/types";
-import { chatTitle } from "@/ai/chat";
+import { chatTitle, splitFollowUps } from "@/ai/chat";
 import { ordered } from "@/build/outline";
 import { pageType } from "@/build/pageTypes";
 
@@ -166,11 +166,12 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
         all += dec.decode(value, { stream: true });
         const nl = all.indexOf("\n");
         const model = all.startsWith("model: ") && nl > 0 ? all.slice(7, nl) : undefined;
-        const answer = model ? all.slice(nl + 1) : all.startsWith("model: ") ? "" : all;
-        setMessages([...base, { role: "assistant", content: answer, model }]);
+        const raw = model ? all.slice(nl + 1) : all.startsWith("model: ") ? "" : all;
+        setMessages([...base, { role: "assistant", content: splitFollowUps(raw).answer, model }]);
       }
       const nl = all.indexOf("\n");
-      const finalMsgs: ChatMessage[] = [...base, { role: "assistant", content: all.startsWith("model: ") ? all.slice(nl + 1) : all, model: all.startsWith("model: ") ? all.slice(7, nl) : undefined }];
+      const split = splitFollowUps(all.startsWith("model: ") ? all.slice(nl + 1) : all);
+      const finalMsgs: ChatMessage[] = [...base, { role: "assistant", content: split.answer, followUps: split.followUps, model: all.startsWith("model: ") ? all.slice(7, nl) : undefined }];
       setMessages(finalMsgs);
       await save(finalMsgs);
     } catch (e) {
@@ -253,6 +254,7 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
                 onEvidence={(sel) => { onClose(); router.push(`/discover?q=${encodeURIComponent((sel || lastQuestion(i)).slice(0, 200))}`); }}
                 onOutline={(sel) => void addToOutline(sel || firstSentence(m.content) || lastQuestion(i))}
                 onStronger={() => void ask(null, true)}
+                onFollowUp={(q) => void ask(q)}
                 selectionIn={selectionIn}
               />
             ),
@@ -289,7 +291,8 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
   );
 }
 
-function AnswerBlock({ m, busy, last, inPresentation, onEvidence, onOutline, onStronger, selectionIn }: {
+function AnswerBlock({ m, busy, last, inPresentation, onEvidence, onOutline, onStronger, onFollowUp, selectionIn }: {
+  onFollowUp: (question: string) => void;
   m: ChatMessage;
   busy: boolean;
   last: boolean;
@@ -310,6 +313,13 @@ function AnswerBlock({ m, busy, last, inPresentation, onEvidence, onOutline, onS
           {inPresentation && <button className="small ghost" onClick={() => onOutline(selectionIn(ref.current))} title="Add an assertion item to your Plan for this (select part of the answer to use just that)">Add to my outline</button>}
           {last && !strong && <button className="small ghost" onClick={onStronger} title="Ask the same question of a stronger, slower model">Ask again with a stronger model</button>}
           {m.model && <span className="small muted">{strong ? "Stronger model" : "Quick model"}</span>}
+        </div>
+      )}
+      {!busy && last && (m.followUps?.length ?? 0) > 0 && (
+        <div className="chat-followups" role="group" aria-label="Ask next">
+          {m.followUps!.map((q) => (
+            <button key={q} className="small" onClick={() => onFollowUp(q)}>{q}</button>
+          ))}
         </div>
       )}
     </div>

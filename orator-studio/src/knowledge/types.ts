@@ -401,6 +401,8 @@ export interface ChatMessage {
   content: string;
   /** For Claude's answers: the model that wrote it. */
   model?: string;
+  /** Three follow-up questions suggested with the answer. */
+  followUps?: string[];
 }
 export interface Chat {
   id: Id;
