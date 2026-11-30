@@ -103,16 +103,23 @@ export default function KnowledgePage() {
           ) : (
             <div className="list-card">
               {shown.map((s) => (
-                <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
+                <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row source-row">
                   <span className="title">{s.title}</span>
-                  <span className="meta">{[KIND_LABEL[s.kind], s.year, s.origin === "discovered" ? "discovered" : s.origin === "copied" ? "copied" : s.origin === "ingested" ? "ingested" : "yours", `${factCount.get(s.id) ?? 0} fact${factCount.get(s.id) === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span>
-                  {index && topicsOfSource(index, s.id).length > 0 && (
-                    <span className="topic-row">
-                      {topicsOfSource(index, s.id).map((t) => <span key={t.name} className={`topic-chip${t.inherited ? " inherited" : ""}`} style={{ paddingRight: 10 }} title={t.inherited ? "Carried up from an assertion" : undefined}>{t.name}</span>)}
-                    </span>
-                  )}
-                  {s.access === "abstract" && <span className="pill">Abstract only</span>}
-                  {s.is_public && <span className="pill navy">Public</span>}
+                  <span className="source-meta">
+                    {[KIND_LABEL[s.kind], s.year, s.origin === "discovered" ? "Discovered" : s.origin === "copied" ? "Copied" : s.origin === "ingested" ? "Ingested" : "Yours", `${factCount.get(s.id) ?? 0} fact${factCount.get(s.id) === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+                    {s.access === "abstract" && <span className="source-flag">Abstract only</span>}
+                    {s.is_public && <span className="source-flag navy">Public</span>}
+                  </span>
+                  {index && topicsOfSource(index, s.id).length > 0 && (() => {
+                    const all = topicsOfSource(index, s.id);
+                    const shownTopics = all.slice(0, 5);
+                    return (
+                      <span className="source-topics">
+                        {shownTopics.map((t) => <span key={t.name} className={`mini-topic${t.inherited ? " inherited" : ""}`} title={t.inherited ? "Carried up from an assertion" : undefined}>{t.name}</span>)}
+                        {all.length > shownTopics.length && <span className="mini-more">+{all.length - shownTopics.length} more</span>}
+                      </span>
+                    );
+                  })()}
                 </Link>
               ))}
             </div>
