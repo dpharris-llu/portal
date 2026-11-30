@@ -10,6 +10,7 @@ import {
   openPoll, participantView, randomCode, respond, vote, type Session,
 } from "./model";
 import type { LiveStore, StoreResult } from "./types";
+import { servedPages, withShown, type RoomCopy } from "./room";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 const NOTIFY_MS = 150;
@@ -76,6 +77,9 @@ class MemorySessions {
   }
 }
 
+/** Room copies, by session (a week in the Supabase store; as long as this server runs here). */
+const rooms: Map<string, { copy: RoomCopy; shown: string[] }> = ((globalThis as unknown as { __orRooms?: Map<string, { copy: RoomCopy; shown: string[] }> }).__orRooms ??= new Map());
+
 const g = globalThis as unknown as { __lecternAudience?: MemorySessions };
 export const memory: MemorySessions = (g.__lecternAudience ??= new MemorySessions());
 
@@ -124,9 +128,12 @@ export const memoryStore: LiveStore = {
           closePoll(sess);
           sess.ended = true;
           return { ok: true, value: undefined };
-        case "page":
+        case "page": {
           sess.page = a.page;
+          const room = rooms.get(sess.id);
+          if (room && a.page?.id) room.shown = withShown(room.shown, a.page.id);
           return { ok: true, value: undefined };
+        }
         case "reveal":
           sess.reveal = a.reveal;
           return { ok: true, value: undefined };
@@ -135,6 +142,21 @@ export const memoryStore: LiveStore = {
           return { ok: true, value: undefined };
       }
     });
+  },
+  async setRoomCopy(id, key, copy) {
+    const s = memory.sessions.get(id);
+    if (!s) return fail("Session not found.", 404);
+    if (!memory.isHost(s, key)) return fail("Not allowed.", 403);
+    const shown = rooms.get(id)?.shown ?? (s.page?.id ? [s.page.id] : []);
+    rooms.set(id, { copy, shown });
+    return { ok: true, value: undefined };
+  },
+  async roomPages(code, device) {
+    const s = memory.byJoinCode(code);
+    if (!s) return fail("No session with that code.", 404);
+    if (!s.devices[device]) return fail("Join first.", 403);
+    const room = rooms.get(s.id);
+    return { ok: true, value: room ? servedPages(room.copy, room.shown) : null };
   },
   async participantView(code, device) {
     const s = memory.byJoinCode(code);

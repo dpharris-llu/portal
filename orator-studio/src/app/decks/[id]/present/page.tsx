@@ -106,13 +106,37 @@ function Presenter({ deck: base }: { deck: Deck }) {
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveCode]);
+  // The room copy (step 1 of the room's own screens): the pages as the room may see them, sent once the
+  // session is live, and again if the presentation changes. Phones get only the pages shown so far.
+  const [roomCopyNote, setRoomCopyNote] = useState("");
+  useEffect(() => {
+    const c = live.creds;
+    if (!c) return;
+    let stop = false;
+    (async () => {
+      try {
+        const { buildRoomCopy } = await import("@/audience/roomCopy");
+        const copy = await buildRoomCopy(base, base.meta.themeId);
+        if (stop) return;
+        const res = await fetch(`/api/live/sessions/${c.id}/room`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: c.hostKey, copy }) });
+        const json = await res.json().catch(() => ({}));
+        setRoomCopyNote(res.ok ? "" : json.error ?? "The room can't see the pages; the headline still shows on phones.");
+      } catch {
+        if (!stop) setRoomCopyNote("The room can't see the pages; the headline still shows on phones.");
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live.creds?.id, base.version]);
   // The page on screen, for phones: its headline and where it falls (none while blank or showing the join code).
   const onScreen = state.audience.kind === "slide" ? state.audience.slideId : null;
   const onScreenHeadline = onScreen ? (deck.slides[onScreen]?.claim ?? "") : "";
   useEffect(() => {
     if (!liveCode) return;
     const at = onScreen ? deck.narrative.indexOf(onScreen) : -1;
-    void live.act({ type: "page", page: onScreen ? { headline: onScreenHeadline.slice(0, 300), number: Math.max(1, at + 1), total: Math.max(1, deck.narrative.length) } : null });
+    void live.act({ type: "page", page: onScreen ? { id: onScreen, headline: onScreenHeadline.slice(0, 300), number: Math.max(1, at + 1), total: Math.max(1, deck.narrative.length) } : null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveCode, onScreen, onScreenHeadline]);
   // Moving on stops the video.
@@ -298,6 +322,7 @@ function Presenter({ deck: base }: { deck: Deck }) {
             </div>
           )}
           <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
+          {roomCopyNote && <p className="small error" role="alert" style={{ margin: "4px 0 0" }}>{roomCopyNote}</p>}
           <div>
             <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>Notes · {current?.claim}</h2>
             <div className="notes">{current?.notes || <span className="muted">No notes.</span>}</div>

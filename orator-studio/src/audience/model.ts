@@ -67,6 +67,8 @@ export interface Reveal {
 
 /** The page on the presenter's screen, as phones show it: its headline and where it falls. */
 export interface RoomPage {
+  /** The page's id in the room copy, so devices can show it. */
+  id?: string;
   headline: string;
   number: number;
   total: number;
@@ -97,6 +99,8 @@ export interface Session {
   materials?: SharedMaterial[];
   /** The page on screen, if one is showing. */
   page?: RoomPage | null;
+  /** Pages shown so far, in the order first shown (the room may go back to these). */
+  shown?: string[];
 }
 
 export const LIMITS = {

@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## The presentation on the room's screens (0020)
+
+Run `supabase/migrations/0020_room_copy.sql` once in the SQL Editor. It adds the room copy: the pages as the room may see them (no speaker notes, no unrevealed answers), kept a week, of which a device gets only the pages already shown. Only the server reads or writes it. Images in the copy are links signed for a week; images that lived only in the presenter's browser are uploaded to their Library folder (`<user>/room/…`) first. Safe to run twice.
+
 ## Engage, fixed (0019)
 
 Run `supabase/migrations/0019_live_room.sql` once in the SQL Editor. It keeps the page on screen, a revealed answer and the shared materials with each audience session, so phones that reload or join late get them, and lets anyone with a role on a presentation read its pages deck (so a collaborator can present it). Safe to run twice. Engage also needs `SUPABASE_SERVICE_ROLE_KEY` in Vercel (already set) and, in Supabase **Realtime → Settings**, **Allow public access** turned off.

@@ -6,6 +6,9 @@ import { useParams } from "next/navigation";
 import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomView, type SharedMaterial } from "@/audience/model";
 import { browserSupabase } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/Wordmark";
+import { SlideView } from "@/components/SlideView";
+import { getTheme } from "@/theme/llu";
+import { roomNav, type RoomPages } from "@/audience/room";
 
 function deviceId(): string {
   try {
@@ -61,6 +64,9 @@ export default function ParticipantPage() {
   const viewRef = useRef<ParticipantView | null>(null);
   viewRef.current = view;
   const refetch = useRef<(delayMs?: number) => void>(() => {});
+  // The room copy: the pages shown so far. null = not loaded; viewing null = following the presenter.
+  const [room, setRoom] = useState<RoomPages | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
 
   useEffect(() => {
     setDevice(deviceId());
@@ -186,6 +192,20 @@ export default function ParticipantPage() {
     return true;
   }
 
+  // Load the room's pages when the presenter shows one this device doesn't have yet.
+  const currentId = view?.page?.id ?? null;
+  useEffect(() => {
+    if (!device || !currentId || room?.pages[currentId]) return;
+    let live = true;
+    fetch(`/api/live/join/${code}/pages?device=${device}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j?.pages && setRoom(j.pages as RoomPages))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [device, code, currentId, room]);
+
   // Keep the latest shared materials on this phone, including an emptied list
   // (the presenter withdrew them). The session's own list (kept on the server,
   // 0019) is the truth while it exists; the saved copy serves only once the
@@ -223,19 +243,48 @@ export default function ParticipantPage() {
       </main>
     );
 
+  // The page to show: the one the person went back to, else the presenter's.
+  const shownId = viewing && room?.pages[viewing] ? viewing : currentId && room?.pages[currentId] ? currentId : null;
+  const page = shownId ? room!.pages[shownId] : null;
+  const nav = room && shownId ? roomNav(room.shown, shownId, currentId) : null;
+  // A poll open on the page in view is answered right under it.
+  const pollHere = Boolean(view.poll && page?.slide.blocks.some((b) => b.id === view.poll!.blockId));
+
   return (
-    <main className="phone">
-      <div className="row">
+    <main className={`phone${page ? " room" : ""}`}>
+      <div className="row room-head">
         <Wordmark size={20} />
         <span className="spacer" />
         <span className="small muted">Code {view.code}</span>
       </div>
-      {view.page && (
-        <p className="phone-onscreen" aria-live="polite">
-          <span className="small muted">On screen · page {view.page.number} of {view.page.total}</span>
-          <strong>{view.page.headline}</strong>
-        </p>
+      {page && room && nav ? (
+        <section className="room-stage" aria-label="The presentation">
+          <SlideView slide={page.slide} theme={getTheme(room.themeId)} frame={page.frame} />
+          <div className="row room-nav">
+            <button className="small" disabled={!nav.back} onClick={() => nav.back && setViewing(nav.back)} aria-label="Previous page shown">← Back</button>
+            <button className="small" disabled={!nav.forward} onClick={() => nav.forward && setViewing(nav.forward === currentId ? null : nav.forward)} aria-label="Next page shown">Forward →</button>
+            <span className="spacer" />
+            {nav.atLive ? (
+              <span className="small room-live" aria-live="polite">● Following live{view.page ? ` · page ${view.page.number} of ${view.page.total}` : ""}</span>
+            ) : (
+              <button className="small primary" onClick={() => setViewing(null)}>Back to live →</button>
+            )}
+          </div>
+          {pollHere && nav.atLive && (
+            <div className="room-poll">
+              {view.reveal && view.reveal.blockId === view.poll?.blockId ? <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} /> : <PollCard view={view} send={send} />}
+            </div>
+          )}
+        </section>
+      ) : (
+        view.page && (
+          <p className="phone-onscreen" aria-live="polite">
+            <span className="small muted">On screen · page {view.page.number} of {view.page.total}</span>
+            <strong>{view.page.headline}</strong>
+          </p>
+        )
       )}
+      <div className="room-side">
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "poll"} onClick={() => setTab("poll")}>Poll{view.poll && !view.poll.responded ? " •" : ""}</button>
         <button role="tab" aria-selected={tab === "qa"} onClick={() => setTab("qa")}>Questions ({view.questions.length})</button>
@@ -243,15 +292,20 @@ export default function ParticipantPage() {
       </div>
       {msg && <p role="alert" className="error">{msg}</p>}
       {tab === "poll" ? (
-        <>
-          {view.reveal && <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} />}
-          {!(view.reveal && view.poll?.blockId === view.reveal.blockId) && <PollCard view={view} send={send} />}
-        </>
+        pollHere && nav?.atLive ? (
+          <p className="small muted" style={{ margin: 0 }}>Answer it with the page.</p>
+        ) : (
+          <>
+            {view.reveal && <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} />}
+            {!(view.reveal && view.poll?.blockId === view.reveal.blockId) && <PollCard view={view} send={send} />}
+          </>
+        )
       ) : tab === "materials" ? (
         <MaterialsCard materials={materials} />
       ) : (
         <QaCard view={view} send={send} />
       )}
+      </div>
     </main>
   );
 }

@@ -1,39 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { mergeRoom, participantView, roomView, type ParticipantView, type Session } from "./model";
-import { sessionFromSnapshot } from "./snapshot";
+import type { Slide } from "@/model/types";
+import { roomNav, roomSlide, servedPages, withShown, type RoomCopy } from "./room";
 
-const reveal = { blockId: "k1", question: "Which?", options: ["A", "B"], correct: 1, explanation: "Because." };
-const materials = [{ title: "Handout", kind: "file" as const, url: "https://example.org/m/abc" }];
-const page = { headline: "Rest lowers burnout", number: 3, total: 12 };
+const slide = (id: string, extra: Partial<Slide> = {}) => ({ id, claim: id, intent: "inform", blocks: [], notes: "secret notes", flags: {}, ...extra }) as unknown as Slide;
 
-// What live_snapshot returns once 0019 is in: the room's parts stored with the session.
-const snap = {
-  session: { id: "s1", code: "ABC123", locked: false, ended: false, qa_open: true, active_poll: null, created_at: "2026-11-30T10:00:00Z", page, reveal, materials },
-  polls: [],
-  responses: [],
-  questions: [],
-  devices: ["phone-0001"],
-};
-
-describe("the room view is kept on the server", () => {
-  it("a phone that loads (or reloads, or joins late) gets the page, the reveal and the materials", () => {
-    const v = participantView(sessionFromSnapshot(snap), "phone-0001");
-    expect(v.page).toEqual(page);
-    expect(v.reveal).toEqual(reveal);
-    expect(v.materials).toEqual(materials);
+describe("the room copy", () => {
+  it("drops speaker notes, import notes, parked blocks and unrevealed answers", () => {
+    const s = roomSlide(
+      slide("p1", {
+        importNotes: ["x"],
+        parked: [{ id: "b9", type: "text", text: "set aside" } as never],
+        blocks: [{ id: "k1", type: "poll", poll: "choice", question: "Which?", options: ["A", "B"], check: { correct: 1, explanation: "B because", cites: [], approved: true } } as never],
+      }),
+    );
+    expect(s.notes).toBe("");
+    expect(s.importNotes).toBeUndefined();
+    expect(s.parked).toBeUndefined();
+    expect(JSON.stringify(s)).not.toMatch(/correct|B because/);
+    expect((s.blocks[0] as { question: string }).question).toBe("Which?");
   });
-  it("an older snapshot without them reads as nothing on show", () => {
-    const old = { ...snap, session: { ...snap.session, page: undefined, reveal: undefined, materials: undefined } };
-    const v = participantView(sessionFromSnapshot(old), "phone-0001");
-    expect([v.page, v.reveal, v.materials]).toEqual([null, null, []]);
+
+  const copy: RoomCopy = { title: "Talk", themeId: "llu", order: ["p1", "p2", "p3", "b1"], pages: Object.fromEntries(["p1", "p2", "p3", "b1"].map((id) => [id, { slide: slide(id), frame: { dark: false } }])) };
+
+  it("serves only the pages shown, never those ahead or unshown backup pages", () => {
+    const r = servedPages(copy, ["p1", "p2"]);
+    expect(Object.keys(r.pages)).toEqual(["p1", "p2"]);
+    expect(r.shown).toEqual(["p1", "p2"]);
+    expect(servedPages(copy, ["p1", "b1"]).shown).toEqual(["p1", "b1"]); // a backup page, once shown
+    expect(servedPages(copy, ["p1", "nope", "p1"]).shown).toEqual(["p1"]);
   });
-  it("the relayed room view carries them, and a phone merges a withdrawal", () => {
-    const s = sessionFromSnapshot(snap) as Session;
-    const prev = participantView(s, "phone-0001") as ParticipantView;
-    const room = roomView({ ...s, materials: [], page: { ...page, number: 4, headline: "Next" } });
-    const merged = mergeRoom(prev, room, new Set())!;
-    expect(merged.materials).toEqual([]);
-    expect(merged.page).toEqual({ headline: "Next", number: 4, total: 12 });
-    expect(merged.reveal).toEqual(reveal);
+
+  it("keeps pages in the order first shown", () => {
+    expect(withShown(withShown(withShown(["p1"], "p3"), "p2"), "p3")).toEqual(["p1", "p3", "p2"]);
+  });
+
+  it("goes back through shown pages and forward only as far as the presenter", () => {
+    const shown = ["p1", "p2", "p3"];
+    expect(roomNav(shown, "p3", "p3")).toEqual({ back: "p2", forward: null, atLive: true });
+    expect(roomNav(shown, "p1", "p3")).toEqual({ back: null, forward: "p2", atLive: false });
+    // The presenter went back to p2: someone on p3 can't go further forward.
+    expect(roomNav(shown, "p3", "p2")).toEqual({ back: "p2", forward: null, atLive: false });
   });
 });

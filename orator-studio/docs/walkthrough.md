@@ -102,7 +102,7 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 39. **Engage → Present with the room** on your presentation. **Expect:** the presenter view, with a join code and a QR code.
 40. On your phone, scan the QR code or go to the site's /join and enter the code. **Expect:** the phone joins with no account, and the shared photo appears under Materials.
 41. On the laptop, move to the next page. **Expect:** within a second or two, the phone shows "On screen · page N of M" with the page's headline. Move again; it follows.
-42. Move to the poll and answer it on the phone. **Expect:** the results on screen, with no right answer marked.
+42. Move to the poll and open it. **Expect:** on the phone, the poll appears right under its page; answer it there. **Expect:** the results on screen, with no right answer marked.
 43. Move to the knowledge check and answer it on the phone, then click **Reveal answer**. **Expect:** the phone shows whether you were right, with the explanation. Wait 30 seconds and reload the phone. **Expect:** the answer is still shown.
 44. Join with a second device (or a private window on the laptop) after the reveal. **Expect:** it shows the revealed answer and the shared materials too.
 45. On the phone, open the shared photo. **Expect:** it opens.

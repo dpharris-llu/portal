@@ -14,6 +14,7 @@ import { checkAnswer, cleanQuestion, cleanSpec, hostView, LIMITS, normalizeCode,
 import { isFlagged } from "./filter";
 import { sessionFromSnapshot, type Snapshot } from "./snapshot";
 import type { LiveStore, StoreResult } from "./types";
+import { servedPages, type RoomCopy } from "./room";
 
 const fail = (error: string, status = 409) => ({ ok: false as const, error, status });
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
@@ -144,13 +145,48 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
           await rpc("live_set", { p_session: id, p_ended: true });
           return done(null, id);
         // Kept with the session (0019), so a phone that reloads or joins late still sees them.
-        case "page":
+        case "page": {
+          if (a.page?.id) {
+            const { error } = await sb.rpc("live_show_page", { p_session: id, p_slide: a.page.id });
+            if (error) console.error("live_show_page", error.message); // without 0020: phones get the headline only
+          }
           return setRoom(id, { page: a.page });
+        }
         case "reveal":
           return setRoom(id, { reveal: a.reveal });
         case "materials":
           return setRoom(id, { materials: a.materials });
       }
+    },
+
+    async setRoomCopy(id, key, copy) {
+      const auth = await authorize(id, key);
+      if (!auth.ok) return auth;
+      const snap = await snapshot(id);
+      if (!snap) return fail("Session not found.", 404);
+      const shown = snap.page?.id ? [snap.page.id] : [];
+      // Room copies older than a week go.
+      await sb.from("live_rooms").delete().lt("expires_at", new Date().toISOString());
+      // Keep the shown list if the copy is sent again (the deck changed during the talk).
+      const { data: had } = await sb.from("live_rooms").select("shown").eq("session_id", id).maybeSingle();
+      const { error } = await sb.from("live_rooms").upsert({ session_id: id, code: snap.code, copy, shown: (had?.shown as string[] | undefined) ?? shown });
+      if (error) {
+        console.error("live_rooms", error.message);
+        if (/live_rooms|does not exist|schema cache/i.test(error.message)) return fail("The database needs migration 0020 (the presentation on the room's screens). Everything else still works.", 503);
+        throw new Error(`live_rooms: ${error.message}`);
+      }
+      return { ok: true, value: undefined };
+    },
+
+    async roomPages(code, device) {
+      const joined = await joinCode(code, device);
+      if (!joined.ok) return joined;
+      const { data, error } = await sb.from("live_rooms").select("copy, shown").eq("session_id", joined.value).gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (error) {
+        if (/live_rooms|does not exist|schema cache/i.test(error.message)) return { ok: true, value: null };
+        throw new Error(`live_rooms: ${error.message}`);
+      }
+      return { ok: true, value: data ? servedPages(data.copy as RoomCopy, (data.shown as string[]) ?? []) : null };
     },
 
     async participantView(code, device) {

@@ -1,5 +1,6 @@
 import type { HostAction, ParticipantAction } from "./api";
 import type { HostView, ParticipantView } from "./model";
+import type { RoomCopy, RoomPages } from "./room";
 
 /** An error the API turns into an HTTP status. */
 export type StoreResult<T = void> = { ok: true; value: T } | { ok: false; error: string; status: number };
@@ -24,4 +25,8 @@ export interface LiveStore {
   participantView(code: string, device: string): Promise<StoreResult<ParticipantView>>;
   /** Returns the new question's id for "ask". */
   participant(code: string, device: string, action: ParticipantAction): Promise<StoreResult<{ id?: string }>>;
+  /** Keep the room copy of the presentation (a week). */
+  setRoomCopy(id: string, key: string, copy: RoomCopy): Promise<StoreResult>;
+  /** The pages a joined device may see: those shown so far. Null when the presenter sent no copy. */
+  roomPages(code: string, device: string): Promise<StoreResult<RoomPages | null>>;
 }

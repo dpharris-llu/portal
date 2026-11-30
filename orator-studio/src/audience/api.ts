@@ -26,7 +26,7 @@ export const HostAction = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("page"),
-    page: z.object({ headline: z.string().max(300), number: z.number().int().min(1).max(999), total: z.number().int().min(1).max(999) }).nullable(),
+    page: z.object({ id: z.string().max(64).optional(), headline: z.string().max(300), number: z.number().int().min(1).max(999), total: z.number().int().min(1).max(999) }).nullable(),
   }),
   z.object({
     type: z.literal("reveal"),
