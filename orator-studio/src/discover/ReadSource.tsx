@@ -1,10 +1,12 @@
 "use client";
 /**
- * Read a source into the Body of Knowledge (F-130). With Claude: it reads the
- * text for findings and limitations, every quote is checked against the text,
- * and the author keeps what they want. Without Claude: the author ticks the
- * sentences to keep, word for word. Hands back the source and its facts; the
- * caller keeps them.
+ * Read a source into the Body of Knowledge (F-130). The author reads first and
+ * ticks the sentences to keep, word for word (product owner, November 30,
+ * 2026: "don't let Claude search first… they must click to allow Claude to
+ * review"). Only when asked, Claude reads it for findings and limitations;
+ * every quote is checked against the text, and its findings are offered
+ * unticked beside the author's own picks. Hands back the source and its
+ * facts; the caller keeps them.
  */
 import { useEffect, useState } from "react";
 import type { PaperPage } from "@/evidence/text";
@@ -29,7 +31,8 @@ const sentences = (t: string) => t.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[
 
 export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: { doc: SourceDoc; onKeep: (source: NewSource, facts: NewFact[]) => void; onCancel: () => void; busy?: boolean; /** Close, leaving it in the results marked Deferred. */ onDefer?: () => void; /** Close, and hide it from these results. */ onRemove?: () => void }) {
   const [transport, setTransport] = useState<Transport | null | undefined>(undefined);
-  const [mode, setMode] = useState<"claude" | "pick" | null>(null);
+  // Claude reads only once the author asks.
+  const [mode, setMode] = useState<"claude" | "pick">("pick");
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [reading, setReading] = useState<CheckedReading | null>(null);
@@ -47,10 +50,7 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
   };
 
   useEffect(() => {
-    claudeAvailable().then((t) => {
-      setTransport(t);
-      setMode(t ? "claude" : "pick");
-    });
+    claudeAvailable().then(setTransport);
   }, []);
 
   useEffect(() => {
@@ -61,7 +61,6 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
     if (hit) {
       setReading(hit.reading);
       setCachedAt(hit.at);
-      setKeep(new Set(hit.reading.claims.map((c, i) => (c.verified ? `c${i}` : "")).filter(Boolean)));
       return;
     }
     let live = true;
@@ -89,7 +88,6 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
         cacheReading(key, r);
         setCachedAt(null);
         setReading(r);
-        setKeep(new Set(r.claims.map((c, i) => (c.verified ? `c${i}` : "")).filter(Boolean)));
       } catch (e) {
         if (live) setError(e instanceof ClaudeError ? `${e.message} You can pick sentences yourself instead.` : "Claude couldn't read it. You can pick sentences yourself instead.");
       } finally {
@@ -110,7 +108,7 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
     });
 
   function keepIt() {
-    const fromReading = reading && mode === "claude";
+    // Your own picked sentences, plus any of Claude's findings you ticked.
     const labels = doc.labels && Object.keys(doc.labels).length ? Object.fromEntries(Object.entries(doc.labels).map(([k, v]) => [String(k), v])) : {};
     const source: NewSource = doc.meta
       ? { ...doc.meta, design: doc.meta.design ?? reading?.design ?? null, sample: doc.meta.sample ?? reading?.sample ?? null, page_labels: labels }
@@ -118,17 +116,21 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
         ? { kind: "paper", origin: "yours", title: reading.citation.title, citation: formatCitation(reading.citation), short: shortCitation(reading.citation), year: reading.citation.year || null, design: reading.design, sample: reading.sample, ids: reading.citation.doi ? { doi: reading.citation.doi } : {}, page_labels: labels }
         : { kind: "document", origin: "yours", title: doc.name, citation: doc.name, short: doc.name, page_labels: labels };
     const facts: NewFact[] = [];
-    if (fromReading) reading!.claims.forEach((c, i) => keep.has(`c${i}`) && facts.push({ kind: c.kind, text: c.text, quote: c.quote, page: c.page, checked: true }));
-    else doc.pages.forEach((p) => sentences(body(p)).forEach((t, j) => keep.has(`p${p.page}-${j}`) && facts.push({ kind: "finding", text: t, quote: t, page: p.page, checked: true })));
+    doc.pages.forEach((p) => sentences(body(p)).forEach((t, j) => keep.has(`p${p.page}-${j}`) && facts.push({ kind: "finding", text: t, quote: t, page: p.page, checked: true })));
+    reading?.claims.forEach((c, i) => keep.has(`c${i}`) && facts.push({ kind: c.kind, text: c.text, quote: c.quote, page: c.page, checked: true }));
     onKeep(source, facts);
   }
 
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <div className="row small">
-        <span className="muted">How to take facts from it:</span>
-        {transport && <button className={mode === "claude" ? "small primary" : "small"} onClick={() => setMode("claude")} aria-pressed={mode === "claude"}>Claude reads it</button>}
-        <button className={mode === "pick" ? "small primary" : "small"} onClick={() => setMode("pick")} aria-pressed={mode === "pick"}>I&apos;ll pick sentences</button>
+      <div className="row small" style={{ alignItems: "center" }}>
+        <span className="muted" style={{ flex: "1 1 240px" }}>{mode === "pick" ? "Read it and tick the sentences worth keeping; each becomes a fact, word for word." : "Claude's reading of it."}</span>
+        {transport && mode === "pick" && (
+          <button className="small" onClick={() => setMode("claude")} title="Claude reads it for findings and limitations; each quote is checked against the text, and nothing is ticked for you">
+            ✦ Ask Claude to review it
+          </button>
+        )}
+        {mode === "claude" && <button className="small" onClick={() => setMode("pick")}>Back to the text</button>}
       </div>
       {status && <Working>{status}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
@@ -148,6 +150,15 @@ export function ReadSource({ doc, onKeep, onCancel, busy, onDefer, onRemove }: {
             </p>
           )}
           {(reading.design || reading.sample) && <p className="small muted" style={{ margin: 0 }}>{[reading.design, reading.sample].filter(Boolean).join(" · ")}</p>}
+          <div className="row small" style={{ alignItems: "center" }}>
+            <span className="muted" style={{ flex: 1 }}>Claude&apos;s findings, for you to choose: nothing is ticked for you.{(() => {
+                const mine = [...keep].filter((x) => x.startsWith("p")).length;
+                return mine ? ` Your ${mine} picked sentence${mine === 1 ? "" : "s"} stay${mine === 1 ? "s" : ""} chosen.` : "";
+              })()}</span>
+            {reading.claims.some((c) => c.verified) && (
+              <button className="small ghost" onClick={() => reading.claims.forEach((c, i) => c.verified && toggle(`c${i}`, true))}>Tick all checked findings</button>
+            )}
+          </div>
           <ul className="findings">
             {reading.claims.map((c, i) => (
               <li key={i} className={c.verified ? undefined : "unverified"}>
