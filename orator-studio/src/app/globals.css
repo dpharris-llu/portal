@@ -850,3 +850,10 @@ span.working.moving { display: inline-flex; }
 .sticky-actions { position: sticky; bottom: -28px; z-index: 2; background: #fff; border-top: 1px solid var(--line); padding: 12px 0 14px; margin-top: 4px; }
 .candidate.deferred { border-left: 3px solid var(--navy); padding-left: 10px; }
 .sticky-actions.page { bottom: 0; }
+/* Link from your Body of Knowledge: facts grouped by source */
+.fact-group { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: #fff; }
+.fact-group summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; list-style: none; }
+.fact-group summary::-webkit-details-marker { display: none; }
+.fact-group summary::before { content: "▸"; color: var(--muted); font-size: 12px; transition: transform 160ms ease; }
+.fact-group[open] summary::before { transform: rotate(90deg); }
+.fact-group-title { font-family: var(--serif); font-weight: 600; flex: 1 1 260px; }

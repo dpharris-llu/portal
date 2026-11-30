@@ -14,7 +14,7 @@ import { FindEvidence } from "@/discover/FindEvidence";
 import type { Fact, LinkRole, OutlineItem, OutlineSection, Source } from "@/knowledge/types";
 import type { Repo } from "@/knowledge/repo";
 import { evidenceLine, numberIn, type Evidence } from "./fromEvidence";
-import { Spinner } from "@/components/Working";
+import { Spinner, Working } from "@/components/Working";
 
 const ROLES: LinkRole[] = ["supports", "qualifies", "contradicts"];
 
@@ -115,9 +115,16 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
   );
 }
 
-/** Facts from the Body of Knowledge, searchable, to link. */
+/**
+ * Facts from the Body of Knowledge to link, grouped by source (product owner,
+ * November 30, 2026: "not organized by source… group by article"). Sources
+ * most related to the assertion come first (words of the assertion in the
+ * source's title, its facts or its topics), then the most recently kept.
+ * Related sources start open; the rest are folded. Searching narrows to
+ * matching facts.
+ */
 function FactChooser({ k, hint, already, onLink }: { k: Repo; hint: string; already: Set<string>; onLink: (facts: Fact[]) => void }) {
-  const [all, setAll] = useState<{ facts: Fact[]; sources: Map<string, Source> } | null>(null);
+  const [all, setAll] = useState<{ facts: Fact[]; sources: Source[] } | null>(null);
   const [q, setQ] = useState("");
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [loadError, setLoadError] = useState("");
@@ -125,36 +132,78 @@ function FactChooser({ k, hint, already, onLink }: { k: Repo; hint: string; alre
     (async () => {
       const sources = await k.listSources("active");
       const facts = (await k.factsOf(sources.map((s) => s.id))).filter((f) => f.status === "active");
-      setAll({ facts, sources: new Map(sources.map((s) => [s.id, s])) });
+      setAll({ facts, sources });
     })().catch((e) => {
-      setAll({ facts: [], sources: new Map() });
+      setAll({ facts: [], sources: [] });
       setLoadError(e instanceof Error ? e.message : String(e));
     });
   }, [k]);
-  const words = (q || hint).toLowerCase().split(/\W+/).filter((w) => w.length > 3);
-  const shown = useMemo(() => {
+  const searching = q.trim().length > 0;
+  const words = (searching ? q : hint).toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+  const groups = useMemo(() => {
     if (!all) return [];
-    const score = (f: Fact) => words.reduce((n, w) => n + (`${f.text} ${all.sources.get(f.source_id)?.title ?? ""}`.toLowerCase().includes(w) ? 1 : 0), 0);
-    return all.facts.filter((f) => !already.has(f.id)).map((f) => ({ f, s: score(f) })).filter((x) => q ? x.s > 0 : true).sort((a, b) => b.s - a.s).slice(0, 60).map((x) => x.f);
+    const hits = (text: string) => words.reduce((n, w) => n + (text.toLowerCase().includes(w) ? 1 : 0), 0);
+    return all.sources
+      .map((s) => {
+        const facts = all.facts.filter((f) => f.source_id === s.id && !already.has(f.id));
+        const head = hits(`${s.title} ${(s.topics ?? []).join(" ")}`);
+        const scored = facts.map((f) => ({ f, n: hits(`${f.text} ${(f.topics ?? []).join(" ")}`) }));
+        const shownFacts = searching ? scored.filter((x) => x.n > 0 || head > 0) : scored;
+        return { s, facts: shownFacts.sort((a, b) => b.n - a.n).map((x) => x.f), score: head * 2 + scored.reduce((n, x) => n + x.n, 0), when: s.updated_at || s.created_at };
+      })
+      .filter((g) => g.facts.length)
+      .sort((a, b) => b.score - a.score || b.when.localeCompare(a.when));
   }, [all, q, words.join(" "), already]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!all) return <p className="small muted">Loading your Body of Knowledge…</p>;
+  if (!all) return <Working>Loading your Body of Knowledge…</Working>;
   if (loadError) return <p className="small error" role="alert">Couldn&apos;t load your Body of Knowledge: {loadError}</p>;
   if (!all.facts.length) return <p className="small muted">Nothing kept yet. Use Find evidence to search the databases.</p>;
+  const toggle = (ids: string[], on: boolean) =>
+    setChosen((c) => {
+      const n = new Set(c);
+      for (const id of ids) if (on) n.add(id); else n.delete(id);
+      return n;
+    });
   return (
-    <div className="stack" style={{ gap: 8 }}>
-      <input aria-label="Search your facts" placeholder={`Search your facts (closest to “${hint}” first)`} value={q} onChange={(e) => setQ(e.target.value)} />
-      <ul className="pe-facts">
-        {shown.map((f) => (
-          <li key={f.id}>
-            <input type="checkbox" checked={chosen.has(f.id)} onChange={(e) => setChosen((s) => { const n = new Set(s); if (e.target.checked) n.add(f.id); else n.delete(f.id); return n; })} aria-label="Link this fact" />
-            <span className="stack" style={{ gap: 2, flex: 1 }}>
-              <span>{f.text}</span>
-              <span className="small muted">{whereOf(f, all.sources.get(f.source_id))}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="row"><button className="primary small" disabled={!chosen.size} onClick={() => onLink(all.facts.filter((f) => chosen.has(f.id)))}>Link {chosen.size || ""} fact{chosen.size === 1 ? "" : "s"}</button></div>
+    <div className="stack" style={{ gap: 10 }}>
+      <input aria-label="Search your facts" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your sources and facts" />
+      <p className="small muted" style={{ margin: 0 }}>
+        {searching ? `Sources and facts matching “${q.trim()}”.` : `Sources most related to “${hint}” first, then the most recently kept.`} {groups.length} source{groups.length === 1 ? "" : "s"}.
+      </p>
+      {groups.length === 0 && <p className="small muted">{searching ? "Nothing matches." : "Every fact you've kept is already linked here."}</p>}
+      {groups.map((g, i) => {
+        const ids = g.facts.map((f) => f.id);
+        const picked = ids.filter((id) => chosen.has(id)).length;
+        return (
+          <details key={g.s.id} className="fact-group" open={searching || (g.score > 0 && i < 4)}>
+            <summary>
+              <span className="fact-group-title">{g.s.title}</span>
+              <span className="small muted">
+                {[g.s.year, `${g.facts.length} fact${g.facts.length === 1 ? "" : "s"}`, picked ? `${picked} chosen` : ""].filter(Boolean).join(" · ")}
+              </span>
+              {g.score > 0 && !searching && <span className="pill navy">Related</span>}
+            </summary>
+            <div className="stack" style={{ gap: 6, padding: "6px 0 2px" }}>
+              <button type="button" className="small ghost" style={{ alignSelf: "flex-start" }} onClick={() => toggle(ids, picked < ids.length)}>
+                {picked < ids.length ? "Choose all from this source" : "Clear this source"}
+              </button>
+              <ul className="pe-facts">
+                {g.facts.map((f) => (
+                  <li key={f.id}>
+                    <input type="checkbox" checked={chosen.has(f.id)} onChange={(e) => toggle([f.id], e.target.checked)} aria-label="Link this fact" />
+                    <span className="stack" style={{ gap: 2, flex: 1 }}>
+                      <span>{f.text}</span>
+                      {f.page !== null && f.page !== undefined && <span className="small muted">{g.s.page_labels?.[String(f.page)] ?? `p. ${f.page}`}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        );
+      })}
+      <div className="row sticky-actions">
+        <button className="primary small" disabled={!chosen.size} onClick={() => onLink(all.facts.filter((f) => chosen.has(f.id)))}>Link {chosen.size || ""} fact{chosen.size === 1 ? "" : "s"}</button>
+      </div>
     </div>
   );
 }
