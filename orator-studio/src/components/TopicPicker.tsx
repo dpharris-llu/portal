@@ -2,12 +2,12 @@
 /**
  * Topics on one thing (a source or an assertion): chips you can remove, and a
  * box to add more (Enter or a comma adds; names already in use are offered).
- * Inherited topics, when given, show as outlined chips that link to where they
- * came from and can't be removed here. With `suggest`, a Suggest button asks
+ * Inherited topics, when given, show as outlined chips and can't be removed
+ * here. Clicking a topic opens it in a drawer (TopicDrawer). With `suggest`, a Suggest button asks
  * Claude; its ideas show as chips to accept one at a time or all at once.
  */
 import { useId, useState } from "react";
-import Link from "next/link";
+import { useTopicDrawer } from "./TopicDrawer";
 import { parseTopics, topicKey, withoutTopic } from "@/knowledge/topicLabels";
 
 export function TopicPicker({
@@ -54,6 +54,7 @@ export function TopicPicker({
     if (next.length !== topics.length) onChange(next);
   };
   const listId = useId();
+  const drawer = useTopicDrawer();
   const add = (raw: string) => {
     const next = parseTopics(raw, known).reduce((acc, t) => (acc.some((x) => topicKey(x) === topicKey(t)) ? acc : [...acc, t]), topics);
     setText("");
@@ -64,16 +65,16 @@ export function TopicPicker({
     <div className={`topic-picker${compact ? " compact" : ""}`} role="group" aria-label={label}>
       {topics.map((t) => (
         <span key={t} className="topic-chip">
-          <Link href={`/knowledge/topics/${encodeURIComponent(topicKey(t))}`}>{t}</Link>
+          <button type="button" className="topic-name" onClick={() => drawer.open(t)} title="See everything with this topic">{t}</button>
           {!disabled && (
             <button type="button" className="topic-x" aria-label={`Remove the topic ${t}`} onClick={() => onChange(withoutTopic(topics, t))}>×</button>
           )}
         </span>
       ))}
       {inherited.map((t) => (
-        <Link key={`i-${t.name}`} href={`/knowledge/topics/${encodeURIComponent(topicKey(t.name))}`} className="topic-chip inherited" title={t.title}>
+        <button key={`i-${t.name}`} type="button" className="topic-chip inherited" title={t.title} onClick={() => drawer.open(t.name)}>
           {t.name}
-        </Link>
+        </button>
       ))}
       {!disabled && (
         <>

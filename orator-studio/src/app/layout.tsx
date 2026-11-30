@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/source-serif-4";
 import "./globals.css";
+import { TopicDrawerProvider } from "@/components/TopicDrawer";
 
 export const metadata: Metadata = {
   title: "OratorStudio",
@@ -13,7 +14,9 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <TopicDrawerProvider>{children}</TopicDrawerProvider>
+      </body>
     </html>
   );
 }
