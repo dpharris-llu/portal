@@ -954,3 +954,17 @@ span.working.moving { display: inline-flex; }
 .about-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
 .about-list { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 72ch; }
 .side-nav .side-about { margin-top: auto; }
+/* Tap a citation: the sources a page rests on, on the participant's phone */
+.room-sources { display: grid; gap: 8px; }
+.room-sources h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.room-sources ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.room-source { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-weight: 400; color: var(--ink); min-height: 44px; }
+.room-source[aria-expanded="true"] { border-color: var(--navy); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.room-source-n { flex: none; min-width: 26px; height: 26px; border-radius: 13px; background: var(--navy); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; }
+.room-source-short { flex: 1; min-width: 0; }
+.room-source-detail { border: 1px solid var(--navy); border-top: 0; border-radius: 0 0 10px 10px; padding: 10px 12px 12px; display: grid; gap: 10px; background: #fbfcfe; }
+.room-source-detail figure { margin: 0; display: grid; gap: 4px; }
+.room-source-detail blockquote { margin: 0; padding-left: 10px; border-left: 3px solid var(--line-strong, #c9ced6); font-style: italic; }
+.saved-sources { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; color: var(--muted); }
+.saved-sources .saved-quote { font-style: italic; }
+.room-source-detail figure p, .room-source-detail blockquote { font-size: 15px; line-height: 1.4; }

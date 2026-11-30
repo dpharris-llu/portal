@@ -12,6 +12,25 @@ import { roomSlide, ROOM_COPY_DAYS, type RoomCopy } from "./room";
 import { browserSupabase } from "@/lib/supabase/client";
 import { getAsset } from "@/lib/assets";
 import { knowledge } from "@/knowledge/client";
+import { numberSources, sourceLink } from "@/build/citations";
+import type { RoomSource } from "./room";
+
+/** Each page's sources, numbered as in the talk's references (build/citations.ts). None when the deck has no presentation. */
+async function pageSources(deck: Deck): Promise<Record<string, RoomSource[]>> {
+  const pid = deck.meta.presentationId;
+  if (!pid) return {};
+  const ev = await knowledge().outlineEvidence(pid);
+  const { byPage } = numberSources(deck, ev);
+  const sources = new Map(ev.sources.map((s) => [s.id, s]));
+  const out: Record<string, RoomSource[]> = {};
+  for (const [id, list] of Object.entries(byPage)) {
+    out[id] = list.map((ps) => {
+      const s = sources.get(ps.sourceId)!;
+      return { n: ps.n, citation: (s.citation || s.title).trim(), short: s.short || s.title, link: sourceLink(s), facts: ps.facts };
+    });
+  }
+  return out;
+}
 
 const WEEK_SECONDS = ROOM_COPY_DAYS * 24 * 60 * 60;
 const BUCKET = "library";
@@ -61,10 +80,12 @@ export async function buildRoomCopy(deck: Deck, themeId: string, allowSave = fal
     return links.get(src)!;
   };
   const pages: RoomCopy["pages"] = {};
+  // The room can tap a citation: each page carries its sources and the passages it rests on.
+  const cited = await pageSources(deck).catch((e) => { console.error("[room] sources for the room couldn't be gathered:", e); return {} as Record<string, RoomSource[]>; });
   for (const id of order) {
     const s: Slide = roomSlide(deck.slides[id]);
     const blocks = await Promise.all(s.blocks.map(async (b) => (b.type === "image" ? { ...b, src: await link(b.src) } : b)));
-    pages[id] = { slide: { ...s, blocks }, frame: frameFor(deck, id) };
+    pages[id] = { slide: { ...s, blocks }, frame: frameFor(deck, id), ...(cited[id]?.length ? { sources: cited[id] } : {}) };
   }
   return { title: deck.meta.title, themeId, order, backup: deck.backup.filter((id) => deck.slides[id]), pages, allowSave };
 }

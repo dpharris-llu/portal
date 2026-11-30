@@ -31,7 +31,8 @@ import { blocksForForm, FIXED_SHAPE, formOf, formsFor, guessForm, pageInForm, ty
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
 import { SavePptxButton } from "@/components/SavePptx";
-import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
+import { numberSources, referenceLine, splitReferences } from "@/build/citations";
+import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
 import { CheckDrafter, ItemEvidence, SectionEvidence } from "@/build/EvidencePanel";
@@ -278,11 +279,31 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
       setNote(e instanceof ClaudeError ? e.message : "Claude couldn't draft this page. Try again, or draft it in its form yourself.");
     }
   }
+  /**
+   * The bibliography from the links: every source the pages rest on, numbered in
+   * the order the talk first uses it (citations.ts), shared evenly among the
+   * talk's References pages. One undoable step.
+   */
   function fillReferences(old: Slide) {
-    const refs = referencesFrom(ev);
-    if (!refs.length) return setNote("No evidence is linked anywhere in the outline yet.");
-    replacePage(old, { ...old, id: newId("s"), blocks: [{ id: newId("b"), type: "bullets", items: refs }] }, "Filled the references from the evidence");
-    setNote("");
+    const { refs } = numberSources(deck!, ev);
+    if (!refs.length) return setNote("No evidence is linked to any page yet: link facts to the items in the Plan, then fill the references.");
+    const isRefs = (s: Slide | undefined) => Boolean(s && (s.pageType === "references" || (s.itemId && o!.items.find((i) => i.id === s.itemId)?.page_type === "references")));
+    const bodies: Parameters<typeof commit>[0] = [];
+    let ids = deck!.narrative.filter((id) => isRefs(deck!.slides[id]));
+    // This References page isn't drafted yet: add it at the end of the talk first.
+    if (!deck!.slides[old.id]) {
+      bodies.push({ kind: "slide.insert", slide: old, section: "narrative", index: deck!.narrative.length });
+      ids = [...ids, old.id];
+    }
+    const parts = splitReferences(refs.map(referenceLine), ids.length);
+    ids.forEach((id, i) => {
+      const s = deck!.slides[id] ?? old;
+      const list = s.blocks.find((x) => x.type === "bullets");
+      if (list) bodies.push({ kind: "block.replace", slideId: id, block: { ...list, items: parts[i], levels: undefined } as Block });
+      else bodies.push({ kind: "block.insert", slideId: id, block: { id: newId("b"), type: "bullets", items: parts[i] }, index: s.blocks.length });
+    });
+    commit(bodies, `Numbered the references from the evidence (${refs.length})`);
+    setNote(`${refs.length} references, numbered in the order the talk first uses them${ids.length > 1 ? `, shared across ${ids.length} References pages` : ""}.${ids.length === 1 && refs.length > 8 ? " That's a lot for one page: add another References item to the Plan to split them." : ""}`);
   }
 
   /** The headline, edited on the page: it is the outline's label (or section title), and the page follows it. One undoable step. */
@@ -520,7 +541,7 @@ function ItemPage({ k, item, page, frame, theme, pace, act, onDraft, onRedraft, 
           <div className="row"><button className="primary small" onClick={onDraft}>Draft this page</button></div>
         </div>
       )}
-      {onFillReferences && <div className="row"><button className="small primary" onClick={onFillReferences}>Fill from the evidence</button><span className="small muted">Every source linked anywhere in the outline, once.</span></div>}
+      {onFillReferences && <div className="row"><button className="small primary" onClick={onFillReferences}>Fill from the evidence</button><span className="small muted">Numbered in the order the talk first uses each source; shared across all the References pages.</span></div>}
       {!page && item.page_type !== "references" && evidence}
     </div>
   );

@@ -16,7 +16,8 @@
 import type { Block, Deck, Slide } from "@/model/types";
 import { newId } from "@/model/ids";
 import { emptyDeck } from "@/model/factory";
-import { applyOp, makeOp } from "@/model/ops";
+import { applyOp, makeOp, type OpBody } from "@/model/ops";
+import { citeMark, numberSources, referenceLine, splitReferences } from "../citations";
 import type { NewFact, NewSource, Repo } from "@/knowledge/repo";
 import { currentAuthorId, getRepo } from "@/lib/repo";
 import { presentationFromSlides, type SlideKind } from "../fromSlides";
@@ -207,12 +208,16 @@ const SOURCES: Record<string, { source: NewSource; facts: NewFact[] }> = {
   },
 };
 
-/** The bibliography, numbered in order of first appearance; the pages cite these numbers. */
-const REF_ORDER = ["topaz", "refs", "scribes", "fakedata", "nejm", "automation", "llu", "ori", "abstracts", "fanelli", "retractions", "travis", "peerreview", "nih", "cope", "consequences", "icmje", "blau", "bible", "education", "rtt"] as const;
-const BIBLE = "The Holy Bible, King James Version. Proverbs 11:3; Daniel 6:4; Luke 16:10.";
-const n = (key: (typeof REF_ORDER)[number]) => REF_ORDER.indexOf(key) + 1;
-const cite = (...keys: Array<(typeof REF_ORDER)[number]>) => `[${keys.map(n).sort((x, y) => x - y).join(", ")}]`;
-const citationOf = (key: (typeof REF_ORDER)[number]) => (key === "bible" ? BIBLE : SOURCES[key]?.source.citation ?? key);
+/**
+ * In-text citations. A page writes ⟦topaz,refs⟧ where it cites; once the
+ * evidence is linked, the talk's one numbering (build/citations.ts, the same
+ * one "Fill from the evidence" and the room use) turns it into "[1, 2]", and
+ * the References pages are filled from the same numbering, so the two agree.
+ */
+type Key = keyof typeof SOURCES;
+const cite = (...keys: Key[]) => `⟦${keys.join(",")}⟧`;
+const CITE = /⟦([^⟧]+)⟧/g;
+const keysIn = (x: unknown) => [...JSON.stringify(x).matchAll(CITE)].flatMap((m) => m[1].split(","));
 
 export async function makeIntegrityInAI(k: Repo): Promise<string> {
   // ---------- Opening ----------
@@ -342,13 +347,13 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   const s4 = page("Integrity as faithfulness");
   const path = page("AI hasn't lived your path", [b({ type: "bullets", items: ["Your background, your experience and your questions are why you are here.", "AI can recombine what has been written. It hasn't lived your path.", "So pay attention: protect what makes your work yours.", "Your work requires your time, your attention and your perspective."] })],
     "From the earlier lecture's close. Slow down here; this is the turn from rules to calling.");
-  const prov = page("The integrity of the upright shall guide them", [b({ type: "quote", text: "The integrity of the upright shall guide them: but the perverseness of transgressors shall destroy them.", attribution: `Proverbs 11:3 (KJV) ${cite("bible")}` })],
+  const prov = page("The integrity of the upright shall guide them", [b({ type: "quote", text: "The integrity of the upright shall guide them: but the perverseness of transgressors shall destroy them.", attribution: `Proverbs 11:3 (KJV) ${cite("proverbs")}` })],
     "For us, integrity is not merely compliance with journal policy; it is the shape of a faithful life. Guidance runs both ways: integrity guides, and its absence destroys, slowly.");
-  const daniel = page("Daniel kept his integrity inside a powerful system", [b({ type: "quote", text: "They could find none occasion nor fault; forasmuch as he was faithful, neither was there any error or fault found in him.", attribution: `Daniel 6:4 (KJV) ${cite("bible")}` })],
+  const daniel = page("Daniel kept his integrity inside a powerful system", [b({ type: "quote", text: "They could find none occasion nor fault; forasmuch as he was faithful, neither was there any error or fault found in him.", attribution: `Daniel 6:4 (KJV) ${cite("daniel")}` })],
     "Daniel served in the most advanced administration of his day, used its tools, rose to the top, and his rivals could find no fault. He did not reject Babylon's learning (Daniel 1); he refused to let it rule his conscience. That is our model for AI: use the tools excellently; never surrender the conscience.");
   const white = page("Men and women who will not be bought or sold", [b({ type: "quote", text: "The greatest want of the world is the want of men—men who will not be bought or sold; men who in their inmost souls are true and honest; men who do not fear to call sin by its right name; men whose conscience is as true to duty as the needle to the pole; men who will stand for the right though the heavens fall.", attribution: `Ellen G. White, Education, p. 57 ${cite("education")}` })],
     "In an age when words, images and data can be manufactured at no cost, truthful people become rarer and more valuable. Our institutions' reputation, and the credibility of our witness, rest on this.");
-  const faithful = page("Faithful in little, faithful in much", [b({ type: "quote", text: "He that is faithful in that which is least is faithful also in much: and he that is unjust in the least is unjust also in much.", attribution: `Luke 16:10 (KJV) ${cite("bible")}` })],
+  const faithful = page("Faithful in little, faithful in much", [b({ type: "quote", text: "He that is faithful in that which is least is faithful also in much: and he that is unjust in the least is unjust also in much.", attribution: `Luke 16:10 (KJV) ${cite("luke")}` })],
     "The 'least' things in research today: one unchecked reference, one undisclosed paragraph, one 'cleaned' outlier, one moved ruler. Small faithfulness is where integrity lives.");
   const word = page("One word for your integrity this week", [b({ type: "poll", poll: "wordcloud", question: "In one word: what will integrity look like in your use of AI this week?", options: [] })],
     "This closes section 4 in place of a knowledge check: there is no right answer, only a commitment. Open the word cloud, let it build for a minute, read a few words aloud and tie one or two to the principles just shown. Approve responses as they come in (you'll be asked to moderate text). Then the summary.");
@@ -372,9 +377,9 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   ] })],
     "The same four promises as the objectives, now kept. Return to the hook poll results: 'Most of us already use AI. Let us be the people whose work can be trusted.'");
   // The bibliography, numbered as cited, five to a page, in a fixed smaller type, so it stays readable on a projector.
-  const refItems = REF_ORDER.map((key, i) => `${i + 1}. ${citationOf(key)}`);
-  const refPages = Array.from({ length: Math.ceil(refItems.length / 5) }, (_, i) =>
-    page(`References (${i + 1})`, [b({ type: "bullets", items: refItems.slice(i * 5, i * 5 + 5) })], i === 0 ? "Show briefly; participants who were allowed to save the talk have the full list." : ""));
+  // Filled from the links once the evidence is kept (below); about five to a page.
+  const refPages = Array.from({ length: Math.ceil(Object.keys(SOURCES).length / 5) }, (_, i) =>
+    page(`References (${i + 1})`, [b({ type: "bullets", items: [] })], i === 0 ? "Show briefly; participants who were allowed to save the talk have the full list, and on their phones each page lists its sources: tapping one shows the passage it rests on." : ""));
   const qa = page("Questions", [], "Open questions on phones if they're closed. Use the questions drawer: approve, show the page a question is about, mark answered. About 10 minutes.");
 
   const narrative = [title, speaker, disclosure, hook, objectives, s1, try1, try2, try3, predicts, topazPoll, topaz, check1, s2, scribes, fakedata, nejm, bias, flatter, luis, case1, check2, s3, floor, prevalence, icm, spot, reviews, cost, rules, case2, case3, habits, check3, check4, s4, path, prov, daniel, white, faithful, principles, word, summary, ...refPages, qa];
@@ -402,14 +407,15 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   const log = made.bodies.map((x) => makeOp(x, me, "Created the starter presentation"));
   // The conference's look: GHLA colours and cover (December 1–5, 2026, Silang, Philippines).
   log.push(makeOp({ kind: "deck.setMeta", patch: { themeId: "ghla" } }, me, "Used the GHLA conference look"));
-  const deck: Deck = log.reduce(applyOp, made.deck);
-  await repo.save(deck, log, true);
+  let deck: Deck = log.reduce(applyOp, made.deck);
 
   // The evidence: keep each source with its facts (unchecked), then link facts to the pages that use them.
   const kept: Record<string, { id: string; limitation: boolean }[]> = {};
+  const sourceIds: Record<string, string> = {};
   for (const [key, { source, facts }] of Object.entries(SOURCES)) {
     const r = await k.keepSource({ origin: "yours", access: source.kind === "scripture" ? "typed" : "record", annotation: source.kind === "scripture" ? "" : source.kind === "own_writing" ? OWN : NOTE, ...source }, facts.map((f) => ({ checked: source.kind === "own_writing", ...f })));
     kept[key] = r.facts.map((f) => ({ id: f.id, limitation: f.kind === "limitation" }));
+    sourceIds[key] = r.source.id;
   }
   const uses: Array<[Slide, string[]]> = [
     [topaz, ["topaz"]], [topazPoll, ["topaz"]], [check1, ["topaz", "refs"]], [scribes, ["scribes"]], [fakedata, ["fakedata"]], [nejm, ["nejm"]], [bias, ["automation"]],
@@ -417,6 +423,14 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     [reviews, ["peerreview", "nih", "icmje", "cope"]], [cost, ["consequences"]], [rules, ["icmje"]], [case2, ["ori", "fanelli"]], [habits, ["icmje", "ori", "llu", "blau"]], [check3, ["icmje"]],
     [prov, ["proverbs"]], [daniel, ["daniel"]], [white, ["education"]], [faithful, ["luke"]], [check4, ["icmje", "topaz"]], [principles, ["rtt"]], [flatter, ["rtt"]],
   ];
+  // A page is linked to every source it cites in its text, too, so its numbers are always in the numbering.
+  for (const slide of narrative) {
+    const cited = keysIn(slide);
+    if (!cited.length) continue;
+    const entry = uses.find(([s]) => s === slide);
+    if (entry) entry[1] = [...new Set([...entry[1], ...cited])];
+    else uses.push([slide, [...new Set(cited)]]);
+  }
   for (const [slide, keys] of uses) {
     const itemId = Object.values(deck.slides).find((s) => s.claim === slide.claim)?.itemId;
     if (!itemId) continue;
@@ -426,6 +440,26 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     // A limitation qualifies the point rather than supporting it.
     await k.linkItemFacts(item, facts.filter((f) => f.limitation).map((f) => f.id), "qualifies");
   }
+  // Number the sources from the links, then write the numbers into the pages and the bibliography into the References pages.
+  const { refs } = numberSources(deck, await k.outlineEvidence(made.presentation.id));
+  const number = new Map(refs.map((r) => [r.source.id, r.n]));
+  const mark = (_: string, keys: string) => citeMark(keys.split(",").map((key) => number.get(sourceIds[key]) ?? 0).filter(Boolean));
+  const fill: OpBody[] = [];
+  const refIds = deck.narrative.filter((id) => refPages.some((r) => r.claim === deck.slides[id].claim));
+  const parts = splitReferences(refs.map(referenceLine), refIds.length);
+  for (const id of deck.narrative) {
+    const s = deck.slides[id];
+    const at = refIds.indexOf(id);
+    for (const blk of s.blocks) {
+      if (at >= 0 && blk.type === "bullets") fill.push({ kind: "block.replace", slideId: id, block: { ...blk, items: parts[at] } });
+      else if (JSON.stringify(blk).includes("⟦")) fill.push({ kind: "block.replace", slideId: id, block: JSON.parse(JSON.stringify(blk).replace(CITE, mark)) });
+    }
+    if (s.notes.includes("⟦")) fill.push({ kind: "slide.update", slideId: id, patch: { notes: s.notes.replace(CITE, mark) } });
+  }
+  const numbered = fill.map((x) => makeOp(x, me, "Numbered the references from the evidence"));
+  deck = numbered.reduce(applyOp, deck);
+  await repo.save(deck, [...log, ...numbered], true);
+
   // Minutes per page: about 40 in all, with Q&A's 10 minutes on top.
   const minutes: Array<[Slide, number]> = [
     [title, 0.5], [speaker, 0.5], [disclosure, 1], [hook, 1.5], [objectives, 0.5],

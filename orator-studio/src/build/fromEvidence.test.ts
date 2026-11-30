@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { localBackend } from "@/knowledge/backend";
 import { repo } from "@/knowledge/repo";
 import { ordered } from "./outline";
-import { draftFromEvidence, evidenceFor, evidenceLine, numberIn, referencesFrom } from "./fromEvidence";
+import { draftFromEvidence, evidenceFor, evidenceLine, numberIn } from "./fromEvidence";
+import { citeMark, numberSources, referenceLine, sourceLink, splitReferences } from "./citations";
+import type { Deck } from "@/model/types";
 import { queryFor } from "./EvidencePanel";
 import type { Slide } from "@/model/types";
 
@@ -32,7 +34,13 @@ describe("evidence for the outline", () => {
     expect(items.map((e) => e.link.role)).toEqual(["supports", "qualifies"]);
     expect(evidenceLine(items)).toBe("2 facts from 1 source (1 qualifies or contradicts)");
     expect(evidenceLine([])).toBe("Unsupported");
-    expect(referencesFrom(ev)).toEqual(["Delgado M (2026). A made-up pilot. Journal of Imaginary Nursing."]);
+    // References from the links: numbered in the order the talk first uses each source.
+    const deck = { narrative: ["s0", "s1"], backup: [], slides: { s0: { id: "s0", blocks: [] }, s1: { id: "s1", itemId: first.id, blocks: [] } } } as unknown as Deck;
+    const { refs, byPage } = numberSources(deck, ev);
+    expect(refs.map(referenceLine)).toEqual(["1. Delgado M (2026). A made-up pilot. Journal of Imaginary Nursing."]);
+    expect(byPage.s1).toHaveLength(1);
+    expect(byPage.s1[0].facts.map((f) => f.role)).toEqual(["supports", "qualifies"]);
+    expect(byPage.s0).toBeUndefined();
   });
 
   it("drafts each form from what the facts say, and nothing more", async () => {
@@ -55,5 +63,16 @@ describe("evidence for the outline", () => {
     expect(queryFor({ label: "Weekly rest lowers burnout among nurses", intent: "" }, "Why")).toBe("Weekly rest lowers burnout among nurses");
     expect(queryFor({ label: "", intent: "Your assertion on rest and burnout" }, "Why rest matters")).toBe("rest and burnout");
     expect(queryFor({ label: "", intent: "Your assertion: cost?" }, "Why rest matters")).toBe("cost Why rest matters");
+  });
+});
+
+describe("citation helpers", () => {
+  it("share references evenly, mark citations, and link sources", () => {
+    expect(splitReferences(["a", "b", "c", "d", "e"], 2)).toEqual([["a", "b", "c"], ["d", "e"]]);
+    expect(splitReferences(Array.from({ length: 21 }, (_, i) => String(i)), 5).map((x) => x.length)).toEqual([5, 4, 4, 4, 4]);
+    expect(citeMark([4, 1, 4])).toBe("[1, 4]");
+    expect(sourceLink({ url: null, ids: { doi: "10.1/x" } })).toBe("https://doi.org/10.1/x");
+    expect(sourceLink({ url: null, ids: { pmid: "123" } })).toBe("https://pubmed.ncbi.nlm.nih.gov/123/");
+    expect(sourceLink({ url: null, ids: {} })).toBeNull();
   });
 });

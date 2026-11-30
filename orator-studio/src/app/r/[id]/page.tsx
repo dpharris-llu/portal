@@ -78,6 +78,20 @@ export default function SavedPresentation() {
           return (
             <li key={p.id} className="saved-page">
               <SlideView slide={p.slide} theme={theme} frame={p.frame} label={`Page ${i + 1}: ${p.slide.claim}`} />
+              {p.sources?.length ? (
+                // The chain to the evidence, kept in the saved copy: each source with what this page takes from it.
+                <ul className="saved-sources small">
+                  {p.sources.map((src) => (
+                    <li key={src.n}>
+                      <strong>{src.n}.</strong> {src.citation}
+                      {src.facts.filter((f) => f.quote).slice(0, 2).map((f, j) => (
+                        <span key={j} className="saved-quote"> “{f.quote}”{f.page ? ` (p. ${f.page})` : ""}{f.checked ? "" : " (not yet checked by the presenter)"}</span>
+                      ))}
+                      {src.link && <> <a href={src.link} target="_blank" rel="noopener noreferrer">Open</a></>}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {note ? (
                 <div className="saved-note">
                   <strong className="small">My notes</strong>

@@ -106,11 +106,3 @@ export function draftFromEvidence(form: FormId, page: Slide, items: Evidence[], 
   }
 }
 
-/** The references page: every source linked anywhere in the outline, once, in citation order. */
-export function referencesFrom(ev: OutlineEvidence): string[] {
-  const used = new Set(ev.links.map((l) => ev.facts.find((f) => f.id === l.fact_id)?.source_id).filter(Boolean));
-  return ev.sources
-    .filter((s) => used.has(s.id))
-    .map((s) => s.citation || s.title)
-    .sort((a, b) => a.localeCompare(b));
-}

@@ -8,13 +8,21 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
+/** A page's sources, for the room to tap (see room.ts RoomSource). */
+const SOURCE = z.object({
+  n: z.number().int().min(1).max(10000),
+  citation: z.string().max(2000),
+  short: z.string().max(400),
+  link: z.string().max(2000).regex(/^https?:\/\//i).nullable(),
+  facts: z.array(z.object({ text: z.string().max(4000), quote: z.string().max(4000).nullable(), page: z.number().nullable(), checked: z.boolean(), role: z.enum(["supports", "qualifies", "contradicts"]) })).max(40),
+});
 const Copy = z.object({
   title: z.string().max(300),
   themeId: z.string().max(80),
   order: z.array(z.string().max(80)).max(500),
   backup: z.array(z.string().max(80)).max(500).optional(),
   allowSave: z.boolean().optional(),
-  pages: z.record(z.string().max(80), z.object({ slide: z.object({ id: z.string(), claim: z.string(), blocks: z.array(z.unknown()) }).passthrough(), frame: z.object({}).passthrough() })),
+  pages: z.record(z.string().max(80), z.object({ slide: z.object({ id: z.string(), claim: z.string(), blocks: z.array(z.unknown()) }).passthrough(), frame: z.object({}).passthrough(), sources: z.array(SOURCE).max(60).optional() })),
 });
 
 /** The presenter sends the room copy of the presentation: pages as the room may see them. */

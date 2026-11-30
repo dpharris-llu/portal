@@ -17,6 +17,22 @@ import type { Frame } from "@/layout/frame";
 export interface RoomPageCopy {
   slide: Slide;
   frame: Frame;
+  /** The sources this page rests on, numbered as in the talk's references, with the passages from them (tap a citation). */
+  sources?: RoomSource[];
+}
+
+/**
+ * A source as the room sees it (product owner, November 30, 2026: the room can
+ * follow the chain back): its number in the talk's references, the full
+ * reference, a link to open it, and the facts this page takes from it, each
+ * with its quote and page and whether the presenter has checked it.
+ */
+export interface RoomSource {
+  n: number;
+  citation: string;
+  short: string;
+  link: string | null;
+  facts: { text: string; quote: string | null; page: number | null; checked: boolean; role: "supports" | "qualifies" | "contradicts" }[];
 }
 
 /** What the presenter sends: every page of the talk, backup pages too, made fit for the room. */

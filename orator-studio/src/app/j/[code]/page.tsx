@@ -8,7 +8,7 @@ import { browserSupabase } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/Wordmark";
 import { SlideView } from "@/components/SlideView";
 import { getTheme } from "@/theme/llu";
-import { roomNav, type RoomPages } from "@/audience/room";
+import { roomNav, type RoomPages, type RoomSource } from "@/audience/room";
 
 function deviceId(): string {
   try {
@@ -314,6 +314,7 @@ export default function ParticipantPage() {
               {view.reveal && view.reveal.blockId === view.poll?.blockId ? <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} /> : <PollCard view={view} send={send} />}
             </div>
           )}
+          {page.sources?.length ? <PageSources key={shownId} sources={page.sources} /> : null}
         </section>
       ) : (
         view.page && (
@@ -468,6 +469,47 @@ function PollCard({ view, send }: { view: ParticipantView; send: (a: { type: str
 }
 
 /** My notes on the page in view: saved as you type, on this device only. */
+/**
+ * Tap a citation (product owner, November 30, 2026): the sources this page
+ * rests on, numbered as in the talk's references. Tapping one shows the full
+ * reference, what the page takes from it (the passage, its page), whether the
+ * presenter has checked it against the source, and a link to open it.
+ */
+function PageSources({ sources }: { sources: RoomSource[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <section className="room-sources" aria-label="Sources on this page">
+      <h3>Sources on this page</h3>
+      <ul>
+        {sources.map((s) => (
+          <li key={s.n}>
+            <button className="room-source" aria-expanded={open === s.n} onClick={() => setOpen(open === s.n ? null : s.n)}>
+              <span className="room-source-n">{s.n}</span>
+              <span className="room-source-short">{s.short}</span>
+              <span aria-hidden="true">{open === s.n ? "−" : "+"}</span>
+            </button>
+            {open === s.n && (
+              <div className="room-source-detail">
+                <p className="small" style={{ margin: 0 }}>{s.citation}</p>
+                {s.facts.map((f, i) => (
+                  <figure key={i}>
+                    <p style={{ margin: 0 }}>{f.text}</p>
+                    {f.quote && f.quote.trim() !== f.text.trim() && <blockquote>“{f.quote}”</blockquote>}
+                    <figcaption className="small muted">
+                      {[f.page ? `p. ${f.page}` : "", f.role === "qualifies" ? "Qualifies this point" : f.role === "contradicts" ? "Cuts against this point" : "", f.checked ? "✓ Checked against the source" : "Not yet checked by the presenter"].filter(Boolean).join(" · ")}
+                    </figcaption>
+                  </figure>
+                ))}
+                {s.link && <a href={s.link} target="_blank" rel="noopener noreferrer">Open the source ↗</a>}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function NotesCard({ code, about }: { code: string; about: { id: string; number: number; headline: string } }) {
   const [text, setText] = useState(() => (typeof window === "undefined" ? "" : readNotes(code)[about.id]?.text ?? ""));
   const [saved, setSaved] = useState(true);
