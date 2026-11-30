@@ -42,7 +42,9 @@ export const lluTheme: Theme = {
   ],
 };
 
-export const themes: Record<string, Theme> = { llu: lluTheme };
+import { ghlaTheme } from "./ghla";
+
+export const themes: Record<string, Theme> = { llu: lluTheme, ghla: ghlaTheme };
 
 export function getTheme(id: string): Theme {
   return themes[id] ?? lluTheme;

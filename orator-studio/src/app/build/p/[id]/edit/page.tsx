@@ -23,7 +23,7 @@ import { emptyDeck, blankBlock } from "@/model/factory";
 import { diffSlide } from "@/model/diff";
 import type { Block, BlockType, Deck, Slide } from "@/model/types";
 import type { OpBody } from "@/model/ops";
-import { getTheme } from "@/theme/llu";
+import { themes, getTheme } from "@/theme/llu";
 import { layoutSlide } from "@/layout/engine";
 import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "@/build/outline";
 import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/pageTypes";
@@ -298,6 +298,12 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
         <BuildSteps id={p.id} current="pages" />
         <strong className="small" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{p.title}</strong>
         <span className="status" role="status">{busy && isWorking(busy) && <Spinner claude={isClaude(busy)} />} {busy || (status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved")}</span>
+        <label className="inline small" title="The presentation's colours and cover">
+          Look
+          <select aria-label="Look" value={deck?.meta.themeId ?? "llu"} onChange={(e) => commit({ kind: "deck.setMeta", patch: { themeId: e.target.value } }, `Changed the look to ${themes[e.target.value]?.name ?? e.target.value}`)} style={{ width: "auto" }}>
+            {Object.values(themes).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
         <button onClick={() => setMaterialsOpen(true)}>Materials{materialCount ? ` (${materialCount})` : ""}</button>
         <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
         <button onClick={() => void travel("redo")} disabled={!future.length || Boolean(busy)} title={future.length ? `Redo: ${future[future.length - 1].label} (Ctrl+Shift+Z)` : "Nothing to redo"}>Redo</button>
