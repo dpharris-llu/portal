@@ -29,6 +29,8 @@ const poll = (question: string, options: string[]) => b({ type: "poll", poll: "c
 
 const NOTE = "Added by Claude Code from search summaries on November 30, 2026; the abstract couldn't be opened from the build environment. Open the source and check the wording and numbers before presenting.";
 
+const OWN = "Your lecture, uploaded November 30, 2026. The principles are quoted or lightly condensed from its slides; three are named 'Guiding Principles' there, the rest are scattered through it. Add the date you gave it to the citation.";
+
 /** The sources: real, published, each with its key findings (unchecked). */
 const SOURCES: Record<string, { source: NewSource; facts: NewFact[] }> = {
   topaz: {
@@ -171,10 +173,31 @@ const SOURCES: Record<string, { source: NewSource; facts: NewFact[] }> = {
     source: { kind: "document", title: "Education (Ellen G. White, 1903), page 57", citation: "White EG. Education. Mountain View (CA): Pacific Press; 1903. p. 57.", short: "White, Education, p. 57", year: "1903", url: "https://text.egwwritings.org/read/29.236", design: null, sample: null, ids: {} },
     facts: [{ kind: "statement", text: "The greatest want of the world is the want of men who will not be bought or sold, who are true and honest, and who will stand for the right though the heavens fall.", quote: "The greatest want of the world is the want of men—men who will not be bought or sold; men who in their inmost souls are true and honest; men who do not fear to call sin by its right name; men whose conscience is as true to duty as the needle to the pole; men who will stand for the right though the heavens fall." }],
   },
+  rtt: {
+    source: { kind: "own_writing", title: "Research Takes Time: Scientific Integrity in the Era of Artificial Intelligence", citation: "Harris DP. Research takes time: scientific integrity in the era of artificial intelligence [lecture slides]. Biomedical Communication and Integrity. Loma Linda (CA): Loma Linda University; [date not stated].", short: "Harris, Research Takes Time (lecture)", year: null, url: null, design: "Lecture", sample: "", ids: {} },
+    // Its guiding principles: three named as such, the rest scattered through the lecture (the theme, the "Now you try" lists, the slides on responsibility and authorship).
+    facts: [
+      { kind: "statement", text: "Trust the humans; use the technology." },
+      { kind: "statement", text: "Imagined by humans; designed by humans; validated by humans." },
+      { kind: "statement", text: "AI is fast; truth (discovery) still takes time. Research takes time; slow down." },
+      { kind: "statement", text: "AI is powerful; ethics make it purposeful." },
+      { kind: "statement", text: "Machines predict; humans discern." },
+      { kind: "statement", text: "Verify the machine before you believe the result." },
+      { kind: "statement", text: "Transparency builds trust; secrecy builds suspicion." },
+      { kind: "statement", text: "AI can generate text; only humans can generate trust." },
+      { kind: "statement", text: "AI doesn't care who gets credit, but you should. Authorship is intellectual contribution, not tool operation: acknowledge how AI supported the work, but credit only accountable humans." },
+      { kind: "statement", text: "AI repeats patterns; science breaks them." },
+      { kind: "statement", text: "Every dataset tells a story; make sure it's true. The data remembers what the humans forgot." },
+      { kind: "statement", text: "When AI assists, ethics insist." },
+      { kind: "statement", text: "AI thinks your ideas are brilliant, but are they really? AI can help with anything; just ask it (and then check)." },
+      { kind: "statement", text: "AI is reshaping discovery, authorship and communication, but not responsibility. Ethical accountability cannot be delegated to an algorithm." },
+      { kind: "statement", text: "Technology accelerates analysis, but ethics, rigor and human discernment sustain integrity; research still depends on human curiosity, ethics and discernment." },
+    ],
+  },
 };
 
 /** The bibliography, numbered in order of first appearance; the pages cite these numbers. */
-const REF_ORDER = ["topaz", "refs", "scribes", "fakedata", "nejm", "automation", "llu", "ori", "abstracts", "fanelli", "retractions", "travis", "peerreview", "nih", "cope", "consequences", "icmje", "bible", "education"] as const;
+const REF_ORDER = ["topaz", "refs", "scribes", "fakedata", "nejm", "automation", "llu", "ori", "abstracts", "fanelli", "retractions", "travis", "peerreview", "nih", "cope", "consequences", "icmje", "bible", "education", "rtt"] as const;
 const BIBLE = "The Holy Bible, King James Version. Proverbs 11:3; Daniel 6:4; Luke 16:10.";
 const n = (key: (typeof REF_ORDER)[number]) => REF_ORDER.indexOf(key) + 1;
 const cite = (...keys: Array<(typeof REF_ORDER)[number]>) => `[${keys.map(n).join(", ")}]`;
@@ -315,6 +338,14 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     "Approve before the talk. Open, 45 seconds, reveal. Then move to the summary.");
 
   // ---------- Close ----------
+  const principles = page("Principles to carry home", [b({ type: "cards", cards: [
+    { label: "1", heading: "Trust the humans; use the technology", text: "Imagined, designed and validated by humans." },
+    { label: "2", heading: "AI is fast; truth still takes time", text: "Research takes time. Slow down." },
+    { label: "3", heading: "Machines predict; humans discern", text: "AI repeats patterns; science breaks them." },
+    { label: "4", heading: "Verify the machine before you believe the result", text: "Every dataset tells a story: make sure it's true." },
+    { label: "5", heading: "Transparency builds trust; secrecy builds suspicion", text: "AI can generate text; only humans can generate trust." },
+    { label: "6", heading: "When AI assists, ethics insist", text: `Accountability cannot be delegated to an algorithm. ${cite("rtt")}` },
+  ] })], "From my lecture 'Research Takes Time'. Read the six headings slowly; don't explain them, they are meant to be remembered. If there's time, add: 'AI is powerful; ethics make it purposeful', 'AI doesn't care who gets credit, but you should', and 'The data remembers what the humans forgot.' Invite them to pick one and write it in their notes.");
   const summary = page("Summary", [b({ type: "bullets", items: ["AI predicts plausible words: fluency is not truth", "Its power is real, and so are fabricated references, edited images, fake data and automation bias", "Rules are the floor; verified, disclosed, owned work is the ceiling, and it catapults careers", "Be faithful in little: verify, disclose, own, protect"] })],
     "Return to the hook poll results: 'Most of us already use AI. Let us be the people whose work can be trusted.'");
   // The bibliography, numbered as cited, five to a page, in a fixed smaller type, so it stays readable on a projector.
@@ -323,7 +354,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     page(`References (${i + 1})`, [b({ type: "bullets", items: refItems.slice(i * 5, i * 5 + 5) })], i === 0 ? "Show briefly; participants who were allowed to save the talk have the full list." : ""));
   const qa = page("Questions", [], "Open questions on phones if they're closed. Use the questions drawer: approve, show the page a question is about, mark answered. About 10 minutes.");
 
-  const narrative = [title, speaker, disclosure, hook, objectives, s1, try1, try2, try3, predicts, topazPoll, topaz, check1, s2, scribes, fakedata, nejm, bias, flatter, luis, case1, check2, s3, floor, prevalence, icm, spot, reviews, cost, rules, case2, case3, habits, check3, s4, path, prov, daniel, white, faithful, word, check4, summary, ...refPages, qa];
+  const narrative = [title, speaker, disclosure, hook, objectives, s1, try1, try2, try3, predicts, topazPoll, topaz, check1, s2, scribes, fakedata, nejm, bias, flatter, luis, case1, check2, s3, floor, prevalence, icm, spot, reviews, cost, rules, case2, case3, habits, check3, s4, path, prov, daniel, white, faithful, word, check4, principles, summary, ...refPages, qa];
   const kinds: Record<string, SlideKind> = { [title.id]: "title", [hook.id]: "poll", [s1.id]: "section", [s2.id]: "section", [s3.id]: "section", [s4.id]: "section", [prov.id]: "quote", [daniel.id]: "quote", [white.id]: "quote", [faithful.id]: "quote" };
 
   const repo = getRepo();
@@ -354,14 +385,14 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   // The evidence: keep each source with its facts (unchecked), then link facts to the pages that use them.
   const kept: Record<string, { id: string; limitation: boolean }[]> = {};
   for (const [key, { source, facts }] of Object.entries(SOURCES)) {
-    const r = await k.keepSource({ origin: "yours", access: source.kind === "scripture" ? "typed" : "record", annotation: source.kind === "scripture" ? "" : NOTE, ...source }, facts.map((f) => ({ checked: false, ...f })));
+    const r = await k.keepSource({ origin: "yours", access: source.kind === "scripture" ? "typed" : "record", annotation: source.kind === "scripture" ? "" : source.kind === "own_writing" ? OWN : NOTE, ...source }, facts.map((f) => ({ checked: source.kind === "own_writing", ...f })));
     kept[key] = r.facts.map((f) => ({ id: f.id, limitation: f.kind === "limitation" }));
   }
   const uses: Array<[Slide, string[]]> = [
     [topaz, ["topaz"]], [topazPoll, ["topaz"]], [check1, ["topaz", "refs"]], [scribes, ["scribes"]], [fakedata, ["fakedata"]], [nejm, ["nejm"]], [bias, ["automation"]],
     [luis, ["llu"]], [case1, ["topaz", "refs"]], [check2, ["automation"]], [floor, ["ori", "abstracts"]], [prevalence, ["fanelli", "retractions"]], [icm, ["travis"]],
     [reviews, ["peerreview", "nih", "icmje", "cope"]], [cost, ["consequences"]], [rules, ["icmje"]], [case2, ["ori", "fanelli"]], [habits, ["icmje", "ori", "llu"]], [check3, ["icmje"]],
-    [prov, ["proverbs"]], [daniel, ["daniel"]], [white, ["education"]], [faithful, ["luke"]], [check4, ["icmje", "topaz"]],
+    [prov, ["proverbs"]], [daniel, ["daniel"]], [white, ["education"]], [faithful, ["luke"]], [check4, ["icmje", "topaz"]], [principles, ["rtt"]], [flatter, ["rtt"]],
   ];
   for (const [slide, keys] of uses) {
     const itemId = Object.values(deck.slides).find((s) => s.claim === slide.claim)?.itemId;
@@ -378,7 +409,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     [try1, 0.5], [try2, 0.5], [try3, 1], [predicts, 1], [topazPoll, 1], [topaz, 1], [check1, 1],
     [scribes, 0.75], [fakedata, 0.75], [nejm, 1], [bias, 1], [flatter, 0.5], [luis, 1.5], [case1, 2], [check2, 1],
     [floor, 1.25], [prevalence, 1], [icm, 0.75], [spot, 1], [reviews, 0.75], [cost, 0.5], [rules, 0.5], [case2, 2], [case3, 1], [habits, 1], [check3, 1],
-    [path, 0.75], [prov, 0.5], [daniel, 0.75], [white, 0.75], [faithful, 0.5], [word, 0.75], [check4, 1],
+    [path, 0.75], [prov, 0.5], [daniel, 0.75], [white, 0.75], [faithful, 0.5], [word, 0.75], [check4, 1], [principles, 1],
     [summary, 0.75], ...refPages.map((r): [Slide, number] => [r, 0.25]), [qa, 0.25],
   ];
   for (const [slide, m] of minutes) {
