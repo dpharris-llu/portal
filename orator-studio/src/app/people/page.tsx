@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { dollars } from "@/ai/pricing";
 
+type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string };
 type Person = { id: string; email: string; firstName: string; lastName: string; admin: boolean; invitedAt: string | null; invitedBy: string | null; lastSignIn: string | null; blocked: boolean; claudeThisMonth: number };
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
@@ -18,7 +19,7 @@ function invitationText(email: string, firstName: string, site: string, from: st
     body: [
       firstName ? `Hello ${firstName},` : `Hello,`,
       ``,
-      `I've invited you to OratorStudio, a workspace for building evidence-based presentations: find and check the evidence, hone your message, and build your slides.`,
+      `I've invited you to OratorStudio. It brings together the whole journey of a presentation: exploring ideas, grounding them in evidence you can trace, creating the presentation, and engaging your audience in real time. More about it: ${site}/about`,
       ``,
       link
         ? `To sign in, open this link and click "Sign in to OratorStudio": ${link}\nIt works once, within a day. After that you stay signed in on that computer; if you're ever signed out, ask me for a new link. No password is needed.`
@@ -32,7 +33,7 @@ function invitationText(email: string, firstName: string, site: string, from: st
 }
 
 export default function PeoplePage() {
-  const [state, setState] = useState<{ admin: boolean; me?: string; people?: Person[] } | null>(null);
+  const [state, setState] = useState<{ admin: boolean; me?: string; people?: Person[]; requests?: AccessRequest[] } | null>(null);
   const [email, setEmail] = useState("");
   const [name, setName] = useState({ firstName: "", lastName: "" });
   const [naming, setNaming] = useState<{ id: string; firstName: string; lastName: string } | null>(null);
@@ -80,6 +81,13 @@ export default function PeoplePage() {
       setEmail("");
       setName({ firstName: "", lastName: "" });
     }
+  }
+
+  /** Invite someone who asked to join: the request is settled with the invitation. */
+  async function inviteRequest(r: AccessRequest) {
+    setCopied(false);
+    const done = await call("POST", { email: r.email, firstName: r.firstName, lastName: r.lastName, requestId: r.id });
+    if (done) setSent(done);
   }
 
   const site = typeof window === "undefined" ? "" : window.location.origin;
@@ -130,6 +138,25 @@ export default function PeoplePage() {
                 <button className="primary" disabled={busy || !email || !name.firstName.trim() || !name.lastName.trim()}>{busy ? "Inviting…" : "Invite"}</button>
               </div>
             </form>
+
+            {(state.requests?.length ?? 0) > 0 && (
+              <section className="stack" style={{ gap: 10 }} aria-labelledby="requests-h">
+                <h2 id="requests-h" className="section-h">Asking to join ({state.requests!.length})</h2>
+                <ul className="list-card" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+                  {state.requests!.map((r) => (
+                    <li key={r.id} className="row" style={{ padding: "12px 16px", borderBottom: "1px solid var(--line)", alignItems: "flex-start", gap: 12 }}>
+                      <div className="stack" style={{ gap: 2, flex: "1 1 280px" }}>
+                        <strong>{r.firstName} {r.lastName}</strong>
+                        <span className="small">{r.email} · asked {day(r.createdAt)}</span>
+                        {r.note && <span className="small muted">&ldquo;{r.note}&rdquo;</span>}
+                      </div>
+                      <button className="small primary" disabled={busy} onClick={() => void inviteRequest(r)}>Invite</button>
+                      <button className="small ghost" disabled={busy} onClick={() => void call("PATCH", { requestId: r.id, decline: true })}>Decline</button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {sent && letter && (
               <section className="add-box stack" style={{ gap: 10 }} aria-live="polite">

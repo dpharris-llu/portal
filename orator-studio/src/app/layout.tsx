@@ -8,7 +8,7 @@ import { BusyMarks } from "@/components/BusyMarks";
 
 export const metadata: Metadata = {
   title: "OratorStudio",
-  description: "Ideas first. Slides follow. Create, present and engage.",
+  description: "Your message matters. From curiosity to connection: explore ideas, ground them in evidence you can trace, create presentations and engage your audience in real time.",
 };
 
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" as const };

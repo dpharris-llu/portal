@@ -161,3 +161,38 @@ export async function setAdmin(userId: string, makeAdmin: boolean, by: User): Pr
   const { error } = makeAdmin ? await db.from("app_admins").upsert({ user_id: userId, added_by: by.id }) : await db.from("app_admins").delete().eq("user_id", userId);
   if (error) throw new PeopleError(`Couldn't change the administrator list (${error.message}).`, 502);
 }
+
+// ---------- Requests to join (0024) ----------
+
+export type AccessRequest = { id: string; email: string; firstName: string; lastName: string; note: string; createdAt: string };
+
+/**
+ * Someone asks for an invitation (no sign-in needed). One open request per
+ * address: asking again replaces the details. Says nothing about whether the
+ * address already has an account, so the form can't be used to find out.
+ */
+export async function requestAccess(input: { email: string; firstName: string; lastName: string; note: string }): Promise<void> {
+  const email = normalEmail(input.email);
+  if (!validEmail(email)) throw new PeopleError("That isn't a valid email address.");
+  if (!input.firstName.trim() || !input.lastName.trim()) throw new PeopleError("Give your first and last name.");
+  const db = serviceClient();
+  const row = { email, first_name: input.firstName.trim().slice(0, 80), last_name: input.lastName.trim().slice(0, 80), note: input.note.trim().slice(0, 600) };
+  const { data: open } = await db.from("access_requests").select("id").eq("status", "waiting").eq("email", email).maybeSingle();
+  const { error } = open
+    ? await db.from("access_requests").update({ ...row, created_at: new Date().toISOString() }).eq("id", open.id)
+    : await db.from("access_requests").insert(row);
+  if (error) throw new PeopleError(/access_requests/.test(error.message) ? "Requests can't be taken yet: run supabase/migrations/0024_access_requests.sql." : `Your request couldn't be saved (${error.message}).`, 502);
+}
+
+/** Requests waiting for an administrator, newest first. Empty when the table isn't there yet. */
+export async function waitingRequests(): Promise<AccessRequest[]> {
+  const { data, error } = await serviceClient().from("access_requests").select("id,email,first_name,last_name,note,created_at").eq("status", "waiting").order("created_at", { ascending: false }).limit(200);
+  if (error) return [];
+  return (data ?? []).map((r) => ({ id: r.id, email: r.email, firstName: r.first_name, lastName: r.last_name, note: r.note, createdAt: r.created_at }));
+}
+
+/** Mark a request invited or declined. */
+export async function settleRequest(id: string, status: "invited" | "declined", by: User): Promise<void> {
+  const { error } = await serviceClient().from("access_requests").update({ status, handled_at: new Date().toISOString(), handled_by: by.id }).eq("id", id).eq("status", "waiting");
+  if (error) throw new PeopleError(`Couldn't update the request (${error.message}).`, 502);
+}

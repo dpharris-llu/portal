@@ -9,10 +9,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [asking, setAsking] = useState(false);
   // An invitation links here with the invited address filled in.
   useEffect(() => {
-    const e = new URLSearchParams(window.location.search).get("email");
+    const q = new URLSearchParams(window.location.search);
+    const e = q.get("email");
     if (e) setEmail(e);
+    // From About's "Ask for an invitation".
+    if (q.get("ask")) setAsking(true);
   }, []);
 
   if (!supabase) {
@@ -35,7 +39,9 @@ export default function LoginPage() {
     if (error) {
       setState("error");
       // Sign-ups are off: an address nobody invited can't get a link.
-      setMessage(/signups? not allowed|not allowed for otp|user not found/i.test(error.message) ? "This email hasn't been invited to OratorStudio. Ask an OratorStudio administrator for an invitation, or check the address." : error.message);
+      const uninvited = /signups? not allowed|not allowed for otp|user not found/i.test(error.message);
+      setMessage(uninvited ? "This email hasn't been invited to OratorStudio yet. Check the address, or request a login link below." : error.message);
+      if (uninvited) setAsking(true);
     } else {
       setState("sent");
     }
@@ -59,7 +65,56 @@ export default function LoginPage() {
           {state === "error" && <p role="alert" className="error">{message}</p>}
         </form>
       )}
+      {asking ? (
+        <RequestInvitation email={email} />
+      ) : (
+        <p className="small">
+          Want to preview the alpha version? <button type="button" className="link-button" onClick={() => setAsking(true)}>Request a login link</button>
+        </p>
+      )}
       <p className="small"><Link href="/about">What is OratorStudio?</Link></p>
     </main>
+  );
+}
+
+/**
+ * Request a login link (0024): name, email and a line about why. The request
+ * waits on People for an administrator, who invites or declines it.
+ */
+function RequestInvitation({ email: initial }: { email: string }) {
+  const [email, setEmail] = useState(initial);
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [note, setNote] = useState("");
+  const [website, setWebsite] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [message, setMessage] = useState("");
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setState("sending");
+    const res = await fetch("/api/access-requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, firstName: first, lastName: last, note, website }) }).catch(() => null);
+    const json = await res?.json().catch(() => ({}));
+    if (res?.ok) setState("sent");
+    else {
+      setState("error");
+      setMessage(json?.error ?? "Your request couldn't be sent. Try again in a moment.");
+    }
+  }
+  if (state === "sent") return <p role="status" className="notice">Thank you. Your request has been sent. You&apos;ll receive a login link at {email}.</p>;
+  return (
+    <form onSubmit={send} className="stack card" aria-labelledby="ask-head">
+      <h2 id="ask-head" style={{ margin: 0, fontSize: 18 }}>Want to preview the alpha version?</h2>
+      <p className="small muted" style={{ margin: 0 }}>Full login integration is not yet available. But I can send you a login link.</p>
+      <div className="row" style={{ gap: 12 }}>
+        <label style={{ flex: "1 1 140px" }}>First name<input required value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" maxLength={80} /></label>
+        <label style={{ flex: "1 1 140px" }}>Last name<input required value={last} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" maxLength={80} /></label>
+      </div>
+      <label>Email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" /></label>
+      <label>What would you use it for? <span className="small muted">(optional)</span><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={600} placeholder="For example: lectures for second-year nursing students" /></label>
+      {/* Left empty by people; bots fill it in. */}
+      <label className="sr-only" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+      <button className="primary" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Request a login link"}</button>
+      {state === "error" && <p role="alert" className="error">{message}</p>}
+    </form>
   );
 }

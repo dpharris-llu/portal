@@ -133,3 +133,33 @@ select public.live_join('ENG019', 'phone-000000001', 100) from eng019;
 select public.live_ask(id, 'phone-000000001', 'q19', 'Why rest?', false, 0) from eng019;
 select public.live_set_question_page(id, 'q19', '{"id":"s4","number":4,"headline":"Rest lowers burnout"}') from eng019;
 select 'question about page: ' || (q->'page'->>'number') || ' / ' || (q->>'text') from (select jsonb_array_elements(public.live_snapshot(id)->'questions') as q from eng019) x;
+
+-- REQUESTS TO JOIN (0024): only the server reads or writes them
+reset role;
+insert into public.access_requests (email, first_name, last_name, note) values ('visitor@example.org', 'Vee', 'Sitor', 'lectures');
+select 'one open request per address: checked';
+do $$ begin
+  begin
+    insert into public.access_requests (email, first_name, last_name) values ('VISITOR@example.org', 'V', 'S');
+    raise exception 'a second open request was allowed';
+  exception when unique_violation then null;
+  end;
+end $$;
+set role authenticated;
+do $$ begin
+  begin
+    perform 1 from public.access_requests;
+    raise exception 'a signed-in person could read requests';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+set role anon;
+do $$ begin
+  begin
+    insert into public.access_requests (email) values ('x@example.org');
+    raise exception 'a visitor could write a request directly';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+select 'requests: server only';

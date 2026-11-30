@@ -968,3 +968,20 @@ span.working.moving { display: inline-flex; }
 .saved-sources { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; color: var(--muted); }
 .saved-sources .saved-quote { font-style: italic; }
 .room-source-detail figure p, .room-source-detail blockquote { font-size: 15px; line-height: 1.4; }
+.about-lead { margin: 0; font-family: var(--serif); font-size: 22px; line-height: 1.35; color: var(--navy); max-width: 40ch; }
+.about-journey { margin: 0; display: grid; gap: 10px; justify-items: center; }
+.about-journey svg { width: 100%; max-width: 640px; height: auto; display: block; }
+.about-journey .j-top { font-size: 15px; font-weight: 700; fill: var(--ink, #1f2937); }
+.about-journey .j-verb { font-size: 13px; font-weight: 600; }
+.about-journey .j-base { font-size: 13px; font-weight: 600; fill: #fff; }
+.about-journey figcaption { font-family: var(--serif); font-size: 17px; color: var(--muted); text-align: center; }
+.about-pillars { list-style: none; margin: 0; padding: 0; display: grid; }
+.about-pillars li { display: flex; gap: 16px; align-items: flex-start; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.about-pillars li:last-child { border-bottom: 0; }
+.about-pillars h3 { margin: 0; font-size: 19px; }
+.about-pillars p { margin: 0; max-width: 68ch; }
+.about-pillar-icon { flex: none; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; }
+.about-connected { gap: 12px; padding: 28px; border-radius: var(--r-card); background: #f3f8f7; border: 1px solid #d5e7e3; }
+.about-connected p { margin: 0; max-width: 68ch; }
+.about-trust { display: grid; gap: 4px; font-size: 18px; margin-top: 6px !important; }
+.about-trust strong { font-family: var(--serif); font-size: 24px; color: var(--navy); }

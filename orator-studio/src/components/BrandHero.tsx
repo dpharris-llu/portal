@@ -7,7 +7,7 @@ export function BrandHero() {
       <img src="/brand/mark.svg" alt="" width={84} height={84} style={{ display: "block", marginBottom: 12 }} />
       <Wordmark size={44} tagline />
       <hr />
-      <p className="motto">Create. Present. Engage.</p>
+      <p className="motto">From curiosity to connection.</p>
     </div>
   );
 }

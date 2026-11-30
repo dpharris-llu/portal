@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Requests for a login link (0024)
+
+Run `supabase/migrations/0024_access_requests.sql` once in the SQL Editor. It keeps requests from the sign-in page ("Want to preview the alpha version? … Request a login link"): name, email and a line about why. Administrators see them on People (**Invite** or **Decline**) and a count on Home. Only the server reads or writes the table. Without it, the form says requests can't be taken yet. Safe to run twice.
+
 ## Ask AI (0023)
 
 Run `supabase/migrations/0023_chats.sql` once in the SQL Editor. It keeps each person's last 20 chats, private to them. Without it, the chat works but isn't kept. Safe to run twice.

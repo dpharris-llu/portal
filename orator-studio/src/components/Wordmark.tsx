@@ -11,7 +11,7 @@ export function Wordmark({ size = 28, tagline = false }: { size?: number; taglin
           Orator<span className="wordmark-studio">Studio</span>
         </span>
       </span>
-      {tagline && <span className="wordmark-tagline" style={{ fontSize: Math.max(14, size * 0.42) }}>Ideas first. Slides follow.</span>}
+      {tagline && <span className="wordmark-tagline" style={{ fontSize: Math.max(14, size * 0.42) }}>Your message matters.</span>}
     </span>
   );
 }

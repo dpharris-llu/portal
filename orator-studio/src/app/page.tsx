@@ -34,6 +34,8 @@ type Recent = { kind: "presentation"; href: string; title: string; updatedAt: st
 export default function Home() {
   const [recent, setRecent] = useState<Recent[] | null>(null);
   const [hello, setHello] = useState("Welcome");
+  // For administrators: people asking to join (0024).
+  const [asking, setAsking] = useState(0);
   useEffect(() => {
     setHello(greeting());
     // Greet by first name (set on People when invited).
@@ -41,6 +43,7 @@ export default function Home() {
       const first = String(data.user?.user_metadata?.first_name ?? "").trim();
       if (first) setHello(`${greeting()}, ${first}`);
     });
+    fetch("/api/access-requests", { cache: "no-store" }).then((r) => r.json()).then((j) => setAsking(Number(j.waiting) || 0)).catch(() => undefined);
     const k = knowledge();
     k.listPresentations().catch(() => []).then((p) =>
       setRecent(
@@ -60,14 +63,21 @@ export default function Home() {
       <main className="wide stack" style={{ gap: 40 }}>
         <header className="page-head">
           <div>
-            <p className="eyebrow">Ideas first. Slides follow.</p>
+            <p className="eyebrow">Your message matters.</p>
             <h1>{hello}</h1>
-            <p className="lede">Start with the talk: describe it, shape the outline, find evidence for each part, and build the pages. Curate grows what every talk stands on: your Body of Knowledge and your Library.</p>
+            <p className="lede">From curiosity to connection: explore your ideas, ground them in evidence you can trace, create your presentation, and engage your audience in real time. Everything you keep grows your Body of Knowledge for the next one.</p>
           </div>
           <Link href="/build" className="button primary" style={{ minHeight: 44, padding: "0 20px", fontSize: 15 }}>
             <Icon name="plus" size={18} /> New presentation
           </Link>
         </header>
+
+        {asking > 0 && (
+          <p className="notice row" style={{ margin: 0 }}>
+            <span>{asking === 1 ? "1 person is" : `${asking} people are`} asking to join OratorStudio.</span>
+            <Link href="/people" className="button small primary">See the request{asking === 1 ? "" : "s"}</Link>
+          </p>
+        )}
 
         <section className="module-grid" aria-label="Modules">
           {MODULES.map((m) => (
