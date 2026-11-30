@@ -902,3 +902,24 @@ span.working.moving { display: inline-flex; }
   .saved-page .slide { box-shadow: none; border: 1px solid #ccc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .saved-note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Ask Claude: the ✦ button in the top bar, and the chat drawer */
+.ask-claude { border-color: var(--red); color: var(--red); font-weight: 600; background: #fff; }
+.ask-claude:hover { background: #fdf2f5; color: var(--red); }
+.ask-claude span { margin-right: 2px; }
+.chat { display: flex; flex-direction: column; gap: 10px; min-height: 100%; }
+.chat-top { align-items: center; gap: 8px; }
+.chat-note { margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--warn-bg); color: var(--warn-text, #6b4a00); }
+.chat-recent { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; max-height: 240px; overflow: auto; }
+.chat-recent button { width: 100%; display: flex; justify-content: space-between; gap: 10px; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 12px; min-height: 0; }
+.chat-log { flex: 1; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
+.chat-empty ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; }
+.chat-msg { border-radius: 12px; padding: 10px 14px; line-height: 1.5; }
+.chat-msg p { margin: 0 0 8px; }
+.chat-msg p:last-child { margin-bottom: 0; }
+.chat-msg ul, .chat-msg ol { margin: 0 0 8px; padding-left: 20px; }
+.chat-msg.you { align-self: flex-end; max-width: 85%; background: var(--navy); color: #fff; }
+.chat-msg.claude { align-self: stretch; background: var(--panel, #f7f8fa); border: 1px solid var(--line); }
+.chat-actions { margin-top: 8px; gap: 4px; align-items: center; }
+.chat-ask { position: sticky; bottom: -28px; background: #fff; padding: 10px 0 14px; display: flex; gap: 8px; align-items: flex-end; border-top: 1px solid var(--line); }
+.chat-ask textarea { flex: 1; resize: none; field-sizing: content; max-height: 30vh; }

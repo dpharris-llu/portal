@@ -395,6 +395,23 @@ export interface DataConnection {
   updated_at: string;
 }
 
+/** Ask Claude (0023): one chat, private to its owner; the last 20 are kept. */
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  /** For Claude's answers: the model that wrote it. */
+  model?: string;
+}
+export interface Chat {
+  id: Id;
+  owner_id: Id;
+  title: string;
+  messages: ChatMessage[];
+  presentation_id: Id | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** Every table, by name: the data layer works over these. */
 export interface Tables {
   sources: Source;
@@ -422,6 +439,7 @@ export interface Tables {
   presentation_materials: PresentationMaterial;
   data_hosts: DataHost;
   data_connections: DataConnection;
+  chats: Chat;
 }
 export type TableName = keyof Tables;
 
@@ -452,4 +470,5 @@ export const KEYS: { [T in TableName]: (keyof Tables[T])[] } = {
   presentation_materials: ["presentation_id", "item_id"],
   data_hosts: ["host"],
   data_connections: ["id"],
+  chats: ["id"],
 };

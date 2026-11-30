@@ -72,55 +72,60 @@ Topics belong to sources and facts. A source also shows the topics of its facts;
 23. **Body of Knowledge → Topics.** **Expect:** every topic, with how many sources, facts and assertions. Give one fact "nurse" and another "Nurses", then come back. **Expect:** under **Duplicates**, the two are paired with "Same words, spelled differently".
 24. Click **✦ Ask Claude to look for duplicates**. **Expect:** pairs that mean the same thing, or "Claude found no topics that mean the same thing". Pick the name to keep and **Merge** one pair. **Expect:** the other name disappears from every source and fact.
 
+## 3b. Ask AI (3 min)
+
+25. On any screen, click **✦ Ask AI** at the top. **Expect:** a chat slides out from the right; the page behind stays. Ask a general question. **Expect:** the answer streams in, with the twirling mark while it starts, and "Quick model" under it.
+26. Open a presentation's Plan and click **✦ Ask AI**. **Expect:** "Use (its title)" ticked. Click "What's missing from my outline?". **Expect:** advice that fits your talk. Try **Ask again with a stronger model**, then **Add to my outline**: a new assertion item appears in the Plan's last section. Close and reopen: **Recent chats** lists both chats.
+
 ## 4. Curate: finding and keeping evidence (8 min)
 
-25. **Curate.** **Expect:** a page leading to Discover, the Body of Knowledge, the Library and Live data.
-26. **Discover → Find evidence:** search a health topic. **Expect:** a twirling ✦ while Claude plans the search, then results grouped into strongest, newest, ongoing trials, reports and news. Run the same search twice. **Expect:** it appears once under Recent searches.
-27. On a result, click **Review**, then **Defer**. **Expect:** the drawer closes and the result stays, marked Deferred. Review another and click **Remove from list**. **Expect:** it disappears from these results.
-28. In the news group, choose **Find the original study** on a story. **Expect:** a drawer with the story at the top, then "Claude is looking for:" with the clues it found (journal, authors, institution, finding, year) and the search it ran; results from research sources only. The study the story reports should be among the first few. Review and keep it. **Expect:** it is kept with a note that it was found through the story, and the search behind the drawer is as you left it.
-29. **Keep as news** on a story. **Expect:** it is kept as a dated news source, marked as context rather than proof.
-30. **Discover → Add your own → A web page:** paste https://www.sciencedaily.com/releases/2022/02/220210154159.htm and click **Read the page**. **Expect:** the headline, outlet, date and any DOI it cites, then the article's sentences to tick (no menus, ads or related links). Keep a sentence or two. **Expect:** "Kept … as context", with **Find the study it reports**; click it. **Expect:** Find evidence searches for the study. If the site refuses, the message says so and suggests saving the page as a PDF.
-31. **Discover → Add your own → Upload a file** with the WPV report. **Expect:** about 71 facts grouped by slide, and **Keep the source with N facts** stays in view at the bottom of the window as you scroll. Keep them, and the report appears in the Body of Knowledge.
+27. **Curate.** **Expect:** a page leading to Discover, the Body of Knowledge, the Library and Live data.
+28. **Discover → Find evidence:** search a health topic. **Expect:** a twirling ✦ while Claude plans the search, then results grouped into strongest, newest, ongoing trials, reports and news. Run the same search twice. **Expect:** it appears once under Recent searches.
+29. On a result, click **Review**, then **Defer**. **Expect:** the drawer closes and the result stays, marked Deferred. Review another and click **Remove from list**. **Expect:** it disappears from these results.
+30. In the news group, choose **Find the original study** on a story. **Expect:** a drawer with the story at the top, then "Claude is looking for:" with the clues it found (journal, authors, institution, finding, year) and the search it ran; results from research sources only. The study the story reports should be among the first few. Review and keep it. **Expect:** it is kept with a note that it was found through the story, and the search behind the drawer is as you left it.
+31. **Keep as news** on a story. **Expect:** it is kept as a dated news source, marked as context rather than proof.
+32. **Discover → Add your own → A web page:** paste https://www.sciencedaily.com/releases/2022/02/220210154159.htm and click **Read the page**. **Expect:** the headline, outlet, date and any DOI it cites, then the article's sentences to tick (no menus, ads or related links). Keep a sentence or two. **Expect:** "Kept … as context", with **Find the study it reports**; click it. **Expect:** Find evidence searches for the study. If the site refuses, the message says so and suggests saving the page as a PDF.
+33. **Discover → Add your own → Upload a file** with the WPV report. **Expect:** about 71 facts grouped by slide, and **Keep the source with N facts** stays in view at the bottom of the window as you scroll. Keep them, and the report appears in the Body of Knowledge.
 
 ## 5. Library and materials (4 min)
 
-32. **Curate → Library → Upload** the large phone photo. **Expect:** it appears. Open it and add alt text.
-33. In your presentation's Pages, **Materials → Add materials**: attach the photo, then **Put on this page**. **Expect:** the photo on the page.
-34. Tick **Share with the room** for the photo.
+34. **Curate → Library → Upload** the large phone photo. **Expect:** it appears. Open it and add alt text.
+35. In your presentation's Pages, **Materials → Add materials**: attach the photo, then **Put on this page**. **Expect:** the photo on the page.
+36. Tick **Share with the room** for the photo.
 
 ## 6. Live data (6 min, as an administrator)
 
-35. **Curate → Live data → Weather forecast…** Set it up for Loma Linda and save. **Expect:** a preview of the forecast, and the connection listed.
-36. In a presentation's Pages, put a **Timeline** on a page and, under **Live data**, choose the forecast. **Expect:** the timeline fills with the coming hours or days. **Refresh now** updates it.
-37. **Publications (PubMed)…** Set it up for the latest LLU publications. **Expect:** a preview of recent papers, newest first.
-38. Under **Trusted news feeds**, add one or two of the suggested feeds. **Expect:** each one either previews stories or says plainly why it can't be read (for example, the site refused automated requests). Send me which feeds worked; remove any that didn't, and the adventistreview.org approved host.
+37. **Curate → Live data → Weather forecast…** Set it up for Loma Linda and save. **Expect:** a preview of the forecast, and the connection listed.
+38. In a presentation's Pages, put a **Timeline** on a page and, under **Live data**, choose the forecast. **Expect:** the timeline fills with the coming hours or days. **Refresh now** updates it.
+39. **Publications (PubMed)…** Set it up for the latest LLU publications. **Expect:** a preview of recent papers, newest first.
+40. Under **Trusted news feeds**, add one or two of the suggested feeds. **Expect:** each one either previews stories or says plainly why it can't be read (for example, the site refused automated requests). Send me which feeds worked; remove any that didn't, and the adventistreview.org approved host.
 
 ## 7. Engage with the room (8 min)
 
 Fixed November 30, 2026 (migration 0019), and checked only on a laptop without the live database so far. Do it with your phone on mobile data or the Wi-Fi, whichever your audience will use.
 
-39. **Engage → Present with the room** on your presentation. **Expect:** the presenter view, with a join code and a QR code.
-40. On your phone, scan the QR code or go to the site's /join and enter the code. **Expect:** the phone joins with no account, and the shared photo appears under Materials.
-41. On the laptop, move to the next page. **Expect:** within a second or two, the phone shows "On screen · page N of M" with the page's headline. Move again; it follows.
-42. Move to the poll and open it. **Expect:** on the phone, the poll appears right under its page; answer it there. **Expect:** the results on screen, with no right answer marked.
-43. Move to the knowledge check and answer it on the phone, then click **Reveal answer**. **Expect:** the phone shows whether you were right, with the explanation. Wait 30 seconds and reload the phone. **Expect:** the answer is still shown.
-44. Join with a second device (or a private window on the laptop) after the reveal. **Expect:** it shows the revealed answer and the shared materials too.
-45. On the phone, open the shared photo. **Expect:** it opens.
-46. Back in Pages → Materials (in another tab), untick **Share with the room**. **Expect:** within about 30 seconds the photo leaves the phone's Materials, and its link no longer opens.
-47. End the session and reload the phone. **Expect:** "This session has ended", with any materials still shared listed and opening.
+41. **Engage → Present with the room** on your presentation. **Expect:** the presenter view, with a join code and a QR code.
+42. On your phone, scan the QR code or go to the site's /join and enter the code. **Expect:** the phone joins with no account, and the shared photo appears under Materials.
+43. On the laptop, move to the next page. **Expect:** within a second or two, the phone shows "On screen · page N of M" with the page's headline. Move again; it follows.
+44. Move to the poll and open it. **Expect:** on the phone, the poll appears right under its page; answer it there. **Expect:** the results on screen, with no right answer marked.
+45. Move to the knowledge check and answer it on the phone, then click **Reveal answer**. **Expect:** the phone shows whether you were right, with the explanation. Wait 30 seconds and reload the phone. **Expect:** the answer is still shown.
+46. Join with a second device (or a private window on the laptop) after the reveal. **Expect:** it shows the revealed answer and the shared materials too.
+47. On the phone, open the shared photo. **Expect:** it opens.
+48. Back in Pages → Materials (in another tab), untick **Share with the room**. **Expect:** within about 30 seconds the photo leaves the phone's Materials, and its link no longer opens.
+49. End the session and reload the phone. **Expect:** "This session has ended", with any materials still shared listed and opening.
 
-48. On the phone, tap **← Back** to an earlier page, then **Questions**. **Expect:** "About page N: (its headline)" ticked under the box. Ask something. **Expect:** on the laptop, a red **⚑ 1 new question** flag pulses in the live panel. Click it. **Expect:** the questions drawer: the question with "p. N", **Approve**, **Dismiss** and **Show page N to me** (a private preview; the room keeps seeing the current page). Approve it. **Expect:** the phone lists it with "p. N".
-49. On the phone, open **My notes** and type a note. **Expect:** "Saved on this device only". Go to another page: its notes box is its own; come back and your note is there.
-50. On the laptop, tick **Let the room save it with their notes (for a week)** under the live panel. **Expect:** within about 15 seconds, the phone shows **Save with my notes** at the top. Tap it. **Expect:** the whole presentation (backup pages only if shown), with your note under its page, and **Save as PDF or print**; save a PDF. Untick the switch and reload that page. **Expect:** "The presenter hasn't allowed saving this presentation."
+50. On the phone, tap **← Back** to an earlier page, then **Questions**. **Expect:** "About page N: (its headline)" ticked under the box. Ask something. **Expect:** on the laptop, a red **⚑ 1 new question** flag pulses in the live panel. Click it. **Expect:** the questions drawer: the question with "p. N", **Approve**, **Dismiss** and **Show page N to me** (a private preview; the room keeps seeing the current page). Approve it. **Expect:** the phone lists it with "p. N".
+51. On the phone, open **My notes** and type a note. **Expect:** "Saved on this device only". Go to another page: its notes box is its own; come back and your note is there.
+52. On the laptop, tick **Let the room save it with their notes (for a week)** under the live panel. **Expect:** within about 15 seconds, the phone shows **Save with my notes** at the top. Tap it. **Expect:** the whole presentation (backup pages only if shown), with your note under its page, and **Save as PDF or print**; save a PDF. Untick the switch and reload that page. **Expect:** "The presenter hasn't allowed saving this presentation."
 
 ## 8. Import and the demo (5 min)
 
-51. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
-52. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
+53. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
+54. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
 
 ## 9. Cost (1 min)
 
-53. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
+55. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
 
 ---
 

@@ -33,6 +33,8 @@ export const TASK_LABEL: Record<string, string> = {
   explore: "Explore an idea",
   annotate: "Draft an annotation",
   topics: "Suggest or tidy topics",
+  chat: "Ask AI (chat)",
+  chat_strong: "Ask AI (chat), stronger model",
   original_study: "Find the study behind a news story",
   observe: "Observe a topic",
   ingest_read: "Read in the background (batch, half price)",

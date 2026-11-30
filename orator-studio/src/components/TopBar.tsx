@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserSupabase } from "@/lib/supabase/client";
 import { ModuleNav } from "./ModuleNav";
+import { AskClaudeButton } from "./AskClaude";
 
 export function TopBar({ children, compact = false }: { children?: React.ReactNode; compact?: boolean }) {
   const router = useRouter();
@@ -24,10 +25,11 @@ export function TopBar({ children, compact = false }: { children?: React.ReactNo
   return (
     <>
       <ModuleNav compact={compact} />
-      {(children || sb) && (
+      {(
         <header className="topbar">
           {children}
           <span className="spacer" />
+          <AskClaudeButton />
           {admin && (
             <Link href="/people" className="ghost-link">
               People

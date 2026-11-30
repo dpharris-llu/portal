@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0022). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0023). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -1703,3 +1703,25 @@ grant execute on function public.live_snapshot(uuid) to service_role;
 -- run more than once.
 
 alter table public.presentations add column if not exists room_can_save boolean not null default false;
+
+-- ===== Part 2: migrations/0023_chats.sql =====
+-- Ask Claude (product owner, November 30, 2026): a chat behind the ✦ button
+-- on every screen. Each person's recent chats (the last 20) are kept,
+-- private to them. Safe to run more than once.
+
+create table if not exists public.chats (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null default '',
+  messages jsonb not null default '[]'::jsonb,
+  presentation_id uuid references public.presentations(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists chats_owner_idx on public.chats (owner_id, updated_at desc);
+
+alter table public.chats enable row level security;
+drop policy if exists "own chats" on public.chats;
+create policy "own chats" on public.chats for all using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+grant select, insert, update, delete on public.chats to authenticated;
+grant all on public.chats to service_role;

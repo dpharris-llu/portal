@@ -124,6 +124,7 @@ function defaults(table: TableName, user: string): Row {
     outline_item_facts: { role: "supports", created_at: t },
     presentation_materials: { position: 0, shared: false, share_token: null, created_at: t },
     library_items: { id: uuid(), owner_id: user, scope: "personal", role: "illustration", title: "", tags: [], url: null, storage_path: null, mime: null, size_bytes: null, width: null, height: null, alt: "", credit: "", source_id: null, created_at: t, updated_at: t },
+    chats: { id: uuid(), owner_id: user, title: "", messages: [], presentation_id: null, created_at: t, updated_at: t },
     data_hosts: { added_by: user, created_at: t },
     data_connections: { id: uuid(), owner_id: user, refresh_minutes: 15, mapping: {}, note: "", created_at: t, updated_at: t },
     to_explore: { id: uuid(), owner_id: user, year: null, ids: {}, url: null, came_from: "", came_from_item: null, status: "waiting", created_at: t },
