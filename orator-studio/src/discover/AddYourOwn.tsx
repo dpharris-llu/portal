@@ -14,6 +14,8 @@ import type { DeckFact } from "./deckFacts";
 import type { NewSource } from "@/knowledge/repo";
 import { ReadSource, type SourceDoc } from "./ReadSource";
 import { Working } from "@/components/Working";
+import type { WebArticle } from "@/sources/webpage";
+import Link from "next/link";
 
 /** A Bible passage as a Scripture source with the passage as its one fact. */
 export async function keepPassage(p: KeptPassage) {
@@ -35,7 +37,7 @@ export async function keepPassage(p: KeptPassage) {
 
 export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s: Source) => void }) {
   const k = knowledge();
-  const [mode, setMode] = useState<"pdf" | "know" | "bible" | null>(null);
+  const [mode, setMode] = useState<"pdf" | "web" | "know" | "bible" | null>(null);
   const [doc, setDoc] = useState<SourceDoc | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -108,6 +110,7 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
     <section className="stack" style={{ gap: 12 }} aria-label="Add your own">
       <div className="row">
         <button className={mode === "pdf" ? "small primary" : "small"} onClick={() => setMode(mode === "pdf" ? null : "pdf")}>Upload a file</button>
+        <button className={mode === "web" ? "small primary" : "small"} onClick={() => setMode(mode === "web" ? null : "web")}>A web page</button>
         <button className={mode === "know" ? "small primary" : "small"} onClick={() => setMode(mode === "know" ? null : "know")}>Something you know</button>
         <button className={mode === "bible" ? "small primary" : "small"} onClick={() => setMode(mode === "bible" ? null : "bible")}>Scripture</button>
       </div>
@@ -154,6 +157,16 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
           )}
         </div>
       )}
+      {mode === "web" && (
+        <WebPage
+          onKeep={async (source, facts) => {
+            const { source: s } = await k.keepSource(source, facts);
+            onKept(s);
+            return s;
+          }}
+          onDone={() => setMode(null)}
+        />
+      )}
       {mode === "know" && (
         <div className="add-box stack" style={{ gap: 8 }}>
           <label>
@@ -177,3 +190,110 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
   );
 }
 
+
+/** The address of the study a page reports, for Find evidence: its DOI if the page gives one, else its headline. */
+const studyQuery = (a: WebArticle) => (a.dois[0] ? `${a.dois[0]}` : a.title);
+
+/**
+ * A web page's article as a source (a news story, a press release such as
+ * ScienceDaily's, a report page). Read on the server, which only fetches
+ * public https addresses; then reviewed like any paper: you tick sentences,
+ * and Claude reads it only if you ask. Kept as context, not proof, with a way
+ * to find the study it reports.
+ */
+function WebPage({ onKeep, onDone }: { onKeep: (source: NewSource, facts: import("@/knowledge/repo").NewFact[]) => Promise<Source>; onDone: () => void }) {
+  const [url, setUrl] = useState("");
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const [article, setArticle] = useState<WebArticle | null>(null);
+  const [kept, setKept] = useState<{ source: Source; article: WebArticle } | null>(null);
+
+  async function read(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setArticle(null);
+    setKept(null);
+    setStatus("Reading the page…");
+    try {
+      const res = await fetch("/api/sources/webpage", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: url.trim() }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error ?? "The page couldn't be read.");
+      setArticle(json.article);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setStatus("");
+    }
+  }
+
+  const doc: SourceDoc | null = article && {
+    name: article.title,
+    pages: [{ page: 1, text: article.paragraphs.join("\n\n") }],
+    labels: { 1: "Article" },
+    context: "This is a web page (a news story, press release or similar), not a peer-reviewed paper. Extract what it reports, and note any study it describes (journal, authors, institution) so the original can be found.",
+    meta: {
+      kind: "web",
+      origin: "yours",
+      title: article.title,
+      short: [article.site, article.published.slice(0, 4)].filter(Boolean).join(", "),
+      citation: `${[article.byline, article.site].filter(Boolean).join(". ")}. “${article.title}”${article.published ? ` ${new Date(`${article.published}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : ""}. ${article.url}`,
+      url: article.url,
+      year: article.published.slice(0, 4) || null,
+      access: "full text",
+      fetched_at: new Date().toISOString(),
+      annotation: `A web page (news, a press release or similar): context and a lead, not peer-reviewed. Cite the original study for the point.${article.dois.length ? ` The page cites ${article.dois.map((d) => `doi:${d}`).join(", ")}.` : ""}`,
+      ids: article.dois[0] ? { doi: article.dois[0] } : {},
+    },
+  };
+
+  return (
+    <div className="add-box stack" style={{ gap: 10 }}>
+      <form className="row" style={{ alignItems: "flex-end" }} onSubmit={read}>
+        <label style={{ flex: "1 1 320px" }}>
+          The page&apos;s web address
+          <span id="web-hint" className="field-hint">A news story, press release or report page, for example from ScienceDaily. Kept as context, not proof.</span>
+          <input type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} aria-describedby="web-hint" required />
+        </label>
+        <button className="primary" disabled={Boolean(status) || !/^https?:\/\/\S+\.\S+/.test(url.trim())}>Read the page</button>
+        <button type="button" className="ghost" onClick={onDone}>Cancel</button>
+      </form>
+      {status && <Working>{status}</Working>}
+      {error && <p className="small error" role="alert">{error}</p>}
+      {kept ? (
+        <div className="notice stack" style={{ gap: 6 }}>
+          <span>Kept “{kept.article.title}” in your Body of Knowledge, as context.</span>
+          <span className="row">
+            <Link className="button small primary" href={`/discover?q=${encodeURIComponent(studyQuery(kept.article))}`}>Find the study it reports</Link>
+            <Link className="button small" href={`/discover/sources/${kept.source.id}`}>Open the source</Link>
+            <button className="small ghost" onClick={() => { setKept(null); setUrl(""); }}>Add another page</button>
+          </span>
+        </div>
+      ) : (
+        article &&
+        doc && (
+          <>
+            <p className="small" style={{ margin: 0 }}>
+              <strong>{article.title}</strong>
+              <br />
+              <span className="muted">{[article.site, article.byline, article.published && new Date(`${article.published}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), `${article.paragraphs.length} paragraphs`].filter(Boolean).join(" · ")}</span>
+              {article.dois.length > 0 && <><br /><span className="muted">Cites {article.dois.map((d) => `doi:${d}`).join(", ")}</span></>}
+            </p>
+            <ReadSource
+              doc={doc}
+              onCancel={() => setArticle(null)}
+              onKeep={async (source, facts) => {
+                try {
+                  const s = await onKeep(source, facts);
+                  setKept({ source: s, article });
+                  setArticle(null);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : String(err));
+                }
+              }}
+            />
+          </>
+        )
+      )}
+    </div>
+  );
+}
