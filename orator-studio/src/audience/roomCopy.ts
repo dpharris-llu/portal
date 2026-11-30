@@ -51,7 +51,7 @@ async function roomImage(src: string, uid: string | null): Promise<string> {
   return data?.signedUrl ?? "";
 }
 
-export async function buildRoomCopy(deck: Deck, themeId: string): Promise<RoomCopy> {
+export async function buildRoomCopy(deck: Deck, themeId: string, allowSave = false): Promise<RoomCopy> {
   const sb = browserSupabase();
   const uid = sb ? ((await sb.auth.getUser()).data.user?.id ?? null) : null;
   const order = [...deck.narrative, ...deck.backup].filter((id) => deck.slides[id]);
@@ -66,5 +66,5 @@ export async function buildRoomCopy(deck: Deck, themeId: string): Promise<RoomCo
     const blocks = await Promise.all(s.blocks.map(async (b) => (b.type === "image" ? { ...b, src: await link(b.src) } : b)));
     pages[id] = { slide: { ...s, blocks }, frame: frameFor(deck, id) };
   }
-  return { title: deck.meta.title, themeId, order, pages };
+  return { title: deck.meta.title, themeId, order, backup: deck.backup.filter((id) => deck.slides[id]), pages, allowSave };
 }

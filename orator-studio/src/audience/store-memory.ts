@@ -10,7 +10,7 @@ import {
   openPoll, participantView, randomCode, respond, vote, type Session,
 } from "./model";
 import type { LiveStore, StoreResult } from "./types";
-import { servedPages, withShown, type RoomCopy } from "./room";
+import { ROOM_COPY_DAYS, savedPages, servedPages, withShown, type RoomCopy } from "./room";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 const NOTIFY_MS = 150;
@@ -78,7 +78,8 @@ class MemorySessions {
 }
 
 /** Room copies, by session (a week in the Supabase store; as long as this server runs here). */
-const rooms: Map<string, { copy: RoomCopy; shown: string[] }> = ((globalThis as unknown as { __orRooms?: Map<string, { copy: RoomCopy; shown: string[] }> }).__orRooms ??= new Map());
+type MemRoom = { copy: RoomCopy; shown: string[]; code: string; createdAt: number };
+const rooms: Map<string, MemRoom> = ((globalThis as unknown as { __orRooms2?: Map<string, MemRoom> }).__orRooms2 ??= new Map());
 
 const g = globalThis as unknown as { __lecternAudience?: MemorySessions };
 export const memory: MemorySessions = (g.__lecternAudience ??= new MemorySessions());
@@ -147,8 +148,8 @@ export const memoryStore: LiveStore = {
     const s = memory.sessions.get(id);
     if (!s) return fail("Session not found.", 404);
     if (!memory.isHost(s, key)) return fail("Not allowed.", 403);
-    const shown = rooms.get(id)?.shown ?? (s.page?.id ? [s.page.id] : []);
-    rooms.set(id, { copy, shown });
+    const had = rooms.get(id);
+    rooms.set(id, { copy, shown: had?.shown ?? (s.page?.id ? [s.page.id] : []), code: s.code, createdAt: had?.createdAt ?? Date.now() });
     return { ok: true, value: undefined };
   },
   async roomPages(code, device) {
@@ -156,7 +157,14 @@ export const memoryStore: LiveStore = {
     if (!s) return fail("No session with that code.", 404);
     if (!s.devices[device]) return fail("Join first.", 403);
     const room = rooms.get(s.id);
-    return { ok: true, value: room ? servedPages(room.copy, room.shown) : null };
+    return { ok: true, value: room ? { ...servedPages(room.copy, room.shown), ...(room.copy.allowSave ? { saveId: s.id } : {}) } : null };
+  },
+  async savedRoom(id) {
+    const room = rooms.get(id);
+    const expires = room ? room.createdAt + ROOM_COPY_DAYS * 86400000 : 0;
+    if (!room || expires < Date.now()) return fail("This saved presentation is no longer available.", 404);
+    if (!room.copy.allowSave) return fail("The presenter hasn't allowed saving this presentation.", 403);
+    return { ok: true, value: { code: room.code, title: room.copy.title, themeId: room.copy.themeId, pages: savedPages(room.copy, room.shown), expiresAt: new Date(expires).toISOString() } };
   },
   async participantView(code, device) {
     const s = memory.byJoinCode(code);

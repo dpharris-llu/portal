@@ -109,6 +109,27 @@ function Presenter({ deck: base }: { deck: Deck }) {
   // The room copy (step 1 of the room's own screens): the pages as the room may see them, sent once the
   // session is live, and again if the presentation changes. Phones get only the pages shown so far.
   const [roomCopyNote, setRoomCopyNote] = useState("");
+  // The presentation's switch (0022): let the room save it with their notes, for a week. Off by default.
+  const [allowSave, setAllowSave] = useState(false);
+  useEffect(() => {
+    const pid = base.meta.presentationId;
+    if (!pid) return;
+    import("@/knowledge/client")
+      .then(({ knowledge }) => knowledge().db.select("presentations", { id: pid }))
+      .then(([p]) => setAllowSave(Boolean(p?.room_can_save)))
+      .catch(() => undefined);
+  }, [base.meta.presentationId]);
+  const toggleSave = useCallback(async (on: boolean) => {
+    const pid = base.meta.presentationId;
+    setAllowSave(on);
+    if (!pid) return;
+    try {
+      const { knowledge } = await import("@/knowledge/client");
+      await knowledge().db.update("presentations", { id: pid }, { room_can_save: on });
+    } catch {
+      setRoomCopyNote("The switch couldn't be saved for next time (run migration 0022); it applies to this session.");
+    }
+  }, [base.meta.presentationId]);
   useEffect(() => {
     const c = live.creds;
     if (!c) return;
@@ -116,7 +137,7 @@ function Presenter({ deck: base }: { deck: Deck }) {
     (async () => {
       try {
         const { buildRoomCopy } = await import("@/audience/roomCopy");
-        const copy = await buildRoomCopy(base, base.meta.themeId);
+        const copy = await buildRoomCopy(base, base.meta.themeId, allowSave);
         if (stop) return;
         const res = await fetch(`/api/live/sessions/${c.id}/room`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: c.hostKey, copy }) });
         const json = await res.json().catch(() => ({}));
@@ -129,7 +150,7 @@ function Presenter({ deck: base }: { deck: Deck }) {
       stop = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.creds?.id, base.version]);
+  }, [live.creds?.id, base.version, allowSave]);
   // The page on screen, for phones: its headline and where it falls (none while blank or showing the join code).
   const onScreen = state.audience.kind === "slide" ? state.audience.slideId : null;
   const onScreenHeadline = onScreen ? (deck.slides[onScreen]?.claim ?? "") : "";
@@ -322,6 +343,12 @@ function Presenter({ deck: base }: { deck: Deck }) {
             </div>
           )}
           <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
+          {live.creds && base.meta.presentationId && (
+            <label className="inline small save-switch" title="Everyone in the room can save the whole presentation (backup pages only if shown) with their own notes, for a week. Speaker notes and unrevealed answers are never included.">
+              <input type="checkbox" checked={allowSave} onChange={(e) => void toggleSave(e.target.checked)} />
+              Let the room save it with their notes (for a week)
+            </label>
+          )}
           {roomCopyNote && <p className="small error" role="alert" style={{ margin: "4px 0 0" }}>{roomCopyNote}</p>}
           <div>
             <h2 style={{ fontSize: 14, margin: "0 0 4px" }}>Notes · {current?.claim}</h2>

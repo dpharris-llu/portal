@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0021). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0022). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -1695,3 +1695,11 @@ returns jsonb language sql stable set search_path = '' as $$
 $$;
 revoke all on function public.live_snapshot(uuid) from public, anon, authenticated;
 grant execute on function public.live_snapshot(uuid) to service_role;
+
+-- ===== Part 2: migrations/0022_room_save.sql =====
+-- Saving the presentation with notes (product owner, November 30, 2026): a
+-- per-presentation switch, off by default, lets the room save the whole
+-- presentation with their own notes, for a week after the session. Safe to
+-- run more than once.
+
+alter table public.presentations add column if not exists room_can_save boolean not null default false;

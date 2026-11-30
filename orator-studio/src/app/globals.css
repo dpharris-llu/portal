@@ -882,3 +882,23 @@ span.working.moving { display: inline-flex; }
 .q-list li { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .q-text { font-size: 15px; line-height: 1.4; }
 @media (prefers-reduced-motion: reduce) { .q-flag.pulse { animation: none; } }
+
+/* A presentation saved from the room, with the person's notes; prints one page of the talk per sheet */
+.saved { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 20px; }
+.saved-head { display: grid; gap: 12px; }
+.saved-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.saved-page { display: grid; gap: 10px; }
+.saved-page .slide { border-radius: 8px; }
+.saved-note { border-left: 3px solid var(--navy); padding: 6px 12px; background: var(--panel, #f7f8fa); border-radius: 0 8px 8px 0; }
+.saved-note p { margin: 4px 0 0; white-space: pre-wrap; }
+.saved-note.empty { min-height: 140px; background: repeating-linear-gradient(#fff, #fff 27px, #e3e6ea 28px); border-left-color: var(--line); }
+.print-only { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 14mm; }
+  .no-print, .module-nav, .top-bar { display: none !important; }
+  .print-only { display: block; font-size: 20px; margin: 0 0 10px; }
+  .saved { max-width: none; padding: 0; }
+  .saved-page { break-inside: avoid; page-break-inside: avoid; margin-bottom: 10mm; }
+  .saved-page .slide { box-shadow: none; border: 1px solid #ccc; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .saved-note { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

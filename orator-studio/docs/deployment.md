@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Saving with notes (0022)
+
+Run `supabase/migrations/0022_room_save.sql` once in the SQL Editor. It adds the per-presentation switch "Let the room save it with their notes" (off by default), remembered for next time. Without it the switch still works for the session in progress, and isn't remembered. Safe to run twice.
+
 ## Questions about a page (0021)
 
 Run `supabase/migrations/0021_question_pages.sql` once in the SQL Editor. A question from the room can now carry the page it's about (its number and headline), shown to the presenter. Without it, questions still arrive, without their page. Safe to run twice.

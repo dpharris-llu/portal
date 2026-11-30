@@ -1,6 +1,6 @@
 import type { HostAction, ParticipantAction } from "./api";
 import type { HostView, ParticipantView } from "./model";
-import type { RoomCopy, RoomPages } from "./room";
+import type { RoomCopy, RoomPages, SavedRoom } from "./room";
 
 /** An error the API turns into an HTTP status. */
 export type StoreResult<T = void> = { ok: true; value: T } | { ok: false; error: string; status: number };
@@ -29,4 +29,6 @@ export interface LiveStore {
   setRoomCopy(id: string, key: string, copy: RoomCopy): Promise<StoreResult>;
   /** The pages a joined device may see: those shown so far. Null when the presenter sent no copy. */
   roomPages(code: string, device: string): Promise<StoreResult<RoomPages | null>>;
+  /** The saved copy at /r/<id>: only while the presenter allows saving, for a week. */
+  savedRoom(id: string): Promise<StoreResult<SavedRoom>>;
 }

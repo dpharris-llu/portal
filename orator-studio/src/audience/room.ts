@@ -25,7 +25,11 @@ export interface RoomCopy {
   themeId: string;
   /** Narrative then backup, in order. */
   order: string[];
+  /** Which of them are backup pages (left out of what the room saves unless shown). */
+  backup?: string[];
   pages: Record<string, RoomPageCopy>;
+  /** The presenter lets the room save the presentation with their notes (a week). */
+  allowSave?: boolean;
 }
 
 /** What a device receives: only the pages shown so far, in the order they were first shown. */
@@ -34,6 +38,23 @@ export interface RoomPages {
   themeId: string;
   shown: string[];
   pages: Record<string, RoomPageCopy>;
+  /** When the presenter allows saving: the address of the saved copy (/r/<saveId>). */
+  saveId?: string;
+}
+
+/** What the room may save: the whole presentation (backup pages only if shown), for a week. */
+export interface SavedRoom {
+  code: string;
+  title: string;
+  themeId: string;
+  pages: Array<RoomPageCopy & { id: string }>;
+  expiresAt: string;
+}
+
+/** The pages saved: every narrative page, in order, and backup pages only if they were shown. */
+export function savedPages(copy: RoomCopy, shown: string[]): Array<RoomPageCopy & { id: string }> {
+  const backup = new Set(copy.backup ?? []);
+  return copy.order.filter((id) => copy.pages[id] && (!backup.has(id) || shown.includes(id))).map((id) => ({ id, ...copy.pages[id] }));
 }
 
 export const ROOM_COPY_MAX_BYTES = 4 * 1024 * 1024;

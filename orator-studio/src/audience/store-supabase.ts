@@ -14,7 +14,7 @@ import { checkAnswer, cleanQuestion, cleanSpec, hostView, LIMITS, normalizeCode,
 import { isFlagged } from "./filter";
 import { sessionFromSnapshot, type Snapshot } from "./snapshot";
 import type { LiveStore, StoreResult } from "./types";
-import { servedPages, type RoomCopy } from "./room";
+import { savedPages, servedPages, type RoomCopy } from "./room";
 
 const fail = (error: string, status = 409) => ({ ok: false as const, error, status });
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
@@ -186,7 +186,19 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
         if (/live_rooms|does not exist|schema cache/i.test(error.message)) return { ok: true, value: null };
         throw new Error(`live_rooms: ${error.message}`);
       }
-      return { ok: true, value: data ? servedPages(data.copy as RoomCopy, (data.shown as string[]) ?? []) : null };
+      if (!data) return { ok: true, value: null };
+      const copy = data.copy as RoomCopy;
+      return { ok: true, value: { ...servedPages(copy, (data.shown as string[]) ?? []), ...(copy.allowSave ? { saveId: joined.value } : {}) } };
+    },
+
+    async savedRoom(id) {
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return fail("This saved presentation is no longer available.", 404);
+      const { data, error } = await sb.from("live_rooms").select("code, copy, shown, expires_at").eq("session_id", id).gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (error) throw new Error(`live_rooms: ${error.message}`);
+      if (!data) return fail("This saved presentation is no longer available. Saved copies last a week.", 404);
+      const copy = data.copy as RoomCopy;
+      if (!copy.allowSave) return fail("The presenter hasn't allowed saving this presentation.", 403);
+      return { ok: true, value: { code: data.code as string, title: copy.title, themeId: copy.themeId, pages: savedPages(copy, (data.shown as string[]) ?? []), expiresAt: data.expires_at as string } };
     },
 
     async participantView(code, device) {

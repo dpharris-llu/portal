@@ -111,15 +111,16 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 
 48. On the phone, tap **← Back** to an earlier page, then **Questions**. **Expect:** "About page N: (its headline)" ticked under the box. Ask something. **Expect:** on the laptop, a red **⚑ 1 new question** flag pulses in the live panel. Click it. **Expect:** the questions drawer: the question with "p. N", **Approve**, **Dismiss** and **Show page N to me** (a private preview; the room keeps seeing the current page). Approve it. **Expect:** the phone lists it with "p. N".
 49. On the phone, open **My notes** and type a note. **Expect:** "Saved on this device only". Go to another page: its notes box is its own; come back and your note is there.
+50. On the laptop, tick **Let the room save it with their notes (for a week)** under the live panel. **Expect:** within about 15 seconds, the phone shows **Save with my notes** at the top. Tap it. **Expect:** the whole presentation (backup pages only if shown), with your note under its page, and **Save as PDF or print**; save a PDF. Untick the switch and reload that page. **Expect:** "The presenter hasn't allowed saving this presentation."
 
 ## 8. Import and the demo (5 min)
 
-50. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
-51. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
+51. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
+52. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
 
 ## 9. Cost (1 min)
 
-52. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
+53. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
 
 ---
 

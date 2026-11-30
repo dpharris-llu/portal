@@ -217,17 +217,29 @@ export default function ParticipantPage() {
 
   // Load the room's pages when the presenter shows one this device doesn't have yet.
   const currentId = view?.page?.id ?? null;
+  // Fetched again at each new page (it brings that page), and every 15 seconds, so the save link
+  // appears soon after the presenter allows saving, even if they stay on one page.
   useEffect(() => {
-    if (!device || !currentId || room?.pages[currentId]) return;
+    if (!device || !currentId) return;
     let live = true;
-    fetch(`/api/live/join/${code}/pages?device=${device}`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => live && j?.pages && setRoom(j.pages as RoomPages))
-      .catch(() => undefined);
+    const get = () =>
+      fetch(`/api/live/join/${code}/pages?device=${device}`, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => live && j?.pages && setRoom(j.pages as RoomPages))
+        .catch(() => undefined);
+    void get();
+    const t = setInterval(get, 15000);
     return () => {
       live = false;
+      clearInterval(t);
     };
-  }, [device, code, currentId, room]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device, code, currentId]);
+  // Keep the save link on this device, so it still works after the session ends (for a week).
+  const saveId = room?.saveId ?? (typeof window === "undefined" ? null : localStorage.getItem(`orator-save-${code.toUpperCase()}`));
+  useEffect(() => {
+    if (room?.saveId) try { localStorage.setItem(`orator-save-${code.toUpperCase()}`, room.saveId); } catch {}
+  }, [room?.saveId, code]);
 
   // Keep the latest shared materials on this phone, including an emptied list
   // (the presenter withdrew them). The session's own list (kept on the server,
@@ -262,6 +274,7 @@ export default function ParticipantPage() {
       <main className="phone">
         <Wordmark size={22} />
         <p>This session has ended. Thank you.</p>
+        {saveId && <Link className="button primary" href={`/r/${saveId}`} target="_blank">Save the presentation with my notes</Link>}
         {materials.length > 0 && <MaterialsCard materials={materials} after />}
       </main>
     );
@@ -280,6 +293,7 @@ export default function ParticipantPage() {
       <div className="row room-head">
         <Wordmark size={20} />
         <span className="spacer" />
+        {room?.saveId && <Link className="button small" href={`/r/${room.saveId}`} target="_blank" title="The whole presentation with your notes, to save as a PDF">Save with my notes</Link>}
         <span className="small muted">Code {view.code}</span>
       </div>
       {page && room && nav ? (

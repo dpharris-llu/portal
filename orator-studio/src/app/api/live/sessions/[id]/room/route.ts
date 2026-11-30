@@ -12,6 +12,8 @@ const Copy = z.object({
   title: z.string().max(300),
   themeId: z.string().max(80),
   order: z.array(z.string().max(80)).max(500),
+  backup: z.array(z.string().max(80)).max(500).optional(),
+  allowSave: z.boolean().optional(),
   pages: z.record(z.string().max(80), z.object({ slide: z.object({ id: z.string(), claim: z.string(), blocks: z.array(z.unknown()) }).passthrough(), frame: z.object({}).passthrough() })),
 });
 

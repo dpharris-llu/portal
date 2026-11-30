@@ -132,6 +132,8 @@ export interface AssertionFact {
 }
 
 export interface Presentation {
+  /** The room may save it with their notes, for a week after a live session (0022). */
+  room_can_save?: boolean;
   id: Id;
   owner_id: Id;
   title: string;

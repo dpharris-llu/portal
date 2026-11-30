@@ -42,3 +42,12 @@ describe("the room copy", () => {
     expect(roomNav(shown, "p3", "p2")).toEqual({ back: "p2", forward: null, atLive: false });
   });
 });
+
+import { savedPages } from "./room";
+describe("what the room may save", () => {
+  const base = { title: "Talk", themeId: "llu", order: ["p1", "p2", "p3", "b1", "b2"], backup: ["b1", "b2"], pages: Object.fromEntries(["p1", "p2", "p3", "b1", "b2"].map((id) => [id, { slide: { id, claim: id, blocks: [], notes: "" } as never, frame: { dark: false } }])) };
+  it("is the whole presentation, in order, with backup pages only if shown", () => {
+    expect(savedPages(base, ["p1"]).map((p) => p.id)).toEqual(["p1", "p2", "p3"]);
+    expect(savedPages(base, ["p1", "b2"]).map((p) => p.id)).toEqual(["p1", "p2", "p3", "b2"]);
+  });
+});
