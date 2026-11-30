@@ -837,7 +837,9 @@ button.mini-topic { cursor: pointer; font-family: inherit; min-height: 0; line-h
 span.working.moving { display: inline-flex; }
 .spin-star { display: inline-block; width: 1.3em; height: 1.3em; flex: none; vertical-align: -0.3em; animation: twirl 1.4s ease-in-out infinite; }
 .spin-ring { display: inline-block; width: 0.95em; height: 0.95em; border: 2px solid var(--line-strong, #c9ced6); border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
-@media (prefers-reduced-motion: reduce) { .spin-star { animation-duration: 4s; } .spin-ring { animation-duration: 2.4s; } }
+/* Any other wait ("Saving…", "Searching…"): BusyMarks.tsx marks it data-busy and the mark twirls in front of it */
+[data-busy]::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin-right: 0.4em; vertical-align: -0.28em; background: url(/brand/mark.svg) center / contain no-repeat; animation: twirl 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .spin-star, [data-busy]::before { animation-duration: 4s; } .spin-ring { animation-duration: 2.4s; } }
 /* Plan: sections fold; each item links to its page and its evidence */
 .fold { padding: 2px 6px; min-height: 0; }
 .chev { display: inline-block; transition: transform 160ms ease; font-size: 13px; color: var(--muted); }

@@ -4,6 +4,7 @@ import "@fontsource-variable/source-serif-4";
 import "./globals.css";
 import { TopicDrawerProvider } from "@/components/TopicDrawer";
 import { AskClaudeProvider } from "@/components/AskClaude";
+import { BusyMarks } from "@/components/BusyMarks";
 
 export const metadata: Metadata = {
   title: "OratorStudio",
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AskClaudeProvider>
           <TopicDrawerProvider>{children}</TopicDrawerProvider>
         </AskClaudeProvider>
+        <BusyMarks />
       </body>
     </html>
   );
