@@ -3,7 +3,8 @@
  * Topics on one thing (a source or an assertion): chips you can remove, and a
  * box to add more (Enter or a comma adds; names already in use are offered).
  * Inherited topics, when given, show as outlined chips that link to where they
- * came from and can't be removed here.
+ * came from and can't be removed here. With `suggest`, a Suggest button asks
+ * Claude; its ideas show as chips to accept one at a time or all at once.
  */
 import { useId, useState } from "react";
 import Link from "next/link";
@@ -17,6 +18,7 @@ export function TopicPicker({
   inherited = [],
   compact,
   label = "Topics",
+  suggest,
 }: {
   topics: string[];
   known: string[];
@@ -25,8 +27,32 @@ export function TopicPicker({
   inherited?: Array<{ name: string; title: string }>;
   compact?: boolean;
   label?: string;
+  /** Ask Claude for topics; resolves to names not already given. */
+  suggest?: () => Promise<string[]>;
 }) {
   const [text, setText] = useState("");
+  const [ideas, setIdeas] = useState<string[] | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState("");
+  const ask = async () => {
+    if (!suggest) return;
+    setAsking(true);
+    setAskError("");
+    try {
+      const got = await suggest();
+      setIdeas(got);
+    } catch (e) {
+      setAskError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAsking(false);
+    }
+  };
+  const take = (names: string[]) => {
+    const next = names.reduce((acc, t) => (acc.some((x) => topicKey(x) === topicKey(t)) ? acc : [...acc, t]), topics);
+    const left = (ideas ?? []).filter((i) => !names.includes(i));
+    setIdeas(left.length ? left : null);
+    if (next.length !== topics.length) onChange(next);
+  };
   const listId = useId();
   const add = (raw: string) => {
     const next = parseTopics(raw, known).reduce((acc, t) => (acc.some((x) => topicKey(x) === topicKey(t)) ? acc : [...acc, t]), topics);
@@ -75,8 +101,32 @@ export function TopicPicker({
           <datalist id={listId}>
             {offered.map((t) => <option key={t} value={t} />)}
           </datalist>
+          {suggest && ideas === null && (
+            <button type="button" className="small ghost topic-suggest" disabled={asking} onClick={ask} title="Claude suggests topics, reusing the ones you already have">
+              {asking ? "Thinking…" : "✦ Suggest"}
+            </button>
+          )}
         </>
       )}
+      {ideas !== null && !disabled && (
+        <span className="topic-ideas" role="group" aria-label="Claude's suggestions">
+          {ideas.length === 0 ? (
+            <span className="small muted">Claude has nothing to add.</span>
+          ) : (
+            <>
+              <span className="small muted">Claude suggests:</span>
+              {ideas.map((t) => (
+                <button key={t} type="button" className="topic-chip idea" onClick={() => take([t])} title={known.some((k) => topicKey(k) === topicKey(t)) ? "A topic you already use" : "A new topic"}>
+                  + {t}{known.some((k) => topicKey(k) === topicKey(t)) ? "" : " (new)"}
+                </button>
+              ))}
+              {ideas.length > 1 && <button type="button" className="small ghost" onClick={() => take(ideas)}>Add all</button>}
+            </>
+          )}
+          <button type="button" className="small ghost" onClick={() => setIdeas(null)}>{ideas.length ? "Dismiss" : "OK"}</button>
+        </span>
+      )}
+      {askError && <span className="small error" role="alert">{askError}</span>}
     </div>
   );
 }

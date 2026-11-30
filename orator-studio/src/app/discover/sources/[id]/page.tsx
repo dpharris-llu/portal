@@ -15,6 +15,7 @@ import { Annotation, annotatePrompt } from "@/ai/annotate";
 import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
 import { KIND_LABEL } from "@/discover/labels";
 import { TopicPicker } from "@/components/TopicPicker";
+import { suggestTopics } from "@/ai/topicsClient";
 import { inheritedFrom, type TopicIndex } from "@/knowledge/topicLabels";
 import type { OutlineItem, Presentation } from "@/knowledge/types";
 
@@ -142,6 +143,19 @@ export default function SourcePage() {
               known={topicInfo.index.names}
               disabled={!mine}
               label="Topics of this source"
+              suggest={
+                hasClaude
+                  ? () =>
+                      suggestTopics({
+                        kind: "source",
+                        text: (source.citation || source.title).slice(0, 1500),
+                        context: source.annotation.slice(0, 1500),
+                        facts: active.slice(0, 25).map((f) => f.text.slice(0, 600)),
+                        has: [...(source.topics ?? []), ...(topicInfo.index.bySource.get(source.id)?.inherited.keys() ?? [])],
+                        known: topicInfo.index.names.slice(0, 300),
+                      })
+                  : undefined
+              }
               onChange={(topics) => run("Saving…", () => k.updateSource(source.id, { topics }))}
               inherited={[...(topicInfo.index.bySource.get(source.id)?.inherited ?? new Map<string, string[]>())].map(([name, ids]) => ({
                 name,

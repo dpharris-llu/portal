@@ -32,6 +32,7 @@ export const TASK_LABEL: Record<string, string> = {
   bible_passages: "Find Bible passages",
   explore: "Explore an idea",
   annotate: "Draft an annotation",
+  topics: "Suggest or tidy topics",
   observe: "Observe a topic",
   ingest_read: "Read in the background (batch, half price)",
   propose_topics: "Propose topics from your work",

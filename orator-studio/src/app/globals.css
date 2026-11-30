@@ -788,3 +788,7 @@ a.topic-chip { padding-right: 10px; text-decoration: none; }
 .topic-picker.compact .topic-input { border-color: transparent; background: transparent; }
 .topic-picker.compact .topic-input:focus { border-color: var(--line, #d0d5dd); background: #fff; }
 .topic-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.topic-chip.idea { background: #fff; border: 1px dashed var(--red); color: var(--red); padding: 2px 10px; cursor: pointer; font-weight: 600; min-height: 0; }
+.topic-chip.idea:hover { background: #fdf2f5; }
+.topic-ideas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.topic-suggest { padding: 2px 8px; min-height: 0; font-size: 12px; }
