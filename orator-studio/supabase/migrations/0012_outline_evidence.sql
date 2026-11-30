@@ -6,7 +6,7 @@
 -- and its assertion items as assertions with those links; the ties are kept
 -- so saving again updates rather than duplicates.
 
-create table public.outline_item_facts (
+create table if not exists public.outline_item_facts (
   item_id uuid not null references public.outline_items(id) on delete cascade,
   fact_id uuid not null references public.facts(id) on delete cascade,
   presentation_id uuid not null references public.presentations(id) on delete cascade,
@@ -14,11 +14,13 @@ create table public.outline_item_facts (
   created_at timestamptz not null default now(),
   primary key (item_id, fact_id)
 );
-create index outline_item_facts_presentation_idx on public.outline_item_facts (presentation_id);
+create index if not exists outline_item_facts_presentation_idx on public.outline_item_facts (presentation_id);
 
 alter table public.outline_item_facts enable row level security;
+drop policy if exists "read outline evidence" on public.outline_item_facts;
 create policy "read outline evidence" on public.outline_item_facts for select using (public.presentation_role(presentation_id) is not null);
 -- Link only facts the person can read, on presentations they can shape.
+drop policy if exists "link outline evidence" on public.outline_item_facts;
 create policy "link outline evidence" on public.outline_item_facts for all
   using (public.presentation_role(presentation_id) in ('owner', 'collaborator'))
   with check (public.presentation_role(presentation_id) in ('owner', 'collaborator') and exists (select 1 from public.facts f where f.id = fact_id));
