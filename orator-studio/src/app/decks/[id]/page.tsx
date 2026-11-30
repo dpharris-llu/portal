@@ -7,6 +7,7 @@ import { TopBar } from "@/components/TopBar";
 import { SlideView } from "@/components/SlideView";
 import { BlockEditor } from "@/components/BlockEditor";
 import { SourcesPanel } from "@/components/SourcesPanel";
+import { SavePptxButton } from "@/components/SavePptx";
 import { getTheme } from "@/theme/llu";
 import { layoutSlide, LAYOUT_NAMES } from "@/layout/engine";
 import { deckChecks } from "@/checks/checks";
@@ -102,6 +103,7 @@ export default function EditorPage() {
         <span className="status" role="status">{status === "saving" ? "Saving…" : status === "error" ? "Save failed: kept locally" : "Saved"}</span>
         <button onClick={() => { flush(); undo(); }} disabled={!canUndo}>Undo</button>
         <button onClick={() => { flush(); redo(); }} disabled={!canRedo}>Redo</button>
+        <SavePptxButton deck={deck} />
         <Link href={`/decks/${deck.id}/present`}><button className="primary">Present</button></Link>
       </TopBar>
       <div className="editor">

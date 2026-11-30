@@ -18,7 +18,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 - **Message and outline:** candidate messages with points, from the facts.
 - **Scripture** (F-123, F-128): Bible passages found by theme (Claude proposes references; the app fetches the wording in NIV, NKJV, NLT or KJV through API.Bible) or by words, looked up by reference, or The Passion Translation typed by the author. Word study shows the Greek or Hebrew of any verse and every occurrence of a word (STEPBible data).
 
-**Build, Present, Engage:** slides drafted from the outline, layout from the LLU theme, PPTX import, presenter with search and private preview, live polls and Q&A from phones (see the README's status table).
+**Build, Present, Engage:** slides drafted from the outline, layout from the LLU theme, PPTX import, **Save as PowerPoint** (F-007, November 30, 2026: editable text boxes, native charts and tables, cards as shapes, the event cover, QR codes for links, speaker notes with knowledge-check answers; polls become their question and choices; videos become links; written in the browser with PptxGenJS 3.12.0, so nothing is sent anywhere), presenter with search and private preview, live polls and Q&A from phones (see the README's status table).
 
 **Platform**
 - **Claude usage and cost** (F-114): every request recorded (person, presentation, task, model, tokens, cost); `/usage`; optional monthly limit per person.

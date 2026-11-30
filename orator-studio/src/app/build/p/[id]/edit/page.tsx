@@ -30,6 +30,7 @@ import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "@/build/page
 import { blocksForForm, FIXED_SHAPE, formOf, formsFor, guessForm, pageInForm, type FormId } from "@/build/forms";
 import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeckId, syncOps } from "@/build/pages";
 import { paceOf, typeOf } from "@/build/presentationTypes";
+import { SavePptxButton } from "@/components/SavePptx";
 import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, referencesFrom, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
@@ -307,6 +308,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
         <button onClick={() => setMaterialsOpen(true)}>Materials{materialCount ? ` (${materialCount})` : ""}</button>
         <button onClick={() => void travel("undo")} disabled={!past.length || Boolean(busy)} title={past.length ? `Undo: ${past[past.length - 1].label} (Ctrl+Z)` : "Nothing to undo"}>Undo</button>
         <button onClick={() => void travel("redo")} disabled={!future.length || Boolean(busy)} title={future.length ? `Redo: ${future[future.length - 1].label} (Ctrl+Shift+Z)` : "Nothing to redo"}>Redo</button>
+        <SavePptxButton deck={deck} />
         <Link href={`/decks/${deckId}/present`}><button className="primary" disabled={!deck.narrative.length}>Present</button></Link>
       </TopBar>
       <p className="pe-narrow notice">The page editor needs a wider window: use a laptop or desktop, or widen this window.</p>

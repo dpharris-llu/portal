@@ -118,14 +118,15 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 51. On the phone, open **My notes** and type a note. **Expect:** "Saved on this device only". Go to another page: its notes box is its own; come back and your note is there.
 52. On the laptop, tick **Let the room save it with their notes (for a week)** under the live panel. **Expect:** within about 15 seconds, the phone shows **Save with my notes** at the top. Tap it. **Expect:** the whole presentation (backup pages only if shown), with your note under its page, and **Save as PDF or print**; save a PDF. Untick the switch and reload that page. **Expect:** "The presenter hasn't allowed saving this presentation."
 
-## 8. Import and the demo (5 min)
+## 8. Import, Save as PowerPoint, and the demo (7 min)
 
 53. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
 54. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
+55. Open the Scientific Integrity starter's **Pages** and click **Save as PowerPoint** (top bar, beside Present). **Expect:** the button twirls ("Gathering images…", "Writing the PowerPoint…"), then "Scientific Integrity in the AI Era.pptx" downloads and a note says how many pages were saved and what PowerPoint shows differently (polls show their question and choices; knowledge-check answers are in the speaker notes). Open it in PowerPoint. **Expect:** the GHLA cover, navy section pages with the strip, every headline and text box editable, the Dratsch bar chart as a real PowerPoint chart (right-click → Edit Data), the cards as boxes, the references without bullets, and your speaker notes under each page.
 
 ## 9. Cost (1 min)
 
-55. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
+56. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
 
 ---
 
