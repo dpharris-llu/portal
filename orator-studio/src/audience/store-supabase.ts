@@ -3,7 +3,9 @@ import "server-only";
  * Sessions in Postgres (supabase/migrations/0002_live.sql), called with the
  * service role from the server only. After each change the presenter is pinged
  * on a private Realtime channel; the presenter's browser then relays the public
- * room view to phones (see src/lib/useLiveSession.ts).
+ * room view to phones (see src/lib/useLiveSession.ts). The room view (page on
+ * screen, revealed answer, shared materials) is stored too (0019), so phones
+ * that reload or join late get it from the server.
  */
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { after } from "next/server";
@@ -121,9 +123,15 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
         case "end":
           await rpc("live_set", { p_session: id, p_ended: true });
           return done(null, id);
+        // Kept with the session (0019), so a phone that reloads or joins late still sees them.
+        case "page":
+          await rpc("live_set_room", { p_session: id, p_set_page: true, p_page: a.page, p_set_reveal: false, p_reveal: null, p_set_materials: false, p_materials: null });
+          return done(null, id);
         case "reveal":
+          await rpc("live_set_room", { p_session: id, p_set_page: false, p_page: null, p_set_reveal: true, p_reveal: a.reveal, p_set_materials: false, p_materials: null });
+          return done(null, id);
         case "materials":
-          // Not stored: the presenter's browser adds these to the room view it relays to phones.
+          await rpc("live_set_room", { p_session: id, p_set_page: false, p_page: null, p_set_reveal: false, p_reveal: null, p_set_materials: true, p_materials: a.materials });
           return done(null, id);
       }
     },

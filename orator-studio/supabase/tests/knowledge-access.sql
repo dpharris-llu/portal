@@ -108,3 +108,23 @@ insert into data_connections (name, url) values ('mine', 'https://evil.example.c
 update data_connections set url = 'https://evil.example.com/feed';
 select 'hosts after a non-administrator''s attempt: ' || count(*) from data_hosts;
 select 'connections pointing elsewhere after a non-administrator''s attempt: ' || count(*) from data_connections where url like '%evil%';
+-- ENGAGE (0019): a presentation's pages deck is readable by its collaborators, not strangers
+set role authenticated;
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into presentations (id, title) values ('eeeeeeee-0000-0000-0000-000000000019', 'Engage talk');
+insert into decks (id, tenant_id, presentation_id, title, snapshot) select 'pages-eeeeeeee-0000-0000-0000-000000000019', tenant_id, 'eeeeeeee-0000-0000-0000-000000000019', 'Engage talk', '{}'::jsonb from memberships where user_id = '11111111-1111-1111-1111-111111111111' limit 1;
+select 'author sees the pages deck: ' || count(*) from decks where id = 'pages-eeeeeeee-0000-0000-0000-000000000019';
+select pg_temp.as_user('33333333-3333-3333-3333-333333333333');
+select 'stranger sees the pages deck: ' || count(*) from decks where id = 'pages-eeeeeeee-0000-0000-0000-000000000019';
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+insert into members (object_type, object_id, user_id, role) values ('presentation', 'eeeeeeee-0000-0000-0000-000000000019', '22222222-2222-2222-2222-222222222222', 'collaborator');
+select pg_temp.as_user('22222222-2222-2222-2222-222222222222');
+select 'collaborator sees the pages deck: ' || count(*) from decks where id = 'pages-eeeeeeee-0000-0000-0000-000000000019';
+-- ENGAGE (0019): the room's page, reveal and materials are kept with the session
+reset role;
+create temp table eng019 as select public.live_create('ENG019', '11111111-1111-1111-1111-111111111111', 'x') as id;
+select public.live_set_room(id, true, '{"headline":"Rest lowers burnout","number":3,"total":12}', true, '{"blockId":"k1","question":"Q","options":["A","B"],"correct":1,"explanation":"E"}', true, '[{"title":"Handout","kind":"file","url":"https://example.org/m/a"}]') from eng019;
+select public.live_set_room(id, false, null, false, null, false, null) from eng019;
+select 'live room kept: ' || (s->'session'->'page'->>'headline') || ' / correct ' || (s->'session'->'reveal'->>'correct') || ' / materials ' || jsonb_array_length(s->'session'->'materials') from (select public.live_snapshot(id) as s from eng019) x;
+select public.live_set_room(id, false, null, true, null, true, '[]') from eng019;
+select 'after withdrawal: reveal ' || coalesce(s->'session'->>'reveal', 'none') || ' / materials ' || jsonb_array_length(s->'session'->'materials') || ' / page still ' || (s->'session'->'page'->>'number') from (select public.live_snapshot(id) as s from eng019) x;

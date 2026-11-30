@@ -99,9 +99,22 @@ function Presenter({ deck: base }: { deck: Deck }) {
   }, [deck.meta.presentationId, live]);
   const liveCode = live.creds?.code;
   useEffect(() => {
-    if (liveCode) void shareMaterials();
+    if (!liveCode) return;
+    void shareMaterials();
+    // Materials withdrawn (or added) in Pages reach phones within half a minute, without "Send again".
+    const t = setInterval(() => void shareMaterials(), 30000);
+    return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveCode]);
+  // The page on screen, for phones: its headline and where it falls (none while blank or showing the join code).
+  const onScreen = state.audience.kind === "slide" ? state.audience.slideId : null;
+  const onScreenHeadline = onScreen ? (deck.slides[onScreen]?.claim ?? "") : "";
+  useEffect(() => {
+    if (!liveCode) return;
+    const at = onScreen ? deck.narrative.indexOf(onScreen) : -1;
+    void live.act({ type: "page", page: onScreen ? { headline: onScreenHeadline.slice(0, 300), number: Math.max(1, at + 1), total: Math.max(1, deck.narrative.length) } : null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveCode, onScreen, onScreenHeadline]);
   // Moving on stops the video.
   const shownKey = JSON.stringify(state.audience);
   useEffect(() => setPlaying(null), [shownKey]);

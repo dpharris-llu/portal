@@ -94,27 +94,28 @@ Topics belong to sources and facts. A source also shows the topics of its facts;
 36. **Publications (PubMed)…** Set it up for the latest LLU publications. **Expect:** a preview of recent papers, newest first.
 37. Under **Trusted news feeds**, add one or two of the suggested feeds. **Expect:** each one either previews stories or says plainly why it can't be read (for example, the site refused automated requests). Send me which feeds worked; remove any that didn't, and the adventistreview.org approved host.
 
-## 7. Engage with the room (6 min): not expected to work yet
+## 7. Engage with the room (8 min)
 
-**Skip this part for now.** A trace of the code (November 30, 2026) found that phones don't see the page on screen, a revealed answer disappears from phones within 20 seconds, phones that join late miss the reveal and the shared materials, and withdrawing materials isn't sent to phones. Polls and their results should work. These steps stay here for when it's fixed.
-
+Fixed November 30, 2026 (migration 0019), and checked only on a laptop without the live database so far. Do it with your phone on mobile data or the Wi-Fi, whichever your audience will use.
 
 38. **Engage → Present with the room** on your presentation. **Expect:** the presenter view, with a join code and a QR code.
 39. On your phone, scan the QR code or go to the site's /join and enter the code. **Expect:** the phone joins with no account, and the shared photo appears under Materials.
-40. Move to the poll and answer it on the phone. **Expect:** the results on screen, with no right answer marked.
-41. Move to the knowledge check and answer it on the phone, then click **Reveal answer**. **Expect:** the results on screen, and the phone shows whether you were right, with the explanation.
-42. On the phone, open the shared photo. **Expect:** it opens.
-43. End the session and reload the page on the phone. **Expect:** the material is still there and still opens.
-44. Back in Pages → Materials, untick **Share with the room**, then try the photo's link on the phone again. **Expect:** it no longer opens.
+40. On the laptop, move to the next page. **Expect:** within a second or two, the phone shows "On screen · page N of M" with the page's headline. Move again; it follows.
+41. Move to the poll and answer it on the phone. **Expect:** the results on screen, with no right answer marked.
+42. Move to the knowledge check and answer it on the phone, then click **Reveal answer**. **Expect:** the phone shows whether you were right, with the explanation. Wait 30 seconds and reload the phone. **Expect:** the answer is still shown.
+43. Join with a second device (or a private window on the laptop) after the reveal. **Expect:** it shows the revealed answer and the shared materials too.
+44. On the phone, open the shared photo. **Expect:** it opens.
+45. Back in Pages → Materials (in another tab), untick **Share with the room**. **Expect:** within about 30 seconds the photo leaves the phone's Materials, and its link no longer opens.
+46. End the session and reload the phone. **Expect:** "This session has ended", with any materials still shared listed and opening.
 
 ## 8. Import and the demo (5 min)
 
-45. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
-46. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
+47. **Build → Import from PowerPoint** with the Auckland deck. **Expect:** an import report. **Open its Plan** shows sections 01–04, and **Open its Pages** shows the content rebuilt as pages (headline plus content), not a copy of the slide layout.
+48. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
 
 ## 9. Cost (1 min)
 
-47. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
+49. Top bar → **Usage**. **Expect:** today's Claude use by task, including "Suggest or tidy topics", with the cost counted against your presentation.
 
 ---
 

@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Engage, fixed (0019)
+
+Run `supabase/migrations/0019_live_room.sql` once in the SQL Editor. It keeps the page on screen, a revealed answer and the shared materials with each audience session, so phones that reload or join late get them, and lets anyone with a role on a presentation read its pages deck (so a collaborator can present it). Safe to run twice. Engage also needs `SUPABASE_SERVICE_ROLE_KEY` in Vercel (already set) and, in Supabase **Realtime → Settings**, **Allow public access** turned off.
+
 ## Topics on facts (0018)
 
 Run `supabase/migrations/0018_fact_topics.sql` once in the SQL Editor. It adds a list of topics to facts, and clears the topics given to assertions while testing (topics now belong to sources and facts). Safe to run twice. `scripts/make-setup-all.py` rebuilds `setup-all.sql` after a migration is added.

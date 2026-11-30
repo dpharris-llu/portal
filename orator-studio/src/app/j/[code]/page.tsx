@@ -186,15 +186,16 @@ export default function ParticipantPage() {
     return true;
   }
 
-  // Keep the latest shared materials on this phone.
-  const sharedJson = JSON.stringify(view?.materials ?? []);
+  // Keep the latest shared materials on this phone, including an emptied list
+  // (the presenter withdrew them). The session's own list (kept on the server,
+  // 0019) is the truth while it exists; the saved copy serves only once the
+  // session is gone.
+  const sharedJson = view ? JSON.stringify(view.materials ?? []) : null;
   useEffect(() => {
-    const list = JSON.parse(sharedJson) as SharedMaterial[];
-    if (list.length) {
-      try { localStorage.setItem(materialsKey(code), sharedJson); } catch {}
-    }
+    if (sharedJson === null) return;
+    try { localStorage.setItem(materialsKey(code), sharedJson); } catch {}
   }, [sharedJson, code]);
-  const materials: SharedMaterial[] = view?.materials?.length ? view.materials : typeof window === "undefined" ? [] : readMaterials(code);
+  const materials: SharedMaterial[] = view ? (view.materials ?? []) : typeof window === "undefined" ? [] : readMaterials(code);
 
   // A revealed answer brings the poll tab forward, so nobody misses it.
   const revealId = view?.reveal?.blockId ?? null;
@@ -229,6 +230,12 @@ export default function ParticipantPage() {
         <span className="spacer" />
         <span className="small muted">Code {view.code}</span>
       </div>
+      {view.page && (
+        <p className="phone-onscreen" aria-live="polite">
+          <span className="small muted">On screen · page {view.page.number} of {view.page.total}</span>
+          <strong>{view.page.headline}</strong>
+        </p>
+      )}
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "poll"} onClick={() => setTab("poll")}>Poll{view.poll && !view.poll.responded ? " •" : ""}</button>
         <button role="tab" aria-selected={tab === "qa"} onClick={() => setTab("qa")}>Questions ({view.questions.length})</button>

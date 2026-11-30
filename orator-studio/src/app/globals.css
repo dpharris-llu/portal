@@ -857,3 +857,6 @@ span.working.moving { display: inline-flex; }
 .fact-group summary::before { content: "▸"; color: var(--muted); font-size: 12px; transition: transform 160ms ease; }
 .fact-group[open] summary::before { transform: rotate(90deg); }
 .fact-group-title { font-family: var(--serif); font-weight: 600; flex: 1 1 260px; }
+/* Phone: the page on the presenter's screen */
+.phone-onscreen { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--navy-soft); color: var(--navy); }
+.phone-onscreen strong { font-family: var(--serif); font-size: 16px; line-height: 1.3; }

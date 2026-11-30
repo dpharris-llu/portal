@@ -65,6 +65,13 @@ export interface Reveal {
   explanation: string;
 }
 
+/** The page on the presenter's screen, as phones show it: its headline and where it falls. */
+export interface RoomPage {
+  headline: string;
+  number: number;
+  total: number;
+}
+
 /** A material the presenter shares with the room (F-163): a link, a video, or a file's 7-day private link. */
 export interface SharedMaterial {
   title: string;
@@ -88,6 +95,8 @@ export interface Session {
   reveal?: Reveal | null;
   /** Materials shared with the room. */
   materials?: SharedMaterial[];
+  /** The page on screen, if one is showing. */
+  page?: RoomPage | null;
 }
 
 export const LIMITS = {
@@ -346,6 +355,7 @@ export interface RoomView {
   questions: { id: string; text: string; votes: number; answered: boolean }[];
   reveal?: Reveal | null;
   materials?: SharedMaterial[];
+  page?: RoomPage | null;
 }
 
 export function roomView(s: Session): RoomView {
@@ -360,6 +370,7 @@ export function roomView(s: Session): RoomView {
       .map((q) => ({ id: q.id, text: q.text, votes: q.votes.length, answered: q.status === "answered" })),
     reveal: s.reveal ?? null,
     materials: s.materials ?? [],
+    page: s.page ?? null,
   };
 }
 
@@ -399,6 +410,8 @@ export interface ParticipantView {
   reveal?: Reveal | null;
   /** Materials the presenter shares with the room. */
   materials?: SharedMaterial[];
+  /** The page on the presenter's screen. */
+  page?: RoomPage | null;
 }
 
 export function participantView(s: Session, device: string): ParticipantView {
@@ -415,6 +428,7 @@ export function participantView(s: Session, device: string): ParticipantView {
     myPending: s.questions.filter((q) => q.device === device && q.status === "pending").length,
     reveal: s.reveal ?? null,
     materials: s.materials ?? [],
+    page: s.page ?? null,
   };
 }
 
@@ -454,6 +468,7 @@ export function mergeRoom(prev: ParticipantView, room: RoomView, mine: ReadonlyS
     qaOpen: room.qaOpen,
     reveal: room.reveal ?? null,
     materials: room.materials ?? prev.materials ?? [],
+    page: room.page ?? null,
     poll,
     questions: room.questions
       .map((q) => ({ ...q, voted: before.get(q.id)?.voted ?? false, mine: mine.has(q.id) }))

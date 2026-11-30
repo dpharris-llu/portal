@@ -10,7 +10,7 @@
  *   view to phones, at most a few times a second.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { HostView, Reveal, RoomView, SharedMaterial } from "@/audience/model";
+import type { HostView, RoomView } from "@/audience/model";
 import type { HostAction } from "@/audience/api";
 import { browserSupabase } from "./supabase/client";
 
@@ -34,10 +34,6 @@ export function useLiveSession(deckId: string) {
   const credsRef = useRef<Creds | null>(null);
   credsRef.current = creds;
   const refresh = useRef<() => void>(() => {});
-  /** The knowledge-check answer on show: added to the room view this browser relays to phones (F-156). */
-  const revealRef = useRef<Reveal | null>(null);
-  /** Materials shared with the room (F-163), relayed the same way. */
-  const materialsRef = useRef<SharedMaterial[] | null>(null);
 
   const forget = useCallback(() => {
     setCreds(null);
@@ -97,7 +93,8 @@ export function useLiveSession(deckId: string) {
     const room = sb.channel(`live-room:${creds.code}`, { config: { private: true, broadcast: { self: false } } });
 
     const publishRoom = (v: HostView) => {
-      const payload: RoomView = { ...v.room, reveal: revealRef.current ?? v.room.reveal ?? null, materials: materialsRef.current ?? v.room.materials ?? [] };
+      // The server keeps the whole room view (page, reveal and materials too, 0019); this browser only relays it.
+      const payload: RoomView = v.room;
       const json = JSON.stringify(payload);
       if (json === lastRoom) return;
       const wait = Math.max(0, lastRoomAt + ROOM_MIN_INTERVAL_MS - Date.now());
@@ -215,8 +212,6 @@ export function useLiveSession(deckId: string) {
   const act = useCallback(async (action: HostAction) => {
     const c = credsRef.current;
     if (!c) return;
-    if (action.type === "reveal") revealRef.current = action.reveal;
-    if (action.type === "materials") materialsRef.current = action.materials;
     try {
       const res = await fetch(`/api/live/sessions/${c.id}`, {
         method: "POST",

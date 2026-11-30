@@ -25,6 +25,10 @@ export const HostAction = z.discriminatedUnion("type", [
     materials: z.array(z.object({ title: z.string().max(200), kind: z.enum(["image", "file", "link", "video"]), url: z.string().url().max(4000).refine((u) => /^https?:\/\//.test(u)) })).max(40),
   }),
   z.object({
+    type: z.literal("page"),
+    page: z.object({ headline: z.string().max(300), number: z.number().int().min(1).max(999), total: z.number().int().min(1).max(999) }).nullable(),
+  }),
+  z.object({
     type: z.literal("reveal"),
     reveal: z.object({ blockId: z.string().min(1).max(64), question: z.string().max(300), options: z.array(z.string().max(120)).max(12), correct: z.number().int().min(0).max(11), explanation: z.string().max(600) }).nullable(),
   }),
