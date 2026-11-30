@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { makeDemoPresentation } from "@/build/demo";
+import { makeIntegrityInAI } from "@/build/starters/integrityInAI";
 import { Icon } from "@/components/Icon";
 import { knowledge } from "@/knowledge/client";
 import type { Presentation } from "@/knowledge/types";
@@ -64,6 +65,17 @@ export default function BuildHome() {
     load();
   }, [load]);
 
+  async function openStarter() {
+    setBusy(true);
+    setError("");
+    try {
+      router.push(`/build/p/${await makeIntegrityInAI(k)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setBusy(false);
+    }
+  }
+
   async function openDemo() {
     setBusy(true);
     setError("");
@@ -108,6 +120,9 @@ export default function BuildHome() {
             <Icon name="upload" size={16} /> Import from PowerPoint
           </Link>
           <button disabled={busy} onClick={openDemo} title="A short sample presentation: its Plan, Pages, evidence, a poll and a knowledge check">{busy ? "Making it…" : "Open the demo"}</button>
+          <button disabled={busy} onClick={openStarter} title="A prepared 40-minute lecture with outline, pages, sources, polls, case studies and knowledge checks, created in your account">
+            Starter: Scientific Integrity in the AI Era
+          </button>
           <button aria-expanded={exploring} onClick={() => { setExploring(!exploring); setCreating(false); }} title="Not sure what to say yet? Claude helps shape an idea into questions, what's known and debated, and searches to run">
             ✦ Explore an idea
           </button>
