@@ -194,13 +194,24 @@ const SOURCES: Record<string, { source: NewSource; facts: NewFact[] }> = {
       { kind: "statement", text: "Technology accelerates analysis, but ethics, rigor and human discernment sustain integrity; research still depends on human curiosity, ethics and discernment." },
     ],
   },
+  blau: {
+    source: { kind: "paper", title: "Protecting scientific integrity in an age of generative AI", citation: "Blau W, Cerf VG, Enriquez J, Francisco JS, Gasser U, Gray ML, et al. Protecting scientific integrity in an age of generative AI. Proc Natl Acad Sci U S A. 2024 May 28;121(22):e2407886121. doi:10.1073/pnas.2407886121", short: "Blau et al., PNAS, 2024", year: "2024", url: "https://doi.org/10.1073/pnas.2407886121", design: "Editorial (consensus of a convening of scientists, ethicists and technologists)", sample: "", ids: { doi: "10.1073/pnas.2407886121" } },
+    facts: [
+      { kind: "statement", text: "Scientists remain accountable for work that uses generative AI; the editorial sets out five principles of human accountability." },
+      { kind: "statement", text: "Transparent disclosure and attribution: disclose the AI tools used and how, and attribute human and AI sources." },
+      { kind: "statement", text: "Verification: scientists are accountable for the accuracy of AI-generated content, data, imagery and inferences." },
+      { kind: "statement", text: "Documentation: keep records of AI-generated data so the work can be traced and reproduced." },
+      { kind: "statement", text: "Ethics and equity: identify and mitigate biases and inequities that come from AI algorithms and training data." },
+      { kind: "statement", text: "Continuous monitoring, oversight and public engagement: keep watching AI's effect on science and adapt practices as it evolves." },
+    ],
+  },
 };
 
 /** The bibliography, numbered in order of first appearance; the pages cite these numbers. */
-const REF_ORDER = ["topaz", "refs", "scribes", "fakedata", "nejm", "automation", "llu", "ori", "abstracts", "fanelli", "retractions", "travis", "peerreview", "nih", "cope", "consequences", "icmje", "bible", "education", "rtt"] as const;
+const REF_ORDER = ["topaz", "refs", "scribes", "fakedata", "nejm", "automation", "llu", "ori", "abstracts", "fanelli", "retractions", "travis", "peerreview", "nih", "cope", "consequences", "icmje", "blau", "bible", "education", "rtt"] as const;
 const BIBLE = "The Holy Bible, King James Version. Proverbs 11:3; Daniel 6:4; Luke 16:10.";
 const n = (key: (typeof REF_ORDER)[number]) => REF_ORDER.indexOf(key) + 1;
-const cite = (...keys: Array<(typeof REF_ORDER)[number]>) => `[${keys.map(n).join(", ")}]`;
+const cite = (...keys: Array<(typeof REF_ORDER)[number]>) => `[${keys.map(n).sort((x, y) => x - y).join(", ")}]`;
 const citationOf = (key: (typeof REF_ORDER)[number]) => (key === "bible" ? BIBLE : SOURCES[key]?.source.citation ?? key);
 
 export async function makeIntegrityInAI(k: Repo): Promise<string> {
@@ -314,9 +325,11 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   const habits = page("Habits that catapult a career", [b({ type: "cards", cards: [
     { label: "Verify", heading: "Check at the source", text: "Every fact, number, reference and image, against the original." },
     { label: "Disclose", heading: "Say what AI did", text: "Name the tool, the purpose, and how you used it." },
+    { label: "Record", heading: "Keep a trail", text: "Prompts, versions, dates, and what you checked." },
     { label: "Own", heading: "Take responsibility", text: "You sign it; the machine cannot." },
-    { label: "Protect", heading: "Guard patients", text: `Approved systems only; never identifiable patient data in a public tool. ${cite("icmje", "ori", "llu")}` },
-  ] })], "Make these memorable: Verify, Disclose, Own, Protect. Add one more habit from the earlier lecture: keep records of prompts, versions, dates and what you checked. Invite them to write these in their notes on their phones.");
+    { label: "Protect", heading: "Guard patients and fairness", text: "Approved systems only; no identifiable patient data in a public tool; look for bias." },
+    { label: "Keep watching", heading: "Revisit as AI changes", text: `Today's good practice will need updating. ${cite("icmje", "ori", "llu", "blau")}` },
+  ] })], `Make these memorable: Verify, Disclose, Record, Own, Protect, Keep watching. They follow the five principles of human accountability that a group of scientists, ethicists and technologists set out in PNAS in 2024 ${cite("blau")}: transparent disclosure and attribution; verification; documentation; ethics and equity; continuous monitoring and oversight. 'Own' is the thread through all five. Invite them to write these in their notes on their phones.`);
   const check3 = page("Check your understanding: authorship", [check("Under the ICMJE recommendations, can an AI chatbot be listed as an author?", ["Yes, if it wrote most of the text", "Yes, if its use is disclosed", "No: authors must be humans who can take responsibility for the work", "Only for review articles"], 2, "Chatbots cannot take responsibility for the accuracy, integrity and originality of the work, so they cannot be authors. Humans remain responsible and must disclose AI use.")],
     "Approve before the talk. Open, 45 seconds, reveal.");
 
@@ -346,7 +359,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     { label: "5", heading: "Transparency builds trust; secrecy builds suspicion", text: "AI can generate text; only humans can generate trust." },
     { label: "6", heading: "When AI assists, ethics insist", text: `Accountability cannot be delegated to an algorithm. ${cite("rtt")}` },
   ] })], "From my lecture 'Research Takes Time'. Read the six headings slowly; don't explain them, they are meant to be remembered. If there's time, add: 'AI is powerful; ethics make it purposeful', 'AI doesn't care who gets credit, but you should', and 'The data remembers what the humans forgot.' Invite them to pick one and write it in their notes.");
-  const summary = page("Summary", [b({ type: "bullets", items: ["AI predicts plausible words: fluency is not truth", "Its power is real, and so are fabricated references, edited images, fake data and automation bias", "Rules are the floor; verified, disclosed, owned work is the ceiling, and it catapults careers", "Be faithful in little: verify, disclose, own, protect"] })],
+  const summary = page("Summary", [b({ type: "bullets", items: ["AI predicts plausible words: fluency is not truth", "Its power is real, and so are fabricated references, edited images, fake data and automation bias", "Rules are the floor; verified, disclosed, owned work is the ceiling, and it catapults careers", "Be faithful in little: verify, disclose, record, own, protect"] })],
     "Return to the hook poll results: 'Most of us already use AI. Let us be the people whose work can be trusted.'");
   // The bibliography, numbered as cited, five to a page, in a fixed smaller type, so it stays readable on a projector.
   const refItems = REF_ORDER.map((key, i) => `${i + 1}. ${citationOf(key)}`);
@@ -363,7 +376,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     {
       title: "Scientific Integrity in the AI Era",
       kind: "lecture",
-      purpose: "Healthcare professionals can explain how AI produces its answers, weigh its power and dangers, know the rules and the habits of quality work, and commit to faithful habits (verify, disclose, own, protect) in research and practice",
+      purpose: "Healthcare professionals can explain how AI produces its answers, weigh its power and dangers, know the rules and the habits of quality work, and commit to faithful habits (verify, disclose, record, own, protect) in research and practice",
       audience: "International healthcare professionals (clinicians and researchers), Seventh-day Adventist",
       minutes: 40,
       event: "40 minutes plus 10 minutes of Q&A",
@@ -391,7 +404,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
   const uses: Array<[Slide, string[]]> = [
     [topaz, ["topaz"]], [topazPoll, ["topaz"]], [check1, ["topaz", "refs"]], [scribes, ["scribes"]], [fakedata, ["fakedata"]], [nejm, ["nejm"]], [bias, ["automation"]],
     [luis, ["llu"]], [case1, ["topaz", "refs"]], [check2, ["automation"]], [floor, ["ori", "abstracts"]], [prevalence, ["fanelli", "retractions"]], [icm, ["travis"]],
-    [reviews, ["peerreview", "nih", "icmje", "cope"]], [cost, ["consequences"]], [rules, ["icmje"]], [case2, ["ori", "fanelli"]], [habits, ["icmje", "ori", "llu"]], [check3, ["icmje"]],
+    [reviews, ["peerreview", "nih", "icmje", "cope"]], [cost, ["consequences"]], [rules, ["icmje"]], [case2, ["ori", "fanelli"]], [habits, ["icmje", "ori", "llu", "blau"]], [check3, ["icmje"]],
     [prov, ["proverbs"]], [daniel, ["daniel"]], [white, ["education"]], [faithful, ["luke"]], [check4, ["icmje", "topaz"]], [principles, ["rtt"]], [flatter, ["rtt"]],
   ];
   for (const [slide, keys] of uses) {
@@ -408,7 +421,7 @@ export async function makeIntegrityInAI(k: Repo): Promise<string> {
     [title, 0.5], [speaker, 0.5], [disclosure, 1], [hook, 1.5], [objectives, 0.5],
     [try1, 0.5], [try2, 0.5], [try3, 1], [predicts, 1], [topazPoll, 1], [topaz, 1], [check1, 1],
     [scribes, 0.75], [fakedata, 0.75], [nejm, 1], [bias, 1], [flatter, 0.5], [luis, 1.5], [case1, 2], [check2, 1],
-    [floor, 1.25], [prevalence, 1], [icm, 0.75], [spot, 1], [reviews, 0.75], [cost, 0.5], [rules, 0.5], [case2, 2], [case3, 1], [habits, 1], [check3, 1],
+    [floor, 1.25], [prevalence, 1], [icm, 0.75], [spot, 1], [reviews, 0.75], [cost, 0.5], [rules, 0.5], [case2, 2], [case3, 1], [habits, 1.25], [check3, 1],
     [path, 0.75], [prov, 0.5], [daniel, 0.75], [white, 0.75], [faithful, 0.5], [word, 0.75], [check4, 1], [principles, 1],
     [summary, 0.75], ...refPages.map((r): [Slide, number] => [r, 0.25]), [qa, 0.25],
   ];
