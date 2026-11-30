@@ -56,7 +56,11 @@ export function ModuleNav({ compact = false }: { compact?: boolean }) {
           <span>{m.name}</span>
         </Link>
       ))}
-      <Link href="/about" className="side-link side-about" aria-current={path === "/about" ? "page" : undefined}>
+      <Link href="/trash" className="side-link side-about" aria-current={path === "/trash" ? "page" : undefined}>
+        <Icon name="trash" size={22} />
+        <span>Trash</span>
+      </Link>
+      <Link href="/about" className="side-link" aria-current={path === "/about" ? "page" : undefined}>
         <Icon name="info" size={22} />
         <span>About</span>
       </Link>

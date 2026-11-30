@@ -7,6 +7,7 @@
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
 import { cleanTopic, topicIndex, topicKey, withTopic, withoutTopic } from "./topicLabels";
+import { shelfOf, type Shelf } from "./types";
 import type { Assertion, AssertionFact, DataConnection, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, PresentationMaterial, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
@@ -52,6 +53,11 @@ export function newShareToken(): string {
 }
 
 export function repo(db: Backend) {
+  /** A presentation leaving the everyday shelf stops sharing its materials (the lasting links stop working). */
+  const stopSharing = async (presentationId: Id) => {
+    const shared = (await db.select("presentation_materials", { presentation_id: presentationId })).filter((m) => m.shared);
+    for (const m of shared) await db.update("presentation_materials", { presentation_id: presentationId, item_id: m.item_id }, { shared: false, share_token: null });
+  };
   const one = async <T>(p: Promise<T[]>): Promise<T> => {
     const [row] = await p;
     if (!row) throw new Error("Not found, or not yours to change.");
@@ -172,10 +178,22 @@ export function repo(db: Backend) {
     unlinkFact: (assertionId: Id, factId: Id) => db.remove("assertion_facts", { assertion_id: assertionId, fact_id: factId }),
 
     // ---------- Presentations (Build) ----------
-    listPresentations: () => db.select("presentations").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    /** Presentations on a shelf (0026): the everyday list leaves archived and deleted ones out. */
+    listPresentations: (shelf: Shelf = "active") => db.select("presentations").then((r) => r.filter((p) => shelfOf(p) === shelf).sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
     createPresentation: (p: Partial<PresentationDetails>) => one(db.insert("presentations", [p])),
     updatePresentation: (id: Id, patch: Partial<PresentationDetails>) => one(db.update("presentations", { id }, { ...patch, updated_at: new Date().toISOString() })),
-    deletePresentation: (id: Id) => db.remove("presentations", { id }),
+    /** Archive (or bring back): out of sight, kept whole. Its shared materials stop being shared. */
+    async archivePresentation(id: Id, archived = true) {
+      if (archived) await stopSharing(id);
+      return one(db.update("presentations", { id }, { archived_at: archived ? new Date().toISOString() : null }));
+    },
+    /** Move to Trash (never erased by the app): the outline, pages and links stay with it. Its shared materials stop being shared. */
+    async deletePresentation(id: Id) {
+      await stopSharing(id);
+      return one(db.update("presentations", { id }, { deleted_at: new Date().toISOString() }));
+    },
+    /** Bring back from Trash, to the shelf it was on (archived stays archived). */
+    restorePresentation: (id: Id) => one(db.update("presentations", { id }, { deleted_at: null })),
 
     /** The presentation's series of topics, in this order. Assertions of a topic that leaves go with it. */
     async setTopics(presentationId: Id, topicIds: Id[]) {
@@ -291,17 +309,28 @@ export function repo(db: Backend) {
 
     // ---------- The Library (0013) ----------
     /** Your items and the LLU library's, newest first. */
-    listLibrary: () => db.select("library_items").then((r) => r.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    listLibrary: (shelf: Shelf = "active") => db.select("library_items").then((r) => r.filter((i) => shelfOf(i) === shelf).sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
     addLibraryItem: (item: Pick<LibraryItem, "kind" | "title"> & Partial<Omit<LibraryItem, "id" | "owner_id" | "created_at" | "updated_at">>) => one(db.insert("library_items", [item])),
     updateLibraryItem: (id: Id, patch: Partial<Pick<LibraryItem, "title" | "tags" | "alt" | "credit" | "role" | "source_id" | "url" | "kind">>) => one(db.update("library_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
-    removeLibraryItem: (id: Id) => db.remove("library_items", { id }),
+    /** Archive (or bring back) a Library item. Pages that use it still show it. */
+    archiveLibraryItem: (id: Id, archived = true) => one(db.update("library_items", { id }, { archived_at: archived ? new Date().toISOString() : null })),
+    /** Move to Trash. The file is kept (pages that use it still show it), so it can come back. */
+    deleteLibraryItem: (id: Id) => one(db.update("library_items", { id }, { deleted_at: new Date().toISOString() })),
+    restoreLibraryItem: (id: Id) => one(db.update("library_items", { id }, { deleted_at: null })),
+
+    // ---------- Ask AI chats (0023, 0026) ----------
+    listChats: (shelf: Shelf = "active") => db.select("chats").then((r) => r.filter((c) => shelfOf(c) === shelf).sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    archiveChat: (id: Id, archived = true) => one(db.update("chats", { id }, { archived_at: archived ? new Date().toISOString() : null })),
+    deleteChat: (id: Id) => one(db.update("chats", { id }, { deleted_at: new Date().toISOString() })),
+    restoreChat: (id: Id) => one(db.update("chats", { id }, { deleted_at: null })),
 
     /** A presentation's materials, in order, with their Library items (F-161). */
     async materialsOf(presentationId: Id): Promise<Array<{ material: PresentationMaterial; item: LibraryItem }>> {
       const rows = (await db.select("presentation_materials", { presentation_id: presentationId })).sort((a, b) => a.position - b.position);
       const items = rows.length ? await db.select("library_items", { id: rows.map((r) => r.item_id) }) : [];
       const byId = new Map(items.map((i) => [i.id, i]));
-      return rows.flatMap((material) => (byId.has(material.item_id) ? [{ material, item: byId.get(material.item_id)! }] : []));
+      // An item in Trash isn't offered as material.
+      return rows.flatMap((material) => (byId.has(material.item_id) && !byId.get(material.item_id)!.deleted_at ? [{ material, item: byId.get(material.item_id)! }] : []));
     },
     async attachMaterial(presentationId: Id, itemId: Id, shared = false) {
       const have = await db.select("presentation_materials", { presentation_id: presentationId });

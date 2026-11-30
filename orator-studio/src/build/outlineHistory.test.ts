@@ -97,7 +97,7 @@ describe("materials (F-161)", () => {
     expect(await base.materialsOf(p.id)).toEqual([]);
     await last("undo");
     expect((await base.materialsOf(p.id)).map((m) => m.item.title)).toEqual(["Campus"]);
-    await base.removeLibraryItem(a.id); // removed from the Library: gone from materials too
+    await base.deleteLibraryItem(a.id); // in Trash: not offered as material
     expect(await base.materialsOf(p.id)).toEqual([]);
   });
 });

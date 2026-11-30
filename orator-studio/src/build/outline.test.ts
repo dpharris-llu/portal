@@ -55,7 +55,7 @@ describe("the outline (F-150, F-151)", () => {
     expect(ordered(await k.outlineOf(p.id)).map((s) => s.section.title)).toEqual(["Why", "The ask"]);
   });
 
-  it("adds, edits and removes, and a deleted presentation takes its outline", async () => {
+  it("adds, edits and removes, and a deleted presentation keeps its outline (0026: nothing is erased)", async () => {
     const { k, p } = await sample();
     const s = await k.addSection(p.id, "Close", false);
     const item = await k.addItem(s, { page_type: "assertion" });
@@ -63,8 +63,10 @@ describe("the outline (F-150, F-151)", () => {
     expect(needsWriting((await k.outlineOf(p.id)).items.find((i) => i.id === item.id)!)).toBe(false);
     await k.removeSection(s.id);
     expect((await k.outlineOf(p.id)).items.some((i) => i.id === item.id)).toBe(false);
+    const before = await k.outlineOf(p.id);
     await k.deletePresentation(p.id);
-    expect(await k.outlineOf(p.id)).toEqual({ sections: [], items: [] });
+    expect(await k.outlineOf(p.id)).toEqual(before);
+    expect((await k.listPresentations("deleted")).map((x) => x.id)).toEqual([p.id]);
   });
 });
 

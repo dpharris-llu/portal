@@ -112,7 +112,7 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    k.db.select("chats").then((c) => setRecent(c.sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, KEEP)), () => setRecent([]));
+    k.listChats().then((c) => setRecent(c.slice(0, KEEP)), () => setRecent([]));
     if (pid) describe(pid).then(setPres, () => setPres(null));
   }, [k, pid]);
   useEffect(() => {
@@ -130,8 +130,8 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
         if (!saved) return;
         setChat(saved);
         const list = [saved, ...recent.filter((c) => c.id !== saved.id)];
-        // Keep the last 20.
-        for (const old of list.slice(KEEP)) await k.db.remove("chats", { id: old.id });
+        // The last 20 are at hand; older ones are archived, never erased (0026).
+        for (const old of list.slice(KEEP)) await k.archiveChat(old.id).catch(() => undefined);
         setRecent(list.slice(0, KEEP));
       } catch {
         setNote("This chat couldn't be kept (run migration 0023); it works for now.");
@@ -219,13 +219,26 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
         {showRecent && (
           <ul className="chat-recent">
             {recent.map((c) => (
-              <li key={c.id}>
-                <button className="ghost" onClick={() => { setChat(c); setMessages(c.messages); setShowRecent(false); }}>
+              <li key={c.id} className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                <button className="ghost" style={{ flex: 1 }} onClick={() => { setChat(c); setMessages(c.messages); setShowRecent(false); }}>
                   <span>{c.title || "Untitled chat"}</span>
                   <span className="small muted">{new Date(c.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
                 </button>
+                <button
+                  className="small ghost"
+                  aria-label={`Move "${c.title || "Untitled chat"}" to Trash`}
+                  title="Move to Trash (it can be restored from Trash)"
+                  onClick={async () => {
+                    await k.deleteChat(c.id).catch(() => setNote("Couldn't move the chat to Trash (run migration 0026)."));
+                    setRecent((r) => r.filter((x) => x.id !== c.id));
+                    if (chat?.id === c.id) { setChat(null); setMessages([]); }
+                  }}
+                >
+                  ✕
+                </button>
               </li>
             ))}
+            <li className="small muted" style={{ padding: "6px 8px" }}>Older chats are archived; deleted ones are in <a href="/trash">Trash</a>.</li>
           </ul>
         )}
         <p className="small chat-note">The AI&apos;s general knowledge, to think with: not evidence. For a talk, find and check the source. No patient information.</p>

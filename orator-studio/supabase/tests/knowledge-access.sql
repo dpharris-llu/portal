@@ -187,3 +187,13 @@ do $$ begin
 end $$;
 reset role;
 select 'visits: server only';
+
+-- ARCHIVE AND TRASH (0026): moving to Trash keeps the row and records who
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+set role authenticated;
+insert into public.presentations (id, owner_id, title) values ('99999999-0026-0026-0026-000000000001', '11111111-1111-1111-1111-111111111111', 'Old duplicate');
+update public.presentations set deleted_at = now() where id = '99999999-0026-0026-0026-000000000001';
+select 'trash keeps it: ' || title || ', deleted by owner: ' || (deleted_by = '11111111-1111-1111-1111-111111111111') from public.presentations where id = '99999999-0026-0026-0026-000000000001';
+update public.presentations set deleted_at = null where id = '99999999-0026-0026-0026-000000000001';
+select 'restored: ' || (deleted_at is null and deleted_by is null) from public.presentations where id = '99999999-0026-0026-0026-000000000001';
+reset role;

@@ -5,6 +5,7 @@
  * and everyone can use. Upload files, add links (video by link only), give
  * images alt text and credit, and keep an image as evidence when it is one.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Drawer } from "@/components/Drawer";
@@ -32,15 +33,17 @@ export default function LibraryPage() {
   const [admin, setAdmin] = useState(false);
   const [me, setMe] = useState<string | null>(null);
   const online = Boolean(browserSupabase());
+  // Archived items are out of sight unless asked for (0026); Trash is its own page.
+  const [archived, setArchived] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setItems(await k.listLibrary());
+      setItems(await k.listLibrary(archived ? "archived" : "active"));
     } catch (e) {
       setItems([]);
       setError(e instanceof Error && /library_items/.test(e.message) ? "The Library isn't set up in the database yet: run supabase/migrations/0013_library.sql in the Supabase SQL Editor." : e instanceof Error ? e.message : String(e));
     }
-  }, [k]);
+  }, [k, archived]);
   useEffect(() => {
     void load();
     void k.userId().then(setMe).catch(() => undefined);
@@ -162,6 +165,8 @@ export default function LibraryPage() {
           <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as LibraryKind | "all")} style={{ width: "auto" }}>
             {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
+          <label className="inline small"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived</label>
+          <Link href="/trash" className="small">Trash</Link>
         </div>
         {tags.length > 0 && (
           <div className="row small" style={{ gap: 6 }}>

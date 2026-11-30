@@ -5,7 +5,7 @@
  * see where I've been"). Starting a new one, exploring an idea, importing a
  * from PowerPoint (which makes a presentation) and the demo presentation come first.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
@@ -40,11 +40,15 @@ export default function BuildHome() {
   const [hasPages, setHasPages] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Archive and Trash (0026): the list shows one shelf at a time.
+  const [shelf, setShelf] = useState<"active" | "archived">("active");
+  const first = useRef(true);
+  const [moved, setMoved] = useState<{ id: string; title: string; how: "archived" | "unarchived" | "deleted" } | null>(null);
 
   const load = useCallback(async () => {
     try {
       // Last edited: the details, the outline or the pages, whichever changed last.
-      const ps = await k.listPresentations();
+      const ps = await k.listPresentations(shelf);
       const [items, decks] = await Promise.all([
         ps.length ? k.db.select("outline_items", { presentation_id: ps.map((p) => p.id) }).catch(() => []) : [],
         getRepo().list().catch(() => []),
@@ -54,16 +58,38 @@ export default function BuildHome() {
       const last = (p: Presentation) => [p.updated_at, deckTime.get(pagesDeckId(p.id)) ?? "", ...items.filter((i) => i.presentation_id === p.id).map((i) => i.updated_at)].reduce((a, b) => (b > a ? b : a));
       const l = ps.map((p) => ({ ...p, updated_at: last(p) })).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
       setList(l);
-      if (!l.length) setCreating(true);
+      // A first visit with nothing yet opens the form; emptying the list by archiving or deleting doesn't.
+      if (!l.length && shelf === "active" && first.current) setCreating(true);
+      first.current = false;
       const f = await k.openFlags("presentation", l.map((p) => p.id));
       setFlags(f.reduce<Record<string, number>>((m, x) => ({ ...m, [x.object_id]: (m[x.object_id] ?? 0) + 1 }), {}));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [k]);
+  }, [k, shelf]);
   useEffect(() => {
     load();
   }, [load]);
+
+  /** Archive, unarchive or move to Trash, with an Undo. */
+  async function shelve(p: Presentation, how: "archived" | "unarchived" | "deleted") {
+    setError("");
+    try {
+      if (how === "deleted") await k.deletePresentation(p.id);
+      else await k.archivePresentation(p.id, how === "archived");
+      setMoved({ id: p.id, title: p.title, how });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error && /archived_at|deleted_at/.test(e.message) ? "Archive and Trash aren't set up in the database yet: run supabase/migrations/0026_soft_delete.sql." : e instanceof Error ? e.message : String(e));
+    }
+  }
+  async function undoMove() {
+    if (!moved) return;
+    if (moved.how === "deleted") await k.restorePresentation(moved.id);
+    else await k.archivePresentation(moved.id, moved.how === "unarchived");
+    setMoved(null);
+    await load();
+  }
 
   async function openStarter() {
     setBusy(true);
@@ -157,10 +183,24 @@ export default function BuildHome() {
         {error && <p className="notice" role="alert">{error}</p>}
         {/* While a new presentation is being described, the list stays out of the way (product owner). */}
         {!creating && <section className="stack" style={{ gap: 12 }}>
+          <div className="row" style={{ gap: 8 }}>
+            <div className="seg" role="tablist" aria-label="Which presentations">
+              <button role="tab" aria-selected={shelf === "active"} className={shelf === "active" ? "small primary" : "small"} onClick={() => setShelf("active")}>Active</button>
+              <button role="tab" aria-selected={shelf === "archived"} className={shelf === "archived" ? "small primary" : "small"} onClick={() => setShelf("archived")}>Archived</button>
+            </div>
+            <Link href="/trash" className="small">Trash</Link>
+          </div>
+          {moved && (
+            <p className="notice row" role="status" style={{ margin: 0 }}>
+              <span>&ldquo;{moved.title}&rdquo; {moved.how === "deleted" ? "moved to Trash" : moved.how === "archived" ? "archived" : "is back with your active presentations"}.</span>
+              <button className="small" onClick={() => void undoMove()}>Undo</button>
+              <button className="small ghost" onClick={() => setMoved(null)}>Close</button>
+            </p>
+          )}
           {list === null ? (
             <p className="small muted">Loading…</p>
           ) : list.length === 0 ? (
-            <p className="small muted">No presentations yet. Start one above.</p>
+            <p className="small muted">{shelf === "archived" ? "Nothing archived. Archive a presentation to put it out of sight without losing it." : "No presentations yet. Start one above."}</p>
           ) : (
             <div className="list-card">
               {list.map((p) => (
@@ -178,6 +218,12 @@ export default function BuildHome() {
                     ) : (
                       <button className="small primary" disabled title="Build its pages first">Present</button>
                     )}
+                    {shelf === "active" ? (
+                      <button className="small ghost" onClick={() => void shelve(p, "archived")} title="Out of sight, kept whole; it comes back any time from Archived">Archive</button>
+                    ) : (
+                      <button className="small ghost" onClick={() => void shelve(p, "unarchived")} title="Back with your active presentations">Unarchive</button>
+                    )}
+                    <button className="small ghost danger" onClick={() => void shelve(p, "deleted")} title="Move to Trash: nothing is erased, and it can be restored from Trash">Delete</button>
                   </span>
                 </div>
               ))}

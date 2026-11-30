@@ -37,7 +37,9 @@ Use only non-sensitive content: no patient information.
    union all
    select 'access_requests (run 0024)' where to_regclass('public.access_requests') is null
    union all
-   select 'page_visits (run 0025)' where to_regclass('public.page_visits') is null;
+   select 'page_visits (run 0025)' where to_regclass('public.page_visits') is null
+   union all
+   select 'presentations.deleted_at (run 0026)' where not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'presentations' and column_name = 'deleted_at');
    ```
 
    **Expect:** no rows. If any rows come back, stop and send them to me.
@@ -132,6 +134,12 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 54. **Build → Open the demo.** **Expect:** a short briefing with sections, cards, a chart whose two numbers are linked to facts, a poll, an approved knowledge check and a backup page.
 54b. In any presentation with linked evidence, open a **References** item's page and click **Fill from the evidence**. **Expect:** "N references, numbered in the order the talk first uses them", shared evenly across all its References pages (the starter: 23 on 5 pages), and the starter's in-text numbers match them ("1 in 277" cites [1]; Daniel 6:4 cites its own number).
 55. Open the Scientific Integrity starter's **Pages** and click **Save as PowerPoint** (top bar, beside Present). **Expect:** the button twirls ("Gathering images…", "Writing the PowerPoint…"), then "Scientific Integrity in the AI Era.pptx" downloads and a note says how many pages were saved and what PowerPoint shows differently (polls show their question and choices; knowledge-check answers are in the speaker notes). Open it in PowerPoint. **Expect:** the GHLA cover, navy section pages with the strip, every headline and text box editable, the Dratsch bar chart as a real PowerPoint chart (right-click → Edit Data), the cards as boxes, the references without bullets, and your speaker notes under each page.
+
+## 8b. Archive and Trash (3 min)
+
+56b. On Build, click **Delete** on a duplicate presentation. **Expect:** "… moved to Trash" with **Undo**; it leaves the list. Click **Archive** on another. **Expect:** "… archived"; **Archived** above the list shows it, with **Unarchive**.
+56c. Side menu → **Trash**. **Expect:** the deleted presentation with the date; **Restore** brings it back to Build, outline and pages whole. On its Plan page, **Move to Trash** shows "This presentation is in Trash. Nothing in it has been erased." with **Restore it**.
+56d. In the Library, open an item: **Archive** and **Move to Trash** (a page using the image still shows it). In Ask AI's **Recent chats**, ✕ moves a chat to Trash; chats beyond the last 20 are archived, listed at the bottom of Trash.
 
 ## 9. Cost (1 min)
 

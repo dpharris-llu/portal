@@ -9,7 +9,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Repo } from "@/knowledge/repo";
 import type { LibraryItem } from "@/knowledge/types";
-import { cleanUrl, fileUrl, looksLikeVideo, removeFile } from "./files";
+import { cleanUrl, fileUrl, looksLikeVideo } from "./files";
 import { Thumb } from "./Thumb";
 
 export function ItemEditor({ k, item, canEdit, onChanged, onRemoved }: { k: Repo; item: LibraryItem; canEdit: boolean; onChanged: () => void; onRemoved: () => void }) {
@@ -21,7 +21,6 @@ export function ItemEditor({ k, item, canEdit, onChanged, onRemoved }: { k: Repo
   const [evidence, setEvidence] = useState<{ from: string; shows: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [confirming, setConfirming] = useState(false);
   const isLink = item.kind === "link" || item.kind === "video";
 
   async function save() {
@@ -64,11 +63,12 @@ export function ItemEditor({ k, item, canEdit, onChanged, onRemoved }: { k: Repo
     }
   }
 
-  async function remove() {
+  /** Archive (or bring back), or move to Trash: never erased, and pages that use it still show it (0026). */
+  async function shelve(how: "archive" | "unarchive" | "trash") {
     setBusy(true);
     try {
-      await removeFile(item.storage_path);
-      await k.removeLibraryItem(item.id);
+      if (how === "trash") await k.deleteLibraryItem(item.id);
+      else await k.archiveLibraryItem(item.id, how === "archive");
       onRemoved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -117,15 +117,12 @@ export function ItemEditor({ k, item, canEdit, onChanged, onRemoved }: { k: Repo
         <div className="row">
           <button className="primary small" disabled={busy} onClick={save}>Save</button>
           <span className="spacer" />
-          {confirming ? (
-            <span className="discard-ask">
-              <span className="small">Remove it from the Library? Pages using it will show a missing image.</span>
-              <button className="small danger" onClick={remove}>Remove</button>
-              <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
-            </span>
+          {item.archived_at ? (
+            <button className="small ghost" disabled={busy} onClick={() => void shelve("unarchive")} title="Back into your Library">Unarchive</button>
           ) : (
-            <button className="small ghost danger" onClick={() => setConfirming(true)}>Remove</button>
+            <button className="small ghost" disabled={busy} onClick={() => void shelve("archive")} title="Out of sight in the Library; pages that use it still show it, and it comes back any time">Archive</button>
           )}
+          <button className="small ghost danger" disabled={busy} onClick={() => void shelve("trash")} title="Move to Trash: pages that use it still show it, and it can be restored from Trash">Move to Trash</button>
         </div>
       )}
 

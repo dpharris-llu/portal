@@ -991,3 +991,4 @@ span.working.moving { display: inline-flex; }
 .about-count-row div { display: grid; gap: 2px; }
 .about-count-row strong { font-family: var(--serif); font-size: 28px; color: var(--navy); line-height: 1; }
 .about-count-row span { font-size: 13px; color: var(--muted); }
+.seg { display: inline-flex; gap: 4px; }

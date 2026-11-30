@@ -27,7 +27,14 @@ describe("the Library (F-160)", () => {
     await k.updateLibraryItem(img.id, { alt: "The campus at dawn", credit: "My own", tags: ["campus"] });
     expect((await k.listLibrary()).map((i) => i.title)).toEqual(["Campus at dawn", "A made-up talk"]);
     expect((await k.listLibrary())[0]).toMatchObject({ alt: "The campus at dawn", credit: "My own", tags: ["campus"] });
-    await k.removeLibraryItem(img.id);
+    // Never erased (0026): Trash, then back.
+    await k.deleteLibraryItem(img.id);
+    expect(await k.listLibrary()).toHaveLength(1);
+    expect((await k.listLibrary("deleted")).map((i) => i.title)).toEqual(["Campus at dawn"]);
+    await k.restoreLibraryItem(img.id);
+    expect(await k.listLibrary()).toHaveLength(2);
+    await k.archiveLibraryItem(img.id);
+    expect((await k.listLibrary("archived")).map((i) => i.title)).toEqual(["Campus at dawn"]);
     expect(await k.listLibrary()).toHaveLength(1);
   });
 });

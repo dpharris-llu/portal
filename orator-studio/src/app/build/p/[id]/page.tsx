@@ -63,7 +63,17 @@ export default function PresentationPage() {
         <BuildSteps id={id} current="plan" />
       </TopBar>
       <main className="wide stack" style={{ gap: 24 }}>
-        <Details v={v} onSave={(patch) => run("Saving…", () => k.updatePresentation(id, patch))} onDelete={() => run("Deleting…", async () => { await k.deletePresentation(id); router.push("/build"); })} />
+        <Details
+          v={v}
+          onSave={(patch) => run("Saving…", () => k.updatePresentation(id, patch))}
+          onShelve={(how) =>
+            run(how === "trash" ? "Moving to Trash…" : how === "restore" ? "Restoring…" : "Saving…", async () => {
+              if (how === "trash") await k.deletePresentation(id);
+              else if (how === "restore") await k.restorePresentation(id);
+              else await k.archivePresentation(id, how === "archive");
+            })
+          }
+        />
         {busy && <Working>{busy}</Working>}
         {error && <p className="notice" role="alert">{error}</p>}
         {v.flags.length > 0 && (
@@ -84,17 +94,34 @@ export default function PresentationPage() {
   );
 }
 
-function Details({ v, onSave, onDelete }: { v: PresentationView; onSave: (p: PresentationDetails) => void; onDelete: () => void }) {
+/** Archive and Trash (0026): what can be done to the whole presentation. */
+type ShelveHow = "archive" | "unarchive" | "trash" | "restore";
+
+function Details({ v, onSave, onShelve }: { v: PresentationView; onSave: (p: PresentationDetails) => void; onShelve: (how: ShelveHow) => void }) {
   const p = v.presentation;
   const [draft, setDraft] = useState(() => draftOf(p));
   const [open, setOpen] = useState(!p.purpose && !p.audience);
-  const [confirming, setConfirming] = useState(false);
   const saved = draftOf(p);
   const changed = JSON.stringify(detailsOf(draft)) !== JSON.stringify(detailsOf(saved));
   const type = typeOf(p.kind);
   return (
     <header className="stack" style={{ gap: 8 }}>
-      <p className="eyebrow">{type.name}</p>
+      {p.deleted_at ? (
+        <p className="notice row" style={{ margin: 0 }}>
+          <span>This presentation is in Trash. Nothing in it has been erased.</span>
+          <button className="small primary" onClick={() => onShelve("restore")}>Restore it</button>
+        </p>
+      ) : p.archived_at ? (
+        <p className="notice row" style={{ margin: 0 }}>
+          <span>This presentation is archived: out of your active list, kept whole.</span>
+          <button className="small primary" onClick={() => onShelve("unarchive")}>Unarchive</button>
+        </p>
+      ) : null}
+      <div className="row" style={{ alignItems: "baseline" }}>
+        <p className="eyebrow" style={{ flex: 1 }}>{type.name}</p>
+        {!p.deleted_at && !p.archived_at && <button className="small ghost" onClick={() => onShelve("archive")} title="Out of sight, kept whole; it comes back any time from Build → Archived">Archive</button>}
+        {!p.deleted_at && <button className="small ghost danger" onClick={() => onShelve("trash")} title="Move to Trash: nothing is erased, and it can be restored from Trash">Move to Trash</button>}
+      </div>
       <h1 style={{ margin: 0 }}>{p.title}</h1>
       {!open && (
         <p className="small" style={{ margin: 0 }}>
@@ -109,16 +136,6 @@ function Details({ v, onSave, onDelete }: { v: PresentationView; onSave: (p: Pre
           <div className="row">
             <button className="small primary" disabled={!changed} onClick={() => { onSave(detailsOf(draft)); setOpen(false); }}>Save details</button>
             <button className="small ghost" onClick={() => { setDraft(saved); setOpen(false); }}>{changed ? "Cancel" : "Close"}</button>
-            <span className="spacer" />
-            {confirming ? (
-              <span className="discard-ask">
-                <span className="small">Delete this presentation? Your Body of Knowledge stays as it is.</span>
-                <button className="small danger" onClick={onDelete}>Delete</button>
-                <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
-              </span>
-            ) : (
-              <button className="small ghost danger" onClick={() => setConfirming(true)}>Delete presentation</button>
-            )}
           </div>
         </div>
       )}

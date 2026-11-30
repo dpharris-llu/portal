@@ -131,7 +131,20 @@ export interface AssertionFact {
   created_at: string;
 }
 
-export interface Presentation {
+/**
+ * Archive and Trash (0026): nothing the person owns is erased by the app.
+ * Archived: out of sight, back any time. Deleted: in Trash, back from there.
+ */
+export interface Shelved {
+  archived_at?: string | null;
+  deleted_at?: string | null;
+  deleted_by?: Id | null;
+}
+export type Shelf = "active" | "archived" | "deleted";
+/** Which shelf a row is on: Trash wins over Archived. */
+export const shelfOf = (r: Shelved): Shelf => (r.deleted_at ? "deleted" : r.archived_at ? "archived" : "active");
+
+export interface Presentation extends Shelved {
   /** The room may save it with their notes, for a week after a live session (0022). */
   room_can_save?: boolean;
   id: Id;
@@ -314,7 +327,7 @@ export interface OutlineItemFact {
 
 /** The Library (0013): images, files and links that aren't evidence (F-160). */
 export type LibraryKind = "image" | "file" | "link" | "video";
-export interface LibraryItem {
+export interface LibraryItem extends Shelved {
   id: Id;
   owner_id: Id | null;
   /** A person's own, or the LLU library (added by administrators, used by everyone). */
@@ -404,7 +417,7 @@ export interface ChatMessage {
   /** Three follow-up questions suggested with the answer. */
   followUps?: string[];
 }
-export interface Chat {
+export interface Chat extends Shelved {
   id: Id;
   owner_id: Id;
   title: string;

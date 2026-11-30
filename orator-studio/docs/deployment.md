@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Archive and Trash (0026)
+
+Run `supabase/migrations/0026_soft_delete.sql` once in the SQL Editor. Presentations, Library items and Ask AI chats are no longer erased by the app: Archive puts one out of sight (Build → Archived; the Library's "Show archived"), Delete moves it to Trash (side menu → Trash), and both come back. The database records who deleted it. Trash keeps things forever for now; an administrator's Purge (for mistakes such as patient information) comes later. Before it's run, Archive and Delete say to run it. Safe to run twice.
+
 ## Visits to About (0025)
 
 Run `supabase/migrations/0025_about_visits.sql` once in the SQL Editor. It counts visits to /about (administrators' own visits aren't counted; repeat visits from one browser within half an hour count once), names signed-in colleagues and personal links, and marks requests for a login link sent from About. Administrators see the counts at the foot of About and on People, where personal links are made. Only the server reads or writes these tables. Without it, About works and nothing is counted. Safe to run twice.
