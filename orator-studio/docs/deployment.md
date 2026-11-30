@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Topics on facts (0018)
+
+Run `supabase/migrations/0018_fact_topics.sql` once in the SQL Editor. It adds a list of topics to facts, and clears the topics given to assertions while testing (topics now belong to sources and facts). Safe to run twice. `scripts/make-setup-all.py` rebuilds `setup-all.sql` after a migration is added.
+
 ## Topics (0017)
 
 Run `supabase/migrations/0017_topics.sql` once in the SQL Editor. It adds a list of topics to sources and to outline items, and copies the names of any existing topic containers into it. It only adds columns, so nothing is lost, and it is safe to run twice.

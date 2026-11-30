@@ -1,7 +1,7 @@
 "use client";
 /**
  * Clicking a topic anywhere opens it in a drawer (product owner, November 30,
- * 2026: "so I don't lose my current context"): its assertions and sources, and
+ * 2026: "so I don't lose my current context"): its sources, its facts' assertions, and
  * what to do next. The page behind stays as it was. Where the topic was
  * clicked in a list, the drawer also offers to filter that list by it.
  *
@@ -74,8 +74,7 @@ function TopicDrawer({ name, onFilter, onClose }: { name: string; onFilter?: () 
     body = (
       <>
         <p className="small muted" style={{ margin: 0 }}>
-          {items.length} assertion{items.length === 1 ? "" : "s"} · {sources} source{sources === 1 ? "" : "s"}
-          {carried.length ? ` (${carried.length} carried up from assertions)` : ""}
+          {sources} source{sources === 1 ? "" : "s"} · {entry.facts.size} fact{entry.facts.size === 1 ? "" : "s"} · {items.length} assertion{items.length === 1 ? "" : "s"}
         </p>
         <div className="row">
           {onFilter && (
@@ -85,9 +84,25 @@ function TopicDrawer({ name, onFilter, onClose }: { name: string; onFilter?: () 
           <Link className="button small ghost" href={href}>Open the topic page</Link>
         </div>
 
-        <h3 className="section-h" style={{ marginBottom: 0 }}>Assertions</h3>
+        <h3 className="section-h" style={{ marginBottom: 0 }}>Sources</h3>
+        {sources === 0 ? (
+          <p className="small muted" style={{ margin: 0 }}>No source has this topic yet.</p>
+        ) : (
+          <div className="list-card">
+            {[...direct.map((s) => ({ s, up: false })), ...carried.map((s) => ({ s, up: true }))].map(({ s, up }) => (
+              <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row source-row">
+                <span className="title" style={{ fontSize: 15 }}>{s.title}</span>
+                <span className="source-meta">
+                  {[KIND_LABEL[s.kind], s.year, `${factCount.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}
+                  {up && <span className="source-flag navy">Through its facts</span>}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+        <h3 className="section-h" style={{ marginBottom: 0 }}>Assertions using its facts</h3>
         {items.length === 0 ? (
-          <p className="small muted" style={{ margin: 0 }}>No assertion has this topic yet. Give one in a presentation&apos;s Plan, and the topic carries up to the sources of its facts.</p>
+          <p className="small muted" style={{ margin: 0 }}>No assertion uses a fact with this topic yet.</p>
         ) : (
           [...byPres].map(([pid, list]) => (
             <div key={pid} className="stack" style={{ gap: 4 }}>
@@ -104,22 +119,6 @@ function TopicDrawer({ name, onFilter, onClose }: { name: string; onFilter?: () 
           ))
         )}
 
-        <h3 className="section-h" style={{ marginBottom: 0 }}>Sources</h3>
-        {sources === 0 ? (
-          <p className="small muted" style={{ margin: 0 }}>No source has this topic yet.</p>
-        ) : (
-          <div className="list-card">
-            {[...direct.map((s) => ({ s, up: false })), ...carried.map((s) => ({ s, up: true }))].map(({ s, up }) => (
-              <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row source-row">
-                <span className="title" style={{ fontSize: 15 }}>{s.title}</span>
-                <span className="source-meta">
-                  {[KIND_LABEL[s.kind], s.year, `${factCount.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}
-                  {up && <span className="source-flag navy">Carried up</span>}
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
       </>
     );
   }

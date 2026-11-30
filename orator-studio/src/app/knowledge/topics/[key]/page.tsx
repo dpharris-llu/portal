@@ -1,9 +1,9 @@
 "use client";
 /**
- * One topic (0017): everything labelled with it. The assertions that carry it
- * (by presentation), the sources given it directly, and the sources it was
- * carried up to from those assertions. Rename (or merge into another topic)
- * and remove work across everything you can change.
+ * One topic (0017, 0018): everything labelled with it. The sources given it
+ * directly or through their facts, then the assertions that use those facts
+ * (by presentation). Rename (or merge into another topic) and remove work
+ * across every source and fact you can change.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -105,8 +105,7 @@ export default function TopicPage() {
                   </form>
                 )}
                 <p className="lede">
-                  {view.groups.reduce((n, g) => n + g.items.length, 0)} assertion{entry.items.size === 1 ? "" : "s"} · {view.direct.length + view.carried.length} source{view.direct.length + view.carried.length === 1 ? "" : "s"}
-                  {view.carried.length ? ` (${view.carried.length} carried up from assertions)` : ""}
+                  {view.direct.length + view.carried.length} source{view.direct.length + view.carried.length === 1 ? "" : "s"} · {entry.facts.size} fact{entry.facts.size === 1 ? "" : "s"} · {entry.items.size} assertion{entry.items.size === 1 ? "" : "s"} using them
                 </p>
                 {renaming !== null && d.index.names.some((n) => topicKey(n) === topicKey(renaming) && topicKey(n) !== entry.key) && (
                   <p className="small">“{renaming.trim()}” is already a topic: renaming merges the two.</p>
@@ -129,10 +128,32 @@ export default function TopicPage() {
             </header>
             {busy && <p className="small" role="status">{busy}</p>}
 
+            <section className="stack" style={{ gap: 10 }} aria-labelledby="t-src">
+              <h2 id="t-src" className="section-h">Sources</h2>
+              {view.direct.length + view.carried.length === 0 ? (
+                <p className="small muted">No source has this topic yet.</p>
+              ) : (
+                <div className="list-card">
+                  {view.direct.map((s) => (
+                    <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
+                      <span className="title">{s.title}</span>
+                      <span className="meta">{[KIND_LABEL[s.kind], s.year, `${view.facts.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}</span>
+                    </Link>
+                  ))}
+                  {view.carried.map(({ s, from }) => (
+                    <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
+                      <span className="title">{s.title}</span>
+                      <span className="meta">{[KIND_LABEL[s.kind], s.year, `${view.facts.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}</span>
+                      <span className="pill">Through {from} of its fact{from === 1 ? "" : "s"}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
             <section className="stack" style={{ gap: 10 }} aria-labelledby="t-assert">
-              <h2 id="t-assert" className="section-h">Assertions</h2>
+              <h2 id="t-assert" className="section-h">Assertions using its facts</h2>
               {view.groups.length === 0 ? (
-                <p className="small muted">No assertion has this topic. Give one in a presentation&apos;s Plan, and its topic carries up to the sources of its facts.</p>
+                <p className="small muted">No assertion uses a fact with this topic yet. Give topics to facts on a source&apos;s page; an assertion linked to those facts shows them.</p>
               ) : (
                 view.groups.map((g) => (
                   <div key={g.pid} className="stack" style={{ gap: 4 }}>
@@ -150,28 +171,6 @@ export default function TopicPage() {
               )}
             </section>
 
-            <section className="stack" style={{ gap: 10 }} aria-labelledby="t-src">
-              <h2 id="t-src" className="section-h">Sources</h2>
-              {view.direct.length + view.carried.length === 0 ? (
-                <p className="small muted">No source has this topic yet.</p>
-              ) : (
-                <div className="list-card">
-                  {view.direct.map((s) => (
-                    <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
-                      <span className="title">{s.title}</span>
-                      <span className="meta">{[KIND_LABEL[s.kind], s.year, `${view.facts.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}</span>
-                    </Link>
-                  ))}
-                  {view.carried.map(({ s, from }) => (
-                    <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
-                      <span className="title">{s.title}</span>
-                      <span className="meta">{[KIND_LABEL[s.kind], s.year, `${view.facts.get(s.id) ?? 0} facts`].filter(Boolean).join(" · ")}</span>
-                      <span className="pill">Carried up from {from} assertion{from === 1 ? "" : "s"}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </section>
           </>
         )}
       </main>

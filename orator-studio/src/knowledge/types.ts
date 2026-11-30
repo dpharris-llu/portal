@@ -38,7 +38,7 @@ export interface Source {
   page_labels: Record<string, string>;
   annotation: string;
   annotation_by: "author" | "claude" | null;
-  /** Topics given to the source directly (0017); it also inherits its assertions' topics, worked out when read. */
+  /** Topics given to the source directly (0017); it also shows its facts' topics, worked out when read. */
   topics: string[];
   is_public: boolean;
   copied_from: Id | null;
@@ -61,6 +61,8 @@ export interface Fact {
   page: number | null;
   /** True when the app checked the quote (and its numbers) against the source. */
   checked: boolean;
+  /** Topics of this fact (0018); they roll up to its source and across to assertions it supports. */
+  topics: string[];
   status: Status;
   discard_reason: string | null;
   created_at: string;
@@ -290,7 +292,7 @@ export interface OutlineItem {
   /** What the item is for; Claude's when it suggested the item. */
   intent: string;
   minutes: number | null;
-  /** Topics (0017): labels, several each; they carry up to the sources of the item's facts. */
+  /** Unused since 0018: an assertion's topics come from its linked facts. */
   topics: string[];
   suggested_by: "author" | "claude";
   /** Set once saved to the Topic Library: the assertion it was filed as. */

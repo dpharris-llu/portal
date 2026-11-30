@@ -1,6 +1,6 @@
 "use client";
 /**
- * Every topic in use (0017), with how many assertions and sources carry it.
+ * Every topic in use (0017, 0018), with how many sources and facts carry it.
  * A topic is a label: open one to see everything labelled with it.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import { obviousDuplicates, type MergeGroup } from "@/ai/suggestTopics";
 import { suggestMerges } from "@/ai/topicsClient";
 import { claudeAvailable } from "@/ai/analysis-client";
 
-const uses = (t: TopicEntry) => t.items.size + t.sources.size;
+const uses = (t: TopicEntry) => t.facts.size + t.sources.size;
 
 export default function TopicsPage() {
   const k = knowledge();
@@ -76,14 +76,14 @@ export default function TopicsPage() {
           <div>
             <p className="eyebrow"><Link href="/knowledge">Body of Knowledge</Link></p>
             <h1>Topics</h1>
-            <p className="lede">Labels on your assertions and sources; each can have several. A topic given to an assertion carries up to the sources of its facts.</p>
+            <p className="lede">Labels on your sources and facts; each can have several. A source shows its facts' topics too, and an assertion shows the topics of the facts linked to it.</p>
           </div>
         </header>
         {error && <p className="notice" role="alert">{error}</p>}
         {topics === null ? (
           <p className="small muted">Loading…</p>
         ) : topics.length === 0 ? (
-          <p className="small muted">No topics yet. Add them to an assertion in a presentation&apos;s Plan, or to a source in the Body of Knowledge.</p>
+          <p className="small muted">No topics yet. Add them on a source&apos;s page in the Body of Knowledge, to the whole source or to single facts.</p>
         ) : (
           <>
             {(shownGroups.length > 0 || (canAsk && names.length > 1)) && (
@@ -115,7 +115,7 @@ export default function TopicsPage() {
                 return (
                   <Link key={t.key} href={`/knowledge/topics/${encodeURIComponent(t.key)}`} className="list-row">
                     <span className="title">{t.name}</span>
-                    <span className="meta">{t.items.size} assertion{t.items.size === 1 ? "" : "s"} · {sources} source{sources === 1 ? "" : "s"}</span>
+                    <span className="meta">{sources} source{sources === 1 ? "" : "s"} · {t.facts.size} fact{t.facts.size === 1 ? "" : "s"} · {t.items.size} assertion{t.items.size === 1 ? "" : "s"}</span>
                   </Link>
                 );
               })}

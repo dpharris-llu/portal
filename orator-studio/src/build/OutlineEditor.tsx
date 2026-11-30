@@ -17,8 +17,7 @@ import { OutlineSuggestion, outlinePrompt, requestFor, suggestionToDraft } from 
 import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "./pageTypes";
 import { halfMinutes, itemMinutes, needsWriting, ordered, totals, type Outline } from "./outline";
 import { paceOf } from "./presentationTypes";
-import { TopicPicker } from "@/components/TopicPicker";
-import { suggestTopics } from "@/ai/topicsClient";
+import { useTopicDrawer } from "@/components/TopicDrawer";
 
 export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
   const [o, setO] = useState<Outline | null>(null);
@@ -27,8 +26,8 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
   const [note, setNote] = useState("");
   const [canAsk, setCanAsk] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
-  const [known, setKnown] = useState<string[]>([]);
-  const [factText, setFactText] = useState<Map<string, string[]>>(new Map());
+  // An assertion's topics come from the facts linked to it (0018); shown, not edited, here.
+  const [itemTopics, setItemTopics] = useState<Map<string, string[]>>(new Map());
 
   const load = useCallback(async () => {
     try {
@@ -39,13 +38,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
   }, [k, p.id]);
   useEffect(() => {
     void load();
-    k.topicData().then((d) => {
-      setKnown(d.index.names);
-      const text = new Map(d.facts.map((f) => [f.id, f.text]));
-      const m = new Map<string, string[]>();
-      for (const l of d.links) if (text.has(l.fact_id)) m.set(l.item_id, [...(m.get(l.item_id) ?? []), text.get(l.fact_id)!]);
-      setFactText(m);
-    }, () => {});
+    k.topicData().then((d) => setItemTopics(d.index.byItem), () => {});
     claudeAvailable().then((t) => setCanAsk(Boolean(t)));
   }, [load]);
 
@@ -136,8 +129,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
                 minutes={t.sections[section.id] ?? 0}
                 pace={pace}
                 act={act}
-                known={[...new Set([...known, ...o.items.flatMap((i) => i.topics ?? [])])]}
-                ask={canAsk ? (item) => suggestTopics({ kind: "assertion", text: item.label, context: [p.title, p.purpose].filter(Boolean).join(". "), facts: (factText.get(item.id) ?? []).slice(0, 25), has: item.topics ?? [], known: [...new Set([...known, ...o.items.flatMap((i) => i.topics ?? [])])].slice(0, 300) }) : undefined}
+                itemTopics={itemTopics}
               />
             ))}
           </ol>
@@ -164,7 +156,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
 
 type Act = (label: string, f: () => Promise<unknown>) => Promise<void>;
 
-function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, known, ask }: { k: Repo; o: Outline; section: OutlineSection; items: OutlineItem[]; index: number; count: number; minutes: number; pace: number; act: Act; known: string[]; ask?: (item: OutlineItem) => Promise<string[]> }) {
+function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, itemTopics }: { k: Repo; o: Outline; section: OutlineSection; items: OutlineItem[]; index: number; count: number; minutes: number; pace: number; act: Act; itemTopics: Map<string, string[]> }) {
   const [title, setTitle] = useState(section.title);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => setTitle(section.title), [section.title]);
@@ -190,7 +182,7 @@ function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, 
       </div>
       <ol className="outline-items">
         {items.map((item, ii) => (
-          <ItemRow key={item.id} k={k} o={o} item={item} first={index === 0 && ii === 0} last={index === count - 1 && ii === items.length - 1} pace={pace} act={act} known={known} ask={ask} />
+          <ItemRow key={item.id} k={k} o={o} item={item} first={index === 0 && ii === 0} last={index === count - 1 && ii === items.length - 1} pace={pace} act={act} topics={itemTopics.get(item.id) ?? []} />
         ))}
       </ol>
       <button className="small ghost" onClick={() => act("Adding…", () => k.addItem(section, { page_type: "assertion" }))}>+ Add an item</button>
@@ -198,7 +190,8 @@ function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, 
   );
 }
 
-function ItemRow({ k, o, item, first, last, pace, act, known, ask }: { k: Repo; o: Outline; item: OutlineItem; first: boolean; last: boolean; pace: number; act: Act; known: string[]; ask?: (item: OutlineItem) => Promise<string[]> }) {
+function ItemRow({ k, o, item, first, last, pace, act, topics }: { k: Repo; o: Outline; item: OutlineItem; first: boolean; last: boolean; pace: number; act: Act; topics: string[] }) {
+  const drawer = useTopicDrawer();
   const [label, setLabel] = useState(item.label);
   const [mins, setMins] = useState(item.minutes ? String(item.minutes) : "");
   useEffect(() => setLabel(item.label), [item.label]);
@@ -231,8 +224,12 @@ function ItemRow({ k, o, item, first, last, pace, act, known, ask }: { k: Repo; 
           <input aria-label={`${type.name} label`} placeholder={item.intent || type.does} value={label} onChange={(e) => setLabel(e.target.value)} onBlur={saveLabel} />
         )}
         {item.intent && label && <span className="small muted">{item.suggested_by === "claude" ? "Suggested: " : ""}{item.intent}</span>}
-        {(isAssertion || (item.topics ?? []).length > 0) && (
-          <TopicPicker compact topics={item.topics ?? []} known={known} label="Topics of this item" suggest={ask && item.label.trim().length > 1 ? () => ask(item) : undefined} onChange={(topics) => act("Saving…", () => k.updateItem(item.id, { topics }))} />
+        {topics.length > 0 && (
+          <span className="source-topics" aria-label="Topics, from its facts">
+            {topics.map((t) => (
+              <button key={t} type="button" className="mini-topic" title="From the facts linked to it. See everything with this topic" onClick={() => drawer.open(t)}>{t}</button>
+            ))}
+          </span>
         )}
       </span>
       <input className="outline-mins" type="number" min={0.25} max={60} step={0.25} aria-label="Minutes" title="Minutes" placeholder={String(itemMinutes({ minutes: null }, pace))} value={mins} onChange={(e) => setMins(e.target.value)} onBlur={() => {

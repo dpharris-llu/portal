@@ -1,15 +1,16 @@
 /**
- * Topics as labels (0017; product owner, November 28–29, 2026). A topic is a
- * label, not a container: an assertion (outline item) or a source can carry
- * several. Topics carry up: a source inherits the topics of every assertion
- * that one of its facts is linked to (supports, qualifies or contradicts: the
- * source is about the topic whichever way it points). Inherited topics are
- * worked out here when read, never stored, so they can't drift.
+ * Topics as labels (0017, 0018; product owner, November 28–30, 2026). A topic
+ * is a label, not a container. **Topics belong to sources and facts**, never
+ * to assertions (November 30: copying an assertion's topics onto every source
+ * behind it was too aggressive). They roll up and across, worked out here when
+ * read, never stored, so they can't drift:
+ *   - a source shows its own topics plus those of its facts;
+ *   - an assertion (outline item) shows the topics of the facts linked to it.
  *
  * Names keep the author's capitalization ("WPV", "Sabbath rest"); two names
  * that differ only in case or spacing are the same topic.
  */
-import type { Fact, Id, OutlineItem, OutlineItemFact, Presentation, Source } from "./types";
+import type { Fact, Id, OutlineItem, OutlineItemFact, Source } from "./types";
 
 export const topicKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 export const cleanTopic = (name: string) => name.trim().replace(/\s+/g, " ").replace(/^#/, "").slice(0, 60);
@@ -31,7 +32,7 @@ export const parseTopics = (text: string, known: string[] = []) => text.split(/[
 export interface SourceTopics {
   /** Given to the source directly. */
   own: string[];
-  /** Carried up from assertions: topic → the items it came from. */
+  /** Rolled up from its facts: topic → the facts that carry it (topics it has directly are left out). */
   inherited: Map<string, Id[]>;
 }
 
@@ -40,13 +41,18 @@ export interface TopicEntry {
   key: string;
   /** Sources with the topic directly. */
   sources: Set<Id>;
-  /** Sources that inherit it (and don't have it directly). */
+  /** Sources that have it only through their facts. */
   inheritedSources: Set<Id>;
+  /** Facts with the topic. */
+  facts: Set<Id>;
+  /** Assertions (outline items) linked to a fact with the topic. */
   items: Set<Id>;
 }
 
 export interface TopicIndex {
   bySource: Map<Id, SourceTopics>;
+  /** Each assertion's topics, from its linked facts. */
+  byItem: Map<Id, string[]>;
   topics: Map<string, TopicEntry>;
   /** Every topic name in use, one spelling each, sorted. */
   names: string[];
@@ -55,12 +61,12 @@ export interface TopicIndex {
 export function topicIndex(input: { sources: Source[]; facts: Fact[]; items: OutlineItem[]; links: OutlineItemFact[] }): TopicIndex {
   const activeSources = input.sources.filter((s) => s.status === "active");
   const sourceIds = new Set(activeSources.map((s) => s.id));
-  const factSource = new Map(input.facts.filter((f) => f.status === "active" && sourceIds.has(f.source_id)).map((f) => [f.id, f.source_id]));
+  const facts = input.facts.filter((f) => f.status === "active" && sourceIds.has(f.source_id));
   const topics = new Map<string, TopicEntry>();
   const entry = (name: string) => {
     const key = topicKey(name);
     let e = topics.get(key);
-    if (!e) topics.set(key, (e = { name: cleanTopic(name), key, sources: new Set(), inheritedSources: new Set(), items: new Set() }));
+    if (!e) topics.set(key, (e = { name: cleanTopic(name), key, sources: new Set(), inheritedSources: new Set(), facts: new Set(), items: new Set() }));
     return e;
   };
 
@@ -71,28 +77,34 @@ export function topicIndex(input: { sources: Source[]; facts: Fact[]; items: Out
     for (const t of own) entry(t).sources.add(s.id);
   }
 
-  const itemTopics = new Map(input.items.filter((i) => (i.topics ?? []).length).map((i) => [i.id, i.topics]));
-  for (const i of input.items) for (const t of i.topics ?? []) if (cleanTopic(t)) entry(t).items.add(i.id);
-
-  for (const l of input.links) {
-    const names = itemTopics.get(l.item_id);
-    const sid = factSource.get(l.fact_id);
-    if (!names || !sid) continue;
-    const st = bySource.get(sid)!;
-    for (const name of names) {
-      const e = entry(name);
+  const factTopics = new Map<Id, TopicEntry[]>();
+  for (const f of facts) {
+    const list = (f.topics ?? []).filter((t) => cleanTopic(t)).map(entry);
+    if (!list.length) continue;
+    factTopics.set(f.id, list);
+    const st = bySource.get(f.source_id)!;
+    for (const e of list) {
+      e.facts.add(f.id);
       if (st.own.some((t) => topicKey(t) === e.key)) continue;
-      const from = st.inherited.get(e.name) ?? [];
-      if (!from.includes(l.item_id)) st.inherited.set(e.name, [...from, l.item_id]);
-      e.inheritedSources.add(sid);
+      st.inherited.set(e.name, [...(st.inherited.get(e.name) ?? []), f.id]);
+      e.inheritedSources.add(f.source_id);
+    }
+  }
+
+  const byItem = new Map<Id, string[]>();
+  for (const l of input.links) {
+    for (const e of factTopics.get(l.fact_id) ?? []) {
+      e.items.add(l.item_id);
+      const have = byItem.get(l.item_id) ?? [];
+      if (!have.includes(e.name)) byItem.set(l.item_id, [...have, e.name]);
     }
   }
 
   const names = [...topics.values()].map((e) => e.name).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
-  return { bySource, topics, names };
+  return { bySource, byItem, topics, names };
 }
 
-/** All of a source's topics, own first; inherited ones marked. */
+/** All of a source's topics, own first; those from its facts marked. */
 export function topicsOfSource(ix: TopicIndex, sourceId: Id): Array<{ name: string; inherited: boolean }> {
   const st = ix.bySource.get(sourceId);
   if (!st) return [];
@@ -100,12 +112,3 @@ export function topicsOfSource(ix: TopicIndex, sourceId: Id): Array<{ name: stri
 }
 
 export const hasTopic = (ix: TopicIndex, sourceId: Id, key: string) => topicsOfSource(ix, sourceId).some((t) => topicKey(t.name) === key);
-
-/** Where an inherited topic came from, in words: "your assertion “…” in Weekly rest". */
-export function inheritedFrom(itemIds: Id[], items: OutlineItem[], presentations: Pick<Presentation, "id" | "title">[]): Array<{ item: OutlineItem; presentation: string }> {
-  const titles = new Map(presentations.map((p) => [p.id, p.title]));
-  return itemIds.flatMap((id) => {
-    const item = items.find((i) => i.id === id);
-    return item ? [{ item, presentation: titles.get(item.presentation_id) || "Untitled presentation" }] : [];
-  });
-}

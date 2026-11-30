@@ -16,7 +16,7 @@ import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client
 import { KIND_LABEL } from "@/discover/labels";
 import { TopicPicker } from "@/components/TopicPicker";
 import { suggestTopics } from "@/ai/topicsClient";
-import { inheritedFrom, type TopicIndex } from "@/knowledge/topicLabels";
+import type { TopicIndex } from "@/knowledge/topicLabels";
 import type { OutlineItem, Presentation } from "@/knowledge/types";
 
 const where = (s: Source, page: number | null) => (page ? (s.page_labels?.[String(page)] ?? `p. ${page}`) : "");
@@ -159,12 +159,13 @@ export default function SourcePage() {
               onChange={(topics) => run("Saving…", () => k.updateSource(source.id, { topics }))}
               inherited={[...(topicInfo.index.bySource.get(source.id)?.inherited ?? new Map<string, string[]>())].map(([name, ids]) => ({
                 name,
-                title: `Carried up from ${inheritedFrom(ids, topicInfo.items, topicInfo.presentations).map((x) => `“${x.item.label || x.item.intent}” (${x.presentation})`).join("; ")}`,
+                title: `From ${ids.length} of its facts`,
               }))}
             />
-            {(topicInfo.index.bySource.get(source.id)?.inherited.size ?? 0) > 0 && (
-              <p className="small muted" style={{ margin: 0 }}>Outlined topics are carried up from assertions this source&apos;s facts are linked to; hover to see which.</p>
-            )}
+            <p className="small muted" style={{ margin: 0 }}>
+              Give topics to the whole source here, or to single facts below.
+              {(topicInfo.index.bySource.get(source.id)?.inherited.size ?? 0) > 0 && " Outlined topics come from its facts."}
+            </p>
           </section>
         )}
 
@@ -188,6 +189,9 @@ export default function SourcePage() {
                   <span>{f.kind !== "finding" && f.kind !== "note" && <span className={`finding-kind ${f.kind === "limitation" ? "limit" : ""}`}>{f.kind}</span>} {f.text}</span>
                   {f.quote && f.quote !== f.text && <span className="quote-line small">“{f.quote}” <span className="muted">{where(source, f.page)}</span></span>}
                   <span className={f.checked ? "verify ok" : "small muted"}>{f.checked ? "Checked against the source" : "Unchecked"}</span>
+                  {topicInfo && (mine || (f.topics ?? []).length > 0) && (
+                    <TopicPicker compact topics={f.topics ?? []} known={topicInfo.index.names} disabled={!mine} label="Topics of this fact" onChange={(topics) => run("Saving…", () => k.updateFact(f.id, { topics }))} />
+                  )}
                 </span>
                 {mine && <Discard label="Discard" onDiscard={(r) => run("Discarding…", () => k.discardFact(f.id, r))} />}
               </li>

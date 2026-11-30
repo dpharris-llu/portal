@@ -94,19 +94,19 @@ export function repo(db: Backend) {
       const key = topicKey(from);
       const swap = (list: string[]) => withTopic(list.filter((t) => topicKey(t) !== key), name, list);
       const me = await db.userId();
-      const [sources, items] = await Promise.all([db.select("sources", { owner_id: me }), db.select("outline_items")]);
+      const [sources, facts] = await Promise.all([db.select("sources", { owner_id: me }), db.select("facts", { owner_id: me })]);
       let n = 0;
       for (const s of sources) if ((s.topics ?? []).some((t) => topicKey(t) === key)) { await db.update("sources", { id: s.id }, { topics: swap(s.topics) }); n++; }
-      for (const i of items) if ((i.topics ?? []).some((t) => topicKey(t) === key)) { await db.update("outline_items", { id: i.id }, { topics: swap(i.topics) }); n++; }
+      for (const f of facts) if ((f.topics ?? []).some((t) => topicKey(t) === key)) { await db.update("facts", { id: f.id }, { topics: swap(f.topics) }); n++; }
       return n;
     },
-    /** Take a topic off everything you can change (inherited topics go with it). */
+    /** Take a topic off every source and fact you can change. */
     async removeTopic(name: string) {
       const key = topicKey(name);
       const me = await db.userId();
-      const [sources, items] = await Promise.all([db.select("sources", { owner_id: me }), db.select("outline_items")]);
+      const [sources, facts] = await Promise.all([db.select("sources", { owner_id: me }), db.select("facts", { owner_id: me })]);
       for (const s of sources) if ((s.topics ?? []).some((t) => topicKey(t) === key)) await db.update("sources", { id: s.id }, { topics: withoutTopic(s.topics, name) });
-      for (const i of items) if ((i.topics ?? []).some((t) => topicKey(t) === key)) await db.update("outline_items", { id: i.id }, { topics: withoutTopic(i.topics, name) });
+      for (const f of facts) if ((f.topics ?? []).some((t) => topicKey(t) === key)) await db.update("facts", { id: f.id }, { topics: withoutTopic(f.topics, name) });
     },
     discardSource: (id: Id, reason: string) => one(db.update("sources", { id }, { status: "discarded", discard_reason: reason })),
     restoreSource: (id: Id) => one(db.update("sources", { id }, { status: "active", discard_reason: null })),

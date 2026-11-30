@@ -826,3 +826,4 @@ button.topic-chip.inherited { cursor: pointer; font-family: inherit; min-height:
 @media (prefers-reduced-motion: reduce) {
   .drawer, .drawer-backdrop, .drawer-root.closing .drawer, .drawer-root.closing .drawer-backdrop { animation: none; }
 }
+button.mini-topic { cursor: pointer; font-family: inherit; min-height: 0; line-height: 1.5; }

@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0017). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0018). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -1554,3 +1554,17 @@ begin
     $q$;
   end if;
 end $$;
+
+-- ===== Part 2: migrations/0018_fact_topics.sql =====
+-- Topics belong to sources and facts, not assertions (product owner,
+-- November 30, 2026: copying an assertion's topics onto every source behind
+-- it was too aggressive). A source shows its own topics and those of its
+-- facts; an assertion shows the topics of the facts linked to it. Both are
+-- worked out when read. Topics given to assertions while testing are dropped
+-- (the product owner's choice); the column stays, unused, so older copies of
+-- the app don't fail. Safe to run more than once.
+
+alter table public.facts add column if not exists topics text[] not null default '{}';
+create index if not exists facts_topics_idx on public.facts using gin (topics);
+
+update public.outline_items set topics = '{}' where topics <> '{}';

@@ -121,7 +121,7 @@ export default function KnowledgePage() {
                     return (
                       <span className="source-topics">
                         {shownTopics.map((t) => (
-                          <button key={t.name} type="button" className={`mini-topic${t.inherited ? " inherited" : ""}`} title={t.inherited ? "Carried up from an assertion. See everything with this topic" : "See everything with this topic"} onClick={() => drawer.open(t.name, { onFilter: () => setTopic(topicKey(t.name)) })}>
+                          <button key={t.name} type="button" className={`mini-topic${t.inherited ? " inherited" : ""}`} title={t.inherited ? "From its facts. See everything with this topic" : "See everything with this topic"} onClick={() => drawer.open(t.name, { onFilter: () => setTopic(topicKey(t.name)) })}>
                             {t.name}
                           </button>
                         ))}
