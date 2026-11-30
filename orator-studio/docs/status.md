@@ -56,7 +56,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 | **No backwards compatibility while nothing is in real use** | Product owner, November 28, 2026: old addresses aren't kept; forwarding pages removed |
 | **Present and Engage merged, named Engage** | Product owner, November 28, 2026: engaging the room is the purpose of presenting. One Engage page: each presentation with Present and Present with the room (starts the audience session); after-the-talk results (F-158) will gather there |
 | **Menu: Build, Engage; then "Your collections": Library and Body of Knowledge** | Product owner, November 28, 2026: Build is now Curate; "we're discovering all along". Discover becomes the Body of Knowledge page (/knowledge), leading with your sources, then ways to add; Explore an idea moved into Build. Curate leaves the menu (its pages stay, reachable from links) |
-| **Topics become tags on assertions and sources** | Product owner, November 28, 2026: a topic is a label, not a container; an assertion can have several. Claude keeps tags tidy. **Tags trickle up** (November 29, 2026): tagging an assertion tags the sources whose facts support it; a source can also be tagged directly. Not built yet |
+| **Topics are labels on assertions and sources** | Product owner, November 28, 2026: a topic is a label, not a container; an assertion can have several. Claude keeps them tidy. **Topics carry up** (November 29, 2026): an assertion's topics go to the sources whose facts are linked to it; a source can also be given topics directly. **The word is "topics", not "tags"** (November 30, 2026). Step 1 built (migration 0017); Claude's suggestions and tidying are step 2 |
 | **Sharing is on presentations** | Product owner, November 28, 2026: can view, can comment, can edit; when other users are addressed |
 | **Minutes set a budget** | A pace per type (about 1 minute a page for lectures, 2 for board briefings); the outline warns when it runs over |
 | **Ingestion reads Office files in the browser** (.docx in sections at headings, .pptx per slide with speaker notes, .xlsx per sheet) | Sermons and lectures live in Word and PowerPoint; reading them in the browser keeps uploads private and needs no new library (the app already unzips PPTX). Quotes are checked against those parts like PDF pages. Old binary formats are saved as the newer ones first |
@@ -140,8 +140,10 @@ Paused for a change of direction; picked up again only when the product owner sa
 **Build**
 - [ ] Duplicate a presentation (a talk given many times: copy last year's and adapt it)
 
-**Tags (replacing topic containers)**
-- [ ] Tags on assertions and sources (several each); a topic page becomes a view of a tag (sources, facts, observations, assertions); Claude suggests tags and merges near-duplicates; tags trickle up from an assertion to the sources of the facts linked to it (shown as inherited, not stored as the source's own); move existing topics to tags; "Save to Topic Library" becomes tagging a section
+**Topics as labels (replacing topic containers)**
+- [x] Step 1 (November 30, 2026; migration 0017): topics on Plan items and sources (several each; capitalization kept, case and spacing ignored when matching); an assertion's topics carry up to the sources of the facts linked to it (any role: the source is about the topic whichever way it points), shown outlined as inherited and worked out when read, never stored; Body of Knowledge filters by topic and shows each source's topics; **Topics** page (all topics, with counts) and a page per topic (its assertions by presentation, sources given it directly, sources it carried up to); rename a topic everywhere, which merges it into an existing one of the same name; remove a topic from everything; existing topic containers copied in as labels
+- [ ] Step 2: Claude suggests topics for an assertion or source, and spots near-duplicates to merge ("WPV" and "Workplace violence")
+- [ ] Later: topics on a whole section ("Save to Topic Library" becomes this); retire the topic containers once nothing reads them
 
 **Other users**
 - [ ] Sharing a presentation: can view, can comment, can edit (replaces sharing topics); with collaborators' Claude limits (F-127)

@@ -38,6 +38,8 @@ export interface Source {
   page_labels: Record<string, string>;
   annotation: string;
   annotation_by: "author" | "claude" | null;
+  /** Topics given to the source directly (0017); it also inherits its assertions' topics, worked out when read. */
+  topics: string[];
   is_public: boolean;
   copied_from: Id | null;
   fetched_at: string | null;
@@ -288,6 +290,8 @@ export interface OutlineItem {
   /** What the item is for; Claude's when it suggested the item. */
   intent: string;
   minutes: number | null;
+  /** Topics (0017): labels, several each; they carry up to the sources of the item's facts. */
+  topics: string[];
   suggested_by: "author" | "claude";
   /** Set once saved to the Topic Library: the assertion it was filed as. */
   assertion_id: Id | null;

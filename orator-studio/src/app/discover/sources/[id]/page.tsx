@@ -14,6 +14,9 @@ import type { Fact, Source } from "@/knowledge/types";
 import { Annotation, annotatePrompt } from "@/ai/annotate";
 import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
 import { KIND_LABEL } from "@/discover/labels";
+import { TopicPicker } from "@/components/TopicPicker";
+import { inheritedFrom, type TopicIndex } from "@/knowledge/topicLabels";
+import type { OutlineItem, Presentation } from "@/knowledge/types";
 
 const where = (s: Source, page: number | null) => (page ? (s.page_labels?.[String(page)] ?? `p. ${page}`) : "");
 
@@ -42,6 +45,7 @@ export default function SourcePage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [hasClaude, setHasClaude] = useState(false);
+  const [topicInfo, setTopicInfo] = useState<{ index: TopicIndex; items: OutlineItem[]; presentations: Presentation[] } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -52,7 +56,10 @@ export default function SourcePage() {
       setSource(s);
       setAnnotation(s.annotation);
       setFacts(f.sort((a, b) => (a.page ?? 0) - (b.page ?? 0) || a.created_at.localeCompare(b.created_at)));
-      setUses(new Set(af.map((x) => x.assertion_id)).size);
+      const td = await k.topicData();
+      setTopicInfo(td);
+      const backed = new Set(td.links.filter((l) => f.some((x) => x.id === l.fact_id)).map((l) => l.item_id));
+      setUses(new Set(af.map((x) => x.assertion_id)).size + backed.size);
       setMe(user);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -126,6 +133,26 @@ export default function SourcePage() {
         </header>
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <p className="small" role="status">{busy}</p>}
+
+        {topicInfo && (
+          <section className="stack" style={{ gap: 6 }} aria-labelledby="topics-h">
+            <h2 id="topics-h" className="section-h">Topics</h2>
+            <TopicPicker
+              topics={source.topics ?? []}
+              known={topicInfo.index.names}
+              disabled={!mine}
+              label="Topics of this source"
+              onChange={(topics) => run("Saving…", () => k.updateSource(source.id, { topics }))}
+              inherited={[...(topicInfo.index.bySource.get(source.id)?.inherited ?? new Map<string, string[]>())].map(([name, ids]) => ({
+                name,
+                title: `Carried up from ${inheritedFrom(ids, topicInfo.items, topicInfo.presentations).map((x) => `“${x.item.label || x.item.intent}” (${x.presentation})`).join("; ")}`,
+              }))}
+            />
+            {(topicInfo.index.bySource.get(source.id)?.inherited.size ?? 0) > 0 && (
+              <p className="small muted" style={{ margin: 0 }}>Outlined topics are carried up from assertions this source&apos;s facts are linked to; hover to see which.</p>
+            )}
+          </section>
+        )}
 
         <section className="stack" style={{ gap: 8 }}>
           <h2 className="section-h">Annotation</h2>

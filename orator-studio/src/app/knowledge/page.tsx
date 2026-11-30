@@ -11,6 +11,7 @@ import { knowledge } from "@/knowledge/client";
 import type { Fact, Source, SourceKind } from "@/knowledge/types";
 import { refreshScripture } from "@/discover/refresh";
 import { KIND_LABEL } from "@/discover/labels";
+import { topicKey, topicsOfSource, type TopicIndex } from "@/knowledge/topicLabels";
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
@@ -23,12 +24,15 @@ export default function KnowledgePage() {
   const [kind, setKind] = useState<SourceKind | "all">("all");
   const [showDiscarded, setShowDiscarded] = useState(false);
   const [error, setError] = useState("");
+  const [index, setIndex] = useState<TopicIndex | null>(null);
+  const [topic, setTopic] = useState("");
 
   const load = useCallback(async () => {
     try {
       const s = await k.listSources("all");
       setSources(s);
       setFacts(await k.factsOf(s.map((x) => x.id)));
+      k.topicData().then((d) => setIndex(d.index), () => setIndex(null));
       return s;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -52,6 +56,7 @@ export default function KnowledgePage() {
   const shown = (sources ?? [])
     .filter((s) => (showDiscarded ? s.status === "discarded" : s.status === "active"))
     .filter((s) => kind === "all" || s.kind === kind)
+    .filter((s) => !topic || (index ? topicsOfSource(index, s.id).some((t) => topicKey(t.name) === topic) : true))
     .filter((s) => !filter.trim() || `${s.title} ${s.citation} ${s.annotation}`.toLowerCase().includes(filter.trim().toLowerCase()));
   const kinds = [...new Set((sources ?? []).filter((s) => s.status === "active").map((s) => s.kind))];
 
@@ -65,7 +70,10 @@ export default function KnowledgePage() {
             <h1>Body of Knowledge</h1>
             <p className="lede">Your sources and the facts drawn from them, each checked against its source and kept for every talk you give. Add to it in Discover: from trusted databases, your own files and knowledge, or your body of work.</p>
           </div>
-          <Link href="/discover" className="button primary">Add to it</Link>
+          <div className="row">
+            <Link href="/knowledge/topics" className="button">Topics</Link>
+            <Link href="/discover" className="button primary">Add to it</Link>
+          </div>
         </header>
 
         <section className="stack" style={{ gap: 12 }} aria-labelledby="bok-h">
@@ -80,6 +88,12 @@ export default function KnowledgePage() {
               <option value="all">All kinds</option>
               {kinds.map((x) => <option key={x} value={x}>{KIND_LABEL[x]}</option>)}
             </select>
+            {index && index.names.length > 0 && (
+              <select aria-label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)} style={{ width: "auto" }}>
+                <option value="">All topics</option>
+                {index.names.map((n) => <option key={n} value={topicKey(n)}>{n}</option>)}
+              </select>
+            )}
             <label className="inline small"><input type="checkbox" checked={showDiscarded} onChange={(e) => setShowDiscarded(e.target.checked)} /> Discarded</label>
           </div>
           {sources === null ? (
@@ -92,6 +106,11 @@ export default function KnowledgePage() {
                 <Link key={s.id} href={`/discover/sources/${s.id}`} className="list-row">
                   <span className="title">{s.title}</span>
                   <span className="meta">{[KIND_LABEL[s.kind], s.year, s.origin === "discovered" ? "discovered" : s.origin === "copied" ? "copied" : s.origin === "ingested" ? "ingested" : "yours", `${factCount.get(s.id) ?? 0} fact${factCount.get(s.id) === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span>
+                  {index && topicsOfSource(index, s.id).length > 0 && (
+                    <span className="topic-row">
+                      {topicsOfSource(index, s.id).map((t) => <span key={t.name} className={`topic-chip${t.inherited ? " inherited" : ""}`} style={{ paddingRight: 10 }} title={t.inherited ? "Carried up from an assertion" : undefined}>{t.name}</span>)}
+                    </span>
+                  )}
                   {s.access === "abstract" && <span className="pill">Abstract only</span>}
                   {s.is_public && <span className="pill navy">Public</span>}
                 </Link>

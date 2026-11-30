@@ -102,7 +102,7 @@ const uuid = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID
 function defaults(table: TableName, user: string): Row {
   const t = now();
   const base: Record<TableName, Row> = {
-    sources: { id: uuid(), owner_id: user, citation: "", short: "", url: null, year: null, design: null, sample: null, origin: "yours", access: null, ids: {}, page_labels: {}, annotation: "", annotation_by: null, is_public: false, copied_from: null, fetched_at: null, status: "active", discard_reason: null, created_at: t, updated_at: t },
+    sources: { id: uuid(), owner_id: user, citation: "", short: "", url: null, year: null, design: null, sample: null, origin: "yours", access: null, ids: {}, page_labels: {}, annotation: "", annotation_by: null, topics: [], is_public: false, copied_from: null, fetched_at: null, status: "active", discard_reason: null, created_at: t, updated_at: t },
     facts: { id: uuid(), owner_id: user, kind: "finding", quote: null, page: null, checked: false, status: "active", discard_reason: null, created_at: t, updated_at: t },
     topics: { id: uuid(), owner_id: user, description: "", keywords: [], created_at: t, updated_at: t },
     topic_relations: {},
@@ -120,7 +120,7 @@ function defaults(table: TableName, user: string): Row {
     ingest_jobs: { id: uuid(), owner_id: user, title: "Ingestion", status: "collecting", batch_id: null, method: null, estimate_usd: null, topics: null, error: null, created_at: t, updated_at: t },
     ingest_items: { id: uuid(), owner_id: user, citation: "", short: "", year: null, ids: {}, access: null, pages: null, page_labels: {}, referenced: [], status: "waiting", reading: null, shared: false, error: null, source_id: null, position: 0, created_at: t, updated_at: t },
     outline_sections: { id: uuid(), position: 0, title: "", section_page: true, topic_id: null, created_at: t },
-    outline_items: { id: uuid(), position: 0, page_type: "key_points", label: "", intent: "", minutes: null, suggested_by: "author", assertion_id: null, created_at: t, updated_at: t },
+    outline_items: { id: uuid(), position: 0, page_type: "key_points", label: "", intent: "", minutes: null, topics: [], suggested_by: "author", assertion_id: null, created_at: t, updated_at: t },
     outline_item_facts: { role: "supports", created_at: t },
     presentation_materials: { position: 0, shared: false, share_token: null, created_at: t },
     library_items: { id: uuid(), owner_id: user, scope: "personal", role: "illustration", title: "", tags: [], url: null, storage_path: null, mime: null, size_bytes: null, width: null, height: null, alt: "", credit: "", source_id: null, created_at: t, updated_at: t },

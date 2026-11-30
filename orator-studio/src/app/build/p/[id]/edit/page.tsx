@@ -133,6 +133,9 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
   // Select the first item once there is an outline.
   useEffect(() => {
     if (!sel && o?.sections.length) {
+      // A link can name the item to open (a topic's page links straight to an assertion).
+      const asked = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("item") : null;
+      if (asked && o.items.some((i) => i.id === asked)) return setSel({ kind: "item", id: asked });
       const first = ordered(o)[0];
       setSel(first.items[0] ? { kind: "item", id: first.items[0].id } : { kind: "section", id: first.section.id });
     }

@@ -6,6 +6,7 @@
  */
 import type { Backend } from "./backend";
 import { moveItem as planItemMove, moveSection as planSectionMove, type Outline } from "@/build/outline";
+import { cleanTopic, topicIndex, topicKey, withTopic, withoutTopic } from "./topicLabels";
 import type { Assertion, AssertionFact, DataConnection, Fact, Id, IngestItem, IngestJob, LibraryItem, LinkRole, PresentationMaterial, OutlineItem, OutlineItemFact, OutlineSection, ToExplore, Observation, Presentation, PresentationAssertion, PresentationTopic, ReviewFlag, Source, Topic, TopicSource } from "./types";
 
 export type NewFact = Pick<Fact, "text"> & Partial<Pick<Fact, "kind" | "quote" | "page" | "checked">>;
@@ -73,6 +74,40 @@ export function repo(db: Backend) {
     },
     addFacts: (sourceId: Id, facts: NewFact[]) => db.insert("facts", facts.map((x) => ({ ...x, source_id: sourceId }))),
     updateSource: (id: Id, patch: Partial<Source>) => one(db.update("sources", { id }, patch)),
+
+    // ---------- Topics (0017): labels on sources and assertions ----------
+    /** Everything the topics are worked out from: your sources and facts, and the outline items and links you can see. */
+    async topicData() {
+      const [sources, items, links, presentations] = await Promise.all([
+        db.select("sources", { status: "active" }),
+        db.select("outline_items"),
+        db.select("outline_item_facts"),
+        db.select("presentations"),
+      ]);
+      const facts = await db.select("facts", { source_id: sources.map((x) => x.id) });
+      return { sources, facts, items, links, presentations, index: topicIndex({ sources, facts, items, links }) };
+    },
+    /** Rename a topic everywhere you can change it; renaming to a topic in use merges the two. Returns how many things changed. */
+    async renameTopic(from: string, to: string) {
+      const name = cleanTopic(to);
+      if (!name) throw new Error("Give the topic a name.");
+      const key = topicKey(from);
+      const swap = (list: string[]) => withTopic(list.filter((t) => topicKey(t) !== key), name, list);
+      const me = await db.userId();
+      const [sources, items] = await Promise.all([db.select("sources", { owner_id: me }), db.select("outline_items")]);
+      let n = 0;
+      for (const s of sources) if ((s.topics ?? []).some((t) => topicKey(t) === key)) { await db.update("sources", { id: s.id }, { topics: swap(s.topics) }); n++; }
+      for (const i of items) if ((i.topics ?? []).some((t) => topicKey(t) === key)) { await db.update("outline_items", { id: i.id }, { topics: swap(i.topics) }); n++; }
+      return n;
+    },
+    /** Take a topic off everything you can change (inherited topics go with it). */
+    async removeTopic(name: string) {
+      const key = topicKey(name);
+      const me = await db.userId();
+      const [sources, items] = await Promise.all([db.select("sources", { owner_id: me }), db.select("outline_items")]);
+      for (const s of sources) if ((s.topics ?? []).some((t) => topicKey(t) === key)) await db.update("sources", { id: s.id }, { topics: withoutTopic(s.topics, name) });
+      for (const i of items) if ((i.topics ?? []).some((t) => topicKey(t) === key)) await db.update("outline_items", { id: i.id }, { topics: withoutTopic(i.topics, name) });
+    },
     discardSource: (id: Id, reason: string) => one(db.update("sources", { id }, { status: "discarded", discard_reason: reason })),
     restoreSource: (id: Id) => one(db.update("sources", { id }, { status: "active", discard_reason: null })),
     updateFact: (id: Id, patch: Partial<Fact>) => one(db.update("facts", { id }, patch)),
@@ -207,7 +242,7 @@ export function repo(db: Backend) {
       const have = await db.select("outline_items", { section_id: section.id });
       return one(db.insert("outline_items", [{ page_type: "key_points", ...item, presentation_id: section.presentation_id, section_id: section.id, position: have.reduce((n, i) => Math.max(n, i.position + 1), 0) }]));
     },
-    updateItem: (id: Id, patch: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes">>) => one(db.update("outline_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
+    updateItem: (id: Id, patch: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes" | "topics">>) => one(db.update("outline_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
     removeItem: (id: Id) => db.remove("outline_items", { id }),
     /** Put back a removed item exactly as it was, with its evidence links (undo). */
     async restoreItem(row: OutlineItem, links: OutlineItemFact[]) {
