@@ -59,6 +59,7 @@ export default function LoginPage() {
           {state === "error" && <p role="alert" className="error">{message}</p>}
         </form>
       )}
+      <p className="small"><Link href="/about">What is OratorStudio?</Link></p>
     </main>
   );
 }

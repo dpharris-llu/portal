@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Audience members join from phones without an account (A-01), and open shared materials' lasting links (F-163).
   const isPublic =
-    path.startsWith("/login") || path.startsWith("/auth") || path === "/join" || path.startsWith("/j/") || path.startsWith("/api/live/join/") || path.startsWith("/m/") || path.startsWith("/r/") || path.startsWith("/api/rooms/");
+    path.startsWith("/login") || path === "/about" || path.startsWith("/auth") || path === "/join" || path.startsWith("/j/") || path.startsWith("/api/live/join/") || path.startsWith("/m/") || path.startsWith("/r/") || path.startsWith("/api/rooms/");
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

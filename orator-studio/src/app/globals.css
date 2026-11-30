@@ -949,3 +949,8 @@ span.working.moving { display: inline-flex; }
 /* Save as PowerPoint: what was saved, and what PowerPoint shows differently */
 .pptx-report { position: fixed; right: 16px; top: 64px; z-index: 60; max-width: min(440px, calc(100vw - 32px)); display: grid; gap: 6px; justify-items: start; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-2); }
 .pptx-report ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+/* About: what OratorStudio is, open to anyone */
+.about { max-width: 980px; }
+.about-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.about-list { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 72ch; }
+.side-nav .side-about { margin-top: auto; }
