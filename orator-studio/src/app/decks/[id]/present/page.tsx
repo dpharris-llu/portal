@@ -79,6 +79,8 @@ function Presenter({ deck: base }: { deck: Deck }) {
   }, []);
   // Knowledge-check answers the presenter has revealed: shown on the screen, never sent to phones.
   const [revealed, setRevealed] = useState<string[]>([]);
+  // Polls whose results are on screen: hidden until the presenter shows them.
+  const [shownResults, setShownResults] = useState<string[]>([]);
   // The video playing (F-162): on the audience window when one is open, else on this screen.
   const [playing, setPlaying] = useState<string | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
@@ -169,11 +171,12 @@ function Presenter({ deck: base }: { deck: Deck }) {
       activePoll: live.view?.activePoll ?? null,
       join: live.creds ? { code: live.creds.code, host: window.location.host } : undefined,
       revealed,
+      shownResults,
       playing,
       screen: "presenter" as const,
       audienceOpen,
     }),
-    [live.view, live.creds, revealed, playing, audienceOpen],
+    [live.view, live.creds, revealed, shownResults, playing, audienceOpen],
   );
   const liveRef = useRef(liveInfo);
   liveRef.current = liveInfo;
@@ -342,7 +345,7 @@ function Presenter({ deck: base }: { deck: Deck }) {
               <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
             </div>
           )}
-          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
+          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} shownResults={shownResults} onShowResults={(id, show) => setShownResults((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
           {live.creds && base.meta.presentationId && (
             <label className="inline small save-switch" title="Everyone in the room can save the whole presentation (backup pages only if shown) with their own notes, for a week. Speaker notes and unrevealed answers are never included.">
               <input type="checkbox" checked={allowSave} onChange={(e) => void toggleSave(e.target.checked)} />

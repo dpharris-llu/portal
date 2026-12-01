@@ -9,6 +9,12 @@ export interface LiveInfo {
   join?: { code: string; host: string };
   /** Knowledge checks whose answer the presenter has revealed (block ids). */
   revealed?: string[];
+  /**
+   * Polls whose results the presenter has put on screen (block ids). Results
+   * stay hidden until then, so the room answers without following the crowd
+   * (product owner, December 2026). Present only while presenting.
+   */
+  shownResults?: string[];
   /** The video playing (its block id), started by the presenter. */
   playing?: string | null;
   /** Where this view is: the presenter's own screen, or the audience window. */

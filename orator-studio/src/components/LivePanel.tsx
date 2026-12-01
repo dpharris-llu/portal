@@ -34,6 +34,8 @@ export function LivePanel({
   dispatch,
   revealed = [],
   onReveal,
+  shownResults = [],
+  onShowResults,
   materialsShared,
   onShareMaterials,
 }: {
@@ -45,12 +47,47 @@ export function LivePanel({
   /** Knowledge checks whose answer is shown on screen; toggled by the presenter. */
   revealed?: string[];
   onReveal?: (blockId: string, show: boolean) => void;
+  /** Polls whose results are on screen; toggled by the presenter (hidden until then). */
+  shownResults?: string[];
+  onShowResults?: (blockId: string, show: boolean) => void;
   /** Materials sent to the phones (F-163); undefined when the deck isn't a presentation's pages. */
   materialsShared?: { count: number; skipped: number } | null;
   onShareMaterials?: () => Promise<void>;
 }) {
   const { creds, view, status, error, start, end, act } = live;
   const polls = (liveSlide?.blocks ?? []).filter((b): b is PollBlock => b.type === "poll");
+  const readyPoll = (p: PollBlock) =>
+    Boolean(p.question.trim() && !(p.check && (!p.check.approved || p.check.correct < 0)) && (!(p.poll === "choice" || p.poll === "ranking") || p.options.filter((o) => o.trim()).length >= 2));
+
+  // A poll opens when its page comes up and closes a few seconds after you move on, so
+  // someone still answering isn't cut off (product owner, December 2026: "Each poll must be
+  // opened up individually. Is that by design?"). Your choice is kept in this browser.
+  const [autoOpen, setAutoOpen] = useState(true);
+  useEffect(() => {
+    try {
+      setAutoOpen(localStorage.getItem("orator-poll-auto") !== "off");
+    } catch {}
+  }, []);
+  const activePoll = view?.activePoll ?? null;
+  const activeRef = useRef(activePoll);
+  activeRef.current = activePoll;
+  const pageKey = liveSlide?.id ?? null;
+  useEffect(() => {
+    if (!autoOpen || !creds) return;
+    const first = polls.find(readyPoll);
+    if (first) {
+      if (activeRef.current !== first.id) void act({ type: "openPoll", spec: pollSpec(first) });
+      return;
+    }
+    // No poll on this page: close the one left open on the page before, after a grace period.
+    if (!activeRef.current) return;
+    const leaving = activeRef.current;
+    const t = setTimeout(() => {
+      if (activeRef.current === leaving) void act({ type: "closePoll" });
+    }, 10000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey, autoOpen, creds?.id]);
 
   const questions = view?.questions ?? [];
   const pending = questions.filter((q) => q.status === "pending");
@@ -166,12 +203,21 @@ export function LivePanel({
       )}
       {(polls.length > 0 || view?.activePoll) && (
         <div className="stack" style={{ gap: 6 }}>
-          <strong className="small">Polls</strong>
+          <div className="row small" style={{ alignItems: "center" }}>
+            <strong style={{ flex: 1 }}>Polls</strong>
+            <label className="inline small muted" title="A poll opens when its page comes up, and closes ten seconds after you move on">
+              <input type="checkbox" checked={autoOpen} onChange={(e) => { setAutoOpen(e.target.checked); try { localStorage.setItem("orator-poll-auto", e.target.checked ? "on" : "off"); } catch {} }} /> Open with their page
+            </label>
+          </div>
           {polls.map((p) => {
             const isOpen = view?.activePoll === p.id;
             const unapproved = Boolean(p.check && (!p.check.approved || p.check.correct < 0));
-            const ready = p.question.trim() && !unapproved && (!(p.poll === "choice" || p.poll === "ranking") || p.options.filter((o) => o.trim()).length >= 2);
+            const ready = readyPoll(p);
             const shown = revealed.includes(p.id);
+            const resultsShown = shownResults.includes(p.id) || shown;
+            // Short-text answers appear as you approve them: approving is showing.
+            const gated = p.poll !== "text";
+            const count = view?.results[p.id]?.total ?? 0;
             return (
               <div key={p.id} className="row small">
                 <span style={{ flex: 1 }}>
@@ -179,8 +225,13 @@ export function LivePanel({
                   {p.question || "Untitled poll"}
                   {unapproved && <span className="muted"> (not approved in Build yet)</span>}
                 </span>
+                {gated && onShowResults && (isOpen || count > 0) && (
+                  <button aria-pressed={resultsShown} disabled={shown} onClick={() => onShowResults(p.id, !resultsShown)}>
+                    {resultsShown ? "Hide results" : `Show results${count ? ` (${count})` : ""}`}
+                  </button>
+                )}
                 {isOpen ? (
-                  <button onClick={() => act({ type: "closePoll" })}>Close poll</button>
+                  <button onClick={() => { void act({ type: "closePoll" }); if (gated) onShowResults?.(p.id, true); }}>Close poll</button>
                 ) : (
                   <button className="primary" disabled={!ready} onClick={() => act({ type: "openPoll", spec: pollSpec(p) })}>Open poll</button>
                 )}
@@ -189,6 +240,7 @@ export function LivePanel({
                     aria-pressed={shown}
                     onClick={() => {
                       onReveal(p.id, !shown);
+                      if (!shown) onShowResults?.(p.id, true);
                       // Phones learn the answer only now, to tell each person whether they were right.
                       const spec = pollSpec(p);
                       const correct = p.options.slice(0, p.check!.correct).filter((o) => o.trim()).length;

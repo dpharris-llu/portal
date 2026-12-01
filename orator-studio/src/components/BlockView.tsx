@@ -177,7 +177,9 @@ function ChoicePollView({ block, theme }: { block: PollBlock; theme: Theme }) {
     </div>
   ) : null;
 
-  if (!r || r.total === 0) {
+  // Results stay off the screen until the presenter shows them (or reveals a check's answer).
+  const hidden = block.poll !== "text" && live.shownResults !== undefined && !live.shownResults.includes(block.id) && !revealed;
+  if (!r || r.total === 0 || hidden) {
     return (
       <div className="b-poll">
         {head}
