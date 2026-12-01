@@ -205,6 +205,14 @@ function chartFrom(pkg: Package, chartPath: string, fileName: string): ChartBloc
   const stacked = /stacked/i.test(child(bar, "c:grouping")?.attrs.val ?? "");
   const across = child(bar, "c:barDir")?.attrs.val === "bar";
   const kind = pie ? "pie" : bar ? (stacked && kids(bar, "c:ser").length > 1 ? "stacked" : across ? "hbar" : "bar") : "line";
+  // PowerPoint draws bars across from the bottom up unless the category axis is reversed ("maxMin"): with
+  // its default, the last category is at the top. Keep the order as it was seen, top to bottom.
+  const orientation = child(child(plot, "c:catAx"), "c:scaling");
+  const bottomUp = across && child(orientation, "c:orientation")?.attrs.val !== "maxMin";
+  if (bottomUp) {
+    labels.reverse();
+    for (const s of series) s.values.reverse();
+  }
   return {
     id: newId("b"),
     type: "chart",

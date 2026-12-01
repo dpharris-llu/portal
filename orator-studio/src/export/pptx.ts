@@ -88,9 +88,25 @@ export function contain(img: { width: number; height: number }, box: { x: number
  */
 export function columnWidths(b: { header: string[]; rows: string[][] }, total: number): number[] {
   const n = Math.max(b.header.length, ...b.rows.map((r) => r.length), 1);
-  const need = Array.from({ length: n }, (_, i) => Math.min(40, Math.max(6, ...[b.header[i] ?? "", ...b.rows.map((r) => r[i] ?? "")].map((t) => t.length))));
+  const cells = (i: number) => [b.header[i] ?? "", ...b.rows.map((r) => r[i] ?? "")];
+  const need = Array.from({ length: n }, (_, i) => Math.min(40, Math.max(6, ...cells(i).map((t) => t.length))));
+  // A column is never narrower than its longest word, so words aren't broken mid-word ("Analyz-e").
+  const word = Array.from({ length: n }, (_, i) => Math.max(4, ...cells(i).flatMap((t) => t.split(/\s+/)).map((w) => w.length)));
   const sum = need.reduce((a, x) => a + x, 0);
-  return need.map((x) => Math.round(((total * x) / sum) * 100) / 100);
+  const widths = need.map((x) => (total * x) / sum);
+  const floor = word.map((w) => Math.min(total * 0.45, w * 0.11 + 0.15));
+  // Columns below their longest word take the room from the widest columns.
+  let short = 0;
+  widths.forEach((w, i) => { if (w < floor[i]) { short += floor[i] - w; widths[i] = floor[i]; } });
+  while (short > 0.001) {
+    const spare = widths.map((w, i) => w - floor[i]);
+    const most = spare.indexOf(Math.max(...spare));
+    if (spare[most] <= 0) break;
+    const take = Math.min(short, spare[most]);
+    widths[most] -= take;
+    short -= take;
+  }
+  return widths.map((x) => Math.round(x * 100) / 100);
 }
 
 /** Number format for a chart's value labels. */

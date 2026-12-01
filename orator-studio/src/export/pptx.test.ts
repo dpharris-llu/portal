@@ -79,3 +79,12 @@ describe("Save as PowerPoint: tables and bars across (a tester's deck)", () => {
     expect(Math.min(...w)).toBeGreaterThan(0.5);
   });
 });
+
+describe("table columns never break a word", () => {
+  it("keeps a column at least as wide as its longest word, taking room from the widest", async () => {
+    const { columnWidths } = await import("./pptx");
+    const w = columnWidths({ header: ["Stage", "Your time", "Your attention", "Your perspective"], rows: [["Communicate", "Write first; reread every edit", "Check every reference and every changed claim", "The claims and voice are yours; AI is never an author"]] }, 5);
+    expect(w[0]).toBeGreaterThanOrEqual(11 * 0.11 + 0.15 - 0.01);
+    expect(w.reduce((a, x) => a + x, 0)).toBeCloseTo(5, 1);
+  });
+});
