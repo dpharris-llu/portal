@@ -721,7 +721,7 @@ Migration decides adoption. Nobody will rebuild ten years of decks, so PPTX impo
 | Security | Role-based access and audit log of views, edits, exports, and AI calls | 1 |
 | Privacy | Documents used as data sources are read in the browser and not uploaded; their figures go to AI only where sensitivity labels allow | .3 |
 | Privacy | No training on customer content; configurable data retention; data export and deletion on request | 1 |
-| Privacy | Version .3 uses non-sensitive content only. A HIPAA agreement with the host, or a move to Azure, is required before patient information may appear; student data is handled for FERPA | 1 |
+| Privacy | Version .3 uses non-sensitive content only: nothing that could identify a patient, student or employee (aggregate figures are fine). A HIPAA agreement with the host, or a move to Azure, is required before patient information may appear; student data is handled for FERPA | 1 |
 | Compliance | VPAT and HECVAT documentation prepared before first external sale | 3 |
 | Compliance | SOC 2 Type I within 12 months of first customer, Type II after | 3 |
 | Scalability | Multi-tenant design from the start, even with one tenant | .3 |

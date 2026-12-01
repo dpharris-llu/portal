@@ -12,7 +12,7 @@ Everything below has been tested only in the development sandbox. The sandbox ca
 - the WPV report;
 - a large phone photo (5 MB or more).
 
-Use only non-sensitive content: no patient information.
+Use only non-sensitive content: nothing that could identify a patient, student or employee. Aggregate figures are fine.
 
 **Before each session:** do a hard reload (**Ctrl+Shift+R**, or **Cmd+Shift+R** on a Mac). A tab left open keeps running the previous version of the site.
 

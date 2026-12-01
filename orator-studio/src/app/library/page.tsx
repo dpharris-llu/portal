@@ -123,7 +123,7 @@ export default function LibraryPage() {
                 Upload images or files
                 <input type="file" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
               </label>
-              <span className="small muted">Images are brought to projector quality (1920 pixels at most) and their hidden details, such as location, removed. Files up to 50 MB. No patient images or identifiable patient information.</span>
+              <span className="small muted">Images are brought to projector quality (1920 pixels at most) and their hidden details, such as location, removed. Files up to 50 MB. Nothing that could identify a patient, student or employee.</span>
             </div>
             <form className="row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void addLink(); }}>
               <label style={{ flex: "2 1 260px" }}>
@@ -144,7 +144,7 @@ export default function LibraryPage() {
               <p>The Library keeps videos as links, so they play smoothly from wherever they&apos;re hosted. To use your own:</p>
               <ol>
                 <li><strong>Trim it first</strong> on your phone or computer: short clips (under two minutes) hold a room best.</li>
-                <li><strong>Check permission.</strong> Everyone recognizable in it should have agreed to it being shown. Never patients or identifiable patient information.</li>
+                <li><strong>Check permission.</strong> Everyone recognizable in it should have agreed to it being shown. Never patients, and nothing that could identify a patient, student or employee.</li>
                 <li>
                   <strong>Upload it where it plays by link:</strong> <strong>Panopto</strong>, LLU&apos;s video service: in the video&apos;s Share settings, choose who can watch. People at LLU can sign in to see it; for an audience from outside LLU, choose the link option your department allows. Or YouTube as <em>Unlisted</em> (anyone with the link can watch; it isn&apos;t listed or searchable; <em>Private</em> won&apos;t play for your audience), or Vimeo with link-only privacy.
                 </li>

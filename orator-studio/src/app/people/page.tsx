@@ -27,7 +27,7 @@ function invitationText(email: string, firstName: string, site: string, from: st
         ? `To sign in, open this link and click "Sign in to OratorStudio": ${link}\nIt works once, within a day. After that you stay signed in on that computer; if you're ever signed out, ask me for a new link. No password is needed.`
         : `To sign in: go to ${site}/login?email=${encodeURIComponent(email)} and click "Email me a sign-in link". The link arrives at ${email}. No password is needed.`,
       ``,
-      `Your presentations are private to you unless you share them.`,
+      `Your presentations are private to you unless you share them. For now it's for non-sensitive content only: nothing that could identify a patient, student or employee (aggregate figures are fine).`,
       ``,
       from ? `— ${from}` : ``,
     ].join("\n"),

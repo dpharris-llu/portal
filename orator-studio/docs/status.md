@@ -177,4 +177,4 @@ Paused for a change of direction; picked up again only when the product owner sa
 
 - The development sandbox reaches outside sites only through its allow list (environment settings → Network access). Added so far: OpenAlex, Data Commons, API.Bible, the NLT API, The Passion Translation, EGW Writings, Adventist news sites, GitHub raw files, STEPBible.
 - Fixtures in tests are made up. Personal data (for example the credit card statements discussed early on) never goes into the repository, the demo or outside services.
-- Version .3 is for non-sensitive content only.
+- Version .3 is for non-sensitive content only: nothing that could identify a patient, student or employee (December 1, 2026: students and employees added; aggregate figures are fine).

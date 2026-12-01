@@ -164,7 +164,7 @@ export default function AboutPage() {
         <h2 id="data" style={{ margin: 0 }}>Your work and your data</h2>
         <ul className="about-list">
           <li><strong>Private by default.</strong> Each person has their own space; nobody sees your presentations unless you present them.</li>
-          <li><strong>Non-sensitive content only, for now.</strong> This early version is not for patient images or identifiable patient information.</li>
+          <li><strong>Non-sensitive content only, for now.</strong> This early version is not for anything that could identify a patient, student or employee: no names, ID numbers, records, or photos of patients. Aggregate figures (&ldquo;277 students flagged&rdquo;) are fine.</li>
           <li><strong>A copy is yours.</strong> Save any presentation as an editable PowerPoint at any time.</li>
         </ul>
       </section>

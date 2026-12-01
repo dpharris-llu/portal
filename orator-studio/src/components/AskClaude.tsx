@@ -241,7 +241,7 @@ function ChatDrawer({ onClose }: { onClose: () => void }) {
             <li className="small muted" style={{ padding: "6px 8px" }}>Older chats are archived; deleted ones are in <a href="/trash">Trash</a>.</li>
           </ul>
         )}
-        <p className="small chat-note">The AI&apos;s general knowledge, to think with: not evidence. For a talk, find and check the source. No patient information.</p>
+        <p className="small chat-note">The AI&apos;s general knowledge, to think with: not evidence. For a talk, find and check the source. Nothing that could identify a patient, student or employee.</p>
 
         <div className="chat-log" aria-live="polite">
           {messages.length === 0 && (
