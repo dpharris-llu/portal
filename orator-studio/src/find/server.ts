@@ -7,6 +7,7 @@ import "server-only";
 import type { Candidate, LandscapeSection, Provider, SearchOptions } from "./types";
 import { EUROPEPMC_BASE, europePmcFullTextUrl, europePmcSearchUrl, jatsPages, parseEuropePmc } from "./europepmc";
 import { CTGOV_BASE, ctGovSearchUrl, ctGovTerms, parseCtGov } from "./clinicaltrials";
+import { bestMatch, cleanDoi, type Cited } from "./citeMatch";
 import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openAlexWorksByAuthorUrl, openAlexWorksByIdsUrl, parseAuthors, parseOpenAlex, type Author } from "./openalex";
 import { STANDARD_IDS } from "./catalog";
 import { ERIC_BASE, ericSearchUrl, parseEric } from "./eric";
@@ -377,4 +378,27 @@ export async function worksByIds(by: "doi" | "openalex", ids: string[], fetchImp
     out.push(...parseOpenAlex(await oaJson(openAlexWorksByIdsUrl(openalex(), by, clean.slice(i, i + 50), oaKey(), fields), fetchImpl)));
   }
   return out;
+}
+
+/**
+ * References named on a page, looked up (see citeMatch.ts): by DOI exactly,
+ * otherwise by title on OpenAlex, kept only when the title nearly matches.
+ */
+export async function resolveCited(cites: Cited[], fetchImpl?: typeof fetch): Promise<{ found: Array<{ cite: Cited; candidate: Candidate; how: "doi" | "title" }>; missing: Cited[] }> {
+  const found: Array<{ cite: Cited; candidate: Candidate; how: "doi" | "title" }> = [];
+  const missing: Cited[] = [];
+  const dois = cites.map((c) => cleanDoi(c.doi)).filter(Boolean);
+  const byDoi = dois.length ? await worksByIds("doi", dois, fetchImpl).catch(() => [] as Candidate[]) : [];
+  for (const cite of cites.slice(0, 12)) {
+    const doi = cleanDoi(cite.doi);
+    const hit = doi ? byDoi.find((c) => (c.doi ?? "").toLowerCase() === doi) : undefined;
+    if (hit) {
+      found.push({ cite, candidate: hit, how: "doi" });
+      continue;
+    }
+    const m = cite.title ? bestMatch(cite, await searchOpenAlex(cite.title, { pageSize: 5 }, fetchImpl).catch(() => [])) : null;
+    if (m) found.push({ cite, candidate: m, how: "title" });
+    else missing.push(cite);
+  }
+  return { found, missing };
 }

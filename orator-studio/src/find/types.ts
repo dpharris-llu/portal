@@ -51,7 +51,7 @@ export const PROVIDERS: Record<Provider, { name: string; covers: string }> = {
 
 /** One part of the discovery landscape (F-020). */
 export interface LandscapeSection {
-  key: "strongest" | "newest" | "allfields" | "ongoing" | "reports" | "news";
+  key: "cited" | "strongest" | "newest" | "allfields" | "ongoing" | "reports" | "news";
   title: string;
   note: string;
   results: Candidate[];

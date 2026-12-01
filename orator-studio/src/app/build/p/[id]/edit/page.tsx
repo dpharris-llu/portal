@@ -13,6 +13,7 @@ import { TopBar } from "@/components/TopBar";
 import { BuildSteps } from "@/build/BuildSteps";
 import { SlideView, type ArrangeControls } from "@/components/SlideView";
 import { align, distribute, freeze, nudge, type Align } from "@/layout/arrange";
+import { pageContext } from "@/build/pageContext";
 import { BlockEdit } from "@/components/InPlace";
 import { frameFor, type Frame } from "@/layout/frame";
 import { BlockEditor } from "@/components/BlockEditor";
@@ -441,6 +442,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                     onClaude={() => claudeDraft(page ?? draftItemPage(item, p, o), evidenceFor(item.id, ev))}
                     startFinding={findFor === item.id}
                     pageFigures={page ? figuresOnPage(page.blocks) : []}
+                    page={page ? pageContext(page) : undefined}
                   />
                 )}
                 onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}

@@ -45,15 +45,31 @@ export const DiscoverPlan = z.object({
   words: z.string().max(300),
   note: z.string().max(600),
   sources: z.array(z.object({ id: z.string().max(40), use: z.boolean(), why: z.string().max(300) })).max(20),
+  /** References the page already names (in its words or speaker notes), to look up before searching. */
+  cited: z.array(z.object({ title: z.string().max(400).optional(), doi: z.string().max(200).optional(), authors: z.string().max(300).optional(), year: z.string().max(10).optional() })).max(12).optional(),
 });
 export type DiscoverPlan = z.infer<typeof DiscoverPlan>;
 
-export function discoverPlanPrompt(o: { topic: string; purpose: string; thesis: string }): string {
+/** The page the evidence is for: its headline, its words and its speaker notes. */
+export const PageContext = z.object({ headline: z.string().max(400), text: z.string().max(3000), notes: z.string().max(4000) });
+export type PageContext = z.infer<typeof PageContext>;
+
+export function discoverPlanPrompt(o: { topic: string; purpose: string; thesis: string; page?: PageContext }): string {
   const live = LIVE.map((s) => `- ${s.id}: ${s.name} (${s.owner}). Covers: ${s.covers}.`).join("\n");
   const planned = CATALOG.filter((s) => s.status === "planned").map((s) => s.name).join(", ");
   return [
     "Plan the discovery searches for an author building an evidence-based presentation.",
     `Topic: ${o.topic}`,
+    // A page's headline is usually a claim ("history predicts, early contact works"), not a topic; the subject is in its words and notes (a tester's search, December 2026).
+    ...(o.page && (o.page.text || o.page.notes)
+      ? [
+          "",
+          "The page this evidence is for. Its headline is the author's claim, not a topic: search for the page's SUBJECT (the population, setting, intervention and outcome its words and notes are about), never for the wording of the claim.",
+          `Headline: ${o.page.headline}`,
+          o.page.text ? `On the page: ${o.page.text}` : "",
+          o.page.notes ? `Speaker notes: ${o.page.notes}` : "",
+        ].filter(Boolean)
+      : []),
     `Purpose: ${o.purpose || "not stated"}`,
     `Message so far: ${o.thesis || "none yet"}`,
     "",
@@ -66,6 +82,9 @@ export function discoverPlanPrompt(o: { topic: string; purpose: string; thesis: 
     "3. broader: the same PubMed search without its narrowest concept (population or setting), for when the exact topic has no reviews. Leave it out if the search has only one concept.",
     "4. words: plain keywords for OpenAlex and ClinicalTrials.gov (3 to 8 words, no brackets or field tags).",
     "5. note: one sentence on what the searches target.",
-    'Reply with only JSON: {"query":"...","broader":"...","words":"...","note":"...","sources":[{"id":"pubmed","use":true,"why":"..."}]}',
+    o.page
+      ? "6. cited: every published work the page's words or speaker notes already name (a reference, \"Smith et al. 2021\", a title, a DOI), up to 12: its title as written or as you are sure it is, its DOI only if the page gives it, the authors and year as given. Don't invent a title or DOI you can't see or aren't certain of; leave the field out instead. An empty list if none."
+      : "",
+    `Reply with only JSON: {"query":"...","broader":"...","words":"...","note":"...","sources":[{"id":"pubmed","use":true,"why":"..."}]${o.page ? ',"cited":[{"title":"...","doi":"","authors":"...","year":"..."}]' : ""}}`,
   ].join("\n");
 }

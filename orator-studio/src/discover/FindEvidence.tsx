@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from "react";
 import type { Candidate, LandscapeSection } from "@/find/types";
-import { DiscoverPlan, discoverPlanPrompt } from "@/ai/search";
+import { DiscoverPlan, discoverPlanPrompt, type PageContext } from "@/ai/search";
+import type { Cited } from "@/find/citeMatch";
 import { askClaudeFor, claudeAvailable, type Transport } from "@/ai/analysis-client";
 import { CATALOG, cleanSelection, LIVE, sourceName } from "@/find/catalog";
 import { knowledge } from "@/knowledge/client";
@@ -87,7 +88,14 @@ function ResultCard({ c, kept, busy, onKeep, onOriginal, deferred }: { c: Candid
 }
 
 /** `onKept` gets the kept source and its facts. */
-export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?: string; kept: Set<string>; onKept: (s: Source, facts: Fact[]) => void; onSearched?: (topic: string) => void }) {
+export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
+  start?: string;
+  /** The page the evidence is for: its headline, words and notes plan the search, and references it names are looked up first. */
+  page?: PageContext;
+  kept: Set<string>;
+  onKept: (s: Source, facts: Fact[]) => void;
+  onSearched?: (topic: string) => void;
+}) {
   const k = knowledge();
   const [want, setWant] = useState(start);
   const [transport, setTransport] = useState<Transport | null | undefined>(undefined);
@@ -233,11 +241,12 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
     let wide = edited ? broader : "";
     let plain = edited ? words : "";
     let s = scope;
+    let cites: Cited[] = [];
     try {
       if (!q && transport) {
         setBusy("Claude is choosing where to search and writing the searches…");
         try {
-          const req = { topic, purpose: "", thesis: "" };
+          const req = { topic, purpose: "", thesis: "", ...(page && (page.text || page.notes) ? { page } : {}) };
           const { value } = await askClaudeFor({
             prompt: discoverPlanPrompt(req),
             parse: (raw) => {
@@ -260,14 +269,31 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
             s = cleanSelection(value.sources.filter((x) => x.use).map((x) => x.id));
             setScope(s);
           }
+          cites = value.cited ?? [];
         } catch {
           q = topic;
         }
       }
       if (!q) q = topic;
       if (!plain) plain = topic;
-      setBusy(`Searching ${s.map(sourceName).join(", ")}…`);
-      const { sections } = await post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: q, words: topic, plain, sources: s, ...(wide ? { broader: wide } : {}) });
+      setBusy(cites.length ? `Looking up the ${cites.length === 1 ? "work" : `${cites.length} works`} this page already cites, and searching ${s.map(sourceName).join(", ")}…` : `Searching ${s.map(sourceName).join(", ")}…`);
+      const [found, landscape] = await Promise.all([
+        cites.length ? post<{ found: Array<{ cite: Cited; candidate: Candidate; how: "doi" | "title" }>; missing: Cited[] }>("/api/sources/cited", { cites: cites.slice(0, 12) }).catch(() => null) : Promise.resolve(null),
+        post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: q, words: topic, plain, sources: s, ...(wide ? { broader: wide } : {}) }),
+      ]);
+      // The works the page already names come first: matched by DOI, or by a title that is nearly the same words.
+      const citedSection: LandscapeSection[] = found && (found.found.length || found.missing.length)
+        ? [{
+            key: "cited",
+            title: "Already cited on this page",
+            note: [
+              found.found.length ? `Found ${found.found.length} of the ${found.found.length + found.missing.length} works named in this page's words or speaker notes (${found.found.some((f) => f.how === "title") ? "matched by DOI or by title; check each is the one you meant" : "matched by DOI"}).` : "",
+              found.missing.length ? `Not found: ${found.missing.map((m) => [m.authors, m.year, m.title].filter(Boolean).join(", ")).join("; ")}. Add it with its DOI (Add your own), or search for it by its title.` : "",
+            ].filter(Boolean).join(" "),
+            results: found.found.map((f) => ({ ...f.candidate, badges: [f.how === "doi" ? "Matched by DOI" : "Matched by title", ...f.candidate.badges] })),
+          }]
+        : [];
+      const sections = [...citedSection, ...landscape.sections];
       setSections(sections);
       setShownFrom(null);
       const record: SearchRecord = { kind: "search", topic, query: q, ...(wide ? { broader: wide } : {}), words: plain, ...(note ? { note } : {}), sources: s, by: edited ? "author" : transport ? "claude" : "author", at: new Date().toISOString(), counts: sections.map((x) => ({ key: x.key, title: x.title, n: x.results.length })), sections };

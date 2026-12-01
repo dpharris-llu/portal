@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Drawer } from "@/components/Drawer";
 import { FindEvidence } from "@/discover/FindEvidence";
+import type { PageContext } from "@/ai/search";
 import type { Fact, LinkRole, OutlineItem, OutlineSection, Source } from "@/knowledge/types";
 import type { Repo } from "@/knowledge/repo";
 import { evidenceLine, numberIn, type Evidence } from "./fromEvidence";
@@ -27,7 +28,9 @@ export function queryFor(item: Pick<OutlineItem, "label" | "intent">, sectionTit
 
 const whereOf = (fact: Fact, source?: Source) => [source?.short || source?.title, fact.page !== null && fact.page !== undefined ? source?.page_labels?.[String(fact.page)] ?? `p. ${fact.page}` : ""].filter(Boolean).join(", ");
 
-export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint, startFinding, pageFigures = [] }: {
+export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint, startFinding, pageFigures = [], page }: {
+  /** The item's page, when it has one: Find evidence plans from its words and notes and looks up what it cites. */
+  page?: PageContext;
   /** The figures already on this item's page, to start Our data from. */
   pageFigures?: string[];
   heading?: string;
@@ -119,7 +122,8 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
       {finding && (
         <Drawer title={`Find evidence: ${query}`} onClose={() => setFinding(false)}>
           <p className="small muted" style={{ marginTop: 0 }}>What you keep goes into your Body of Knowledge and is linked to this item.</p>
-          <FindEvidence start={query} kept={new Set()} onKept={(s, facts) => void linked(facts, s.short || s.title)} />
+          {page && (page.text || page.notes) && <p className="small muted" style={{ marginTop: 0 }}>The search is planned from this page&apos;s words and speaker notes, not only its headline; works the page already cites are looked up first.</p>}
+          <FindEvidence start={query} page={page} kept={new Set()} onKept={(s, facts) => void linked(facts, s.short || s.title)} />
         </Drawer>
       )}
       {picking && (
