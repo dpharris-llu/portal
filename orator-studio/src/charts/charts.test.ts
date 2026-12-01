@@ -59,3 +59,21 @@ describe("drawing (Observable Plot options)", () => {
     expect(lo).toBeLessThan(1);
   });
 });
+
+describe("a live poll's results (December 2026, first live talk)", () => {
+  const poll: ChartBlock = { id: "p", type: "chart", chart: "bar", keepOrder: true, labels: ["Nothing yet", "Summarize or explain an article", "Draft or polish writing", "Answer a clinical question", "Analyze data or write code", "Find references"], series: [{ name: "Responses", values: [0, 1, 0, 0, 0, 0] }], alt: "" };
+  it("turns on its side when the answers are too long to sit under their columns, keeping their order", () => {
+    const o = plotOptions(poll, getTheme("llu"));
+    expect((o.y as { domain: string[] }).domain).toEqual(poll.labels);
+    expect(o.marginLeft).toBeGreaterThan(100);
+  });
+  it("stays upright with short labels", () => {
+    const o = plotOptions({ ...poll, labels: ["Yes", "No", "Unsure"], series: [{ name: "Responses", values: [1, 2, 3] }] }, getTheme("llu"));
+    expect((o.x as { domain: string[] }).domain).toEqual(["Yes", "No", "Unsure"]);
+  });
+  it("writes 19.8%, not 19.80%", () => {
+    expect(valueText(19.8, "percent")).toBe("19.8%");
+    expect(valueText(45.5, "percent")).toBe("45.5%");
+    expect(valueText(80, "percent")).toBe("80%");
+  });
+});

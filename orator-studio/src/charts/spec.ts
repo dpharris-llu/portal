@@ -32,7 +32,8 @@ export function fmt(v: number): string {
 /** A value as it is labeled on the chart. */
 export function valueText(v: number, unit?: ChartBlock["unit"]): string {
   if (unit === "currency") return `${v < 0 ? "-$" : "$"}${fmt(Math.abs(v))}`;
-  if (unit === "percent") return `${fmt(v)}%`;
+  // 19.8%, not 19.80%: a percentage keeps only the decimals it has.
+  if (unit === "percent") return `${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
   return fmt(v);
 }
 

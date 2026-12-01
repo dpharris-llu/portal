@@ -188,7 +188,12 @@ export function plotOptions(b: ChartBlock, theme: Theme, size: { width: number; 
       };
     }
     case "bar":
-    default:
+    default: {
+      // Labels too long to sit under their columns (a poll's answers, say) would run into each other:
+      // turn the chart on its side, labels on the left, in the order given.
+      const group = size.width / Math.max(1, b.labels.length);
+      const longest = Math.max(0, ...b.labels.map((l) => l.length * font * 0.56));
+      if (longest > group * 0.95) return plotOptions({ ...b, chart: "hbar", keepOrder: true }, theme, size);
       return {
         ...common,
         marginBottom: 50,
@@ -206,6 +211,7 @@ export function plotOptions(b: ChartBlock, theme: Theme, size: { width: number; 
           ...ref.map((r) => Plot.ruleY([r], { stroke: theme.text, strokeDasharray: "6,4" })),
         ],
       };
+    }
   }
 }
 
