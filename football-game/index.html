@@ -24,7 +24,7 @@ h1{font:400 clamp(24px,4vw,34px)/1.05 Graduate,Georgia,serif;margin:0}
 header p{margin:0;color:var(--dim);font-size:14px}
 .stage{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--edge);background:#123a1c;touch-action:none;user-select:none;-webkit-user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hud{position:absolute;left:10px;top:10px;display:flex;border-radius:8px;overflow:hidden;font:400 15px Graduate,serif;box-shadow:0 2px 0 #0006;pointer-events:none;max-width:calc(100% - 20px);flex-wrap:wrap}
+.hud{position:absolute;left:10px;top:10px;display:flex;border-radius:8px;overflow:hidden;font:400 15px Graduate,serif;box-shadow:0 2px 0 #0006;pointer-events:none;max-width:calc(100% - 130px);flex-wrap:wrap}
 .hud div{padding:6px 11px;background:#0d0f14e6;white-space:nowrap}
 .hud .sc{background:#1f3c8f;color:#fff}
 .hud .sc b{color:var(--gold);font-weight:400;margin-left:6px}
@@ -41,6 +41,8 @@ button{font:800 16px Archivo,sans-serif;color:#1a1405;background:var(--gold);bor
 button:hover{filter:brightness(1.08)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .juke{position:absolute;right:14px;bottom:14px;width:78px;height:78px;border-radius:50%;padding:0;font:400 15px Graduate,serif;background:conic-gradient(var(--gold) calc(var(--r,1)*360deg),#5b5130 0);color:#1a1405;box-shadow:0 4px 0 #0007}
+.snd{position:absolute;right:10px;top:10px;min-height:36px;padding:0 12px;font:600 13px Archivo,sans-serif;background:#0d0f14e6;color:var(--ink);border:1px solid #ffffff30;border-radius:8px}
+.snd[aria-pressed=false]{color:var(--dim);text-decoration:line-through}
 .juke span{display:grid;place-items:center;position:absolute;inset:6px;border-radius:50%;background:var(--gold)}
 .juke[data-cd="1"] span{background:#8d7a3c;color:#2a2410}
 .keys{color:var(--dim);font-size:14px;padding-top:8px}
@@ -59,6 +61,7 @@ kbd{font:600 13px Archivo,sans-serif;background:#1c3125;border:1px solid var(--e
   <canvas id="cv" aria-label="Football field. Run past the defenders to score."></canvas>
   <div class="hud" aria-live="polite"><div class="sc">Score<b id="hScore">0</b></div><div class="dd" id="hDown">1st &amp; 10</div><div id="hSpot">Your 25</div><div class="lv" id="hLevel">Drive 1</div></div>
   <div class="toast" id="toast" hidden></div>
+  <button class="snd" id="snd" aria-pressed="true">Sound on</button>
   <button class="juke" id="juke" aria-label="Juke"><span>JUKE</span></button>
   <div class="card" id="card"><div>
     <h2 id="cTitle">Gridiron Dash</h2>
@@ -67,7 +70,7 @@ kbd{font:600 13px Archivo,sans-serif;background:#1c3125;border:1px solid var(--e
     <button id="cBtn">Snap the ball</button>
   </div></div>
 </div>
-<p class="keys">Move <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. Juke with <kbd>Space</kbd>. Snap with <kbd>Enter</kbd>. On a phone, drag anywhere on the field to steer.</p>
+<p class="keys">Move <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. Juke with <kbd>Space</kbd>. Snap with <kbd>Enter</kbd>. Mute with <kbd>M</kbd>. On a phone, drag anywhere on the field to steer.</p>
 
 <script>
 {
@@ -145,6 +148,57 @@ function football(c,x,y,ang,r){c.save();c.translate(x,y);c.rotate(ang);c.fillSty
   c.strokeStyle='#fff';c.lineWidth=r*.18;c.beginPath();c.moveTo(-r*.55,0);c.lineTo(r*.55,0);c.stroke();
   for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(i*r*.22,-r*.22);c.lineTo(i*r*.22,r*.22);c.stroke()}c.restore()}
 
+// ---------- sound: synthesized with Web Audio, no audio files ----------
+const SFX=(()=>{
+  let ac=null,master=null,crowd=null,nb=null,on=true;
+  try{on=localStorage.getItem('gridiron-sound')!=='off'}catch(e){}
+  function init(){
+    if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{ac=new AC()}catch(e){return}
+    master=ac.createGain();master.gain.value=on?.8:0;master.connect(ac.destination);
+    nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    // crowd bed: looping band-passed noise that swells on big plays
+    const src=ac.createBufferSource();src.buffer=nb;src.loop=true;
+    const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=650;bp.Q.value=.5;
+    crowd=ac.createGain();crowd.gain.value=.045;src.connect(bp).connect(crowd).connect(master);src.start()}
+  function noise(t,dur,{type='lowpass',f=1000,f2,q=1,vol=.5,atk=.004}={}){
+    const s=ac.createBufferSource();s.buffer=nb;const fl=ac.createBiquadFilter();fl.type=type;fl.Q.value=q;
+    fl.frequency.setValueAtTime(f,t);if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(fl).connect(g).connect(master);s.start(t,Math.random()*1.5);s.stop(t+dur+.05)}
+  function tone(t,dur,{f=440,f2,type='sine',vol=.3,atk=.01,lp}={}){
+    const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.setValueAtTime(vol,t+Math.max(atk,dur*.6));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    let n=o;if(lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=lp;n=o.connect(fl)}
+    n.connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+  function swell(peak,hold,d=0){const t=ac.currentTime+d,g=crowd.gain;g.cancelScheduledValues(t);g.setTargetAtTime(peak,t,.12);g.setTargetAtTime(.045,t+hold,.6)}
+  function whistle(t,dur=.5){
+    const o=ac.createOscillator(),lfo=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain();
+    o.type='sine';o.frequency.value=2750;lfo.frequency.value=32;lg.gain.value=140;lfo.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.setValueAtTime(.16,t+dur-.06);g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(g).connect(master);o.start(t);lfo.start(t);o.stop(t+dur);lfo.stop(t+dur);
+    noise(t,dur,{type:'bandpass',f:2800,q:4,vol:.06,atk:.02})}
+  const horn=(t,f,dur,vol=.13)=>{tone(t,dur,{f,type:'sawtooth',vol,atk:.03,lp:1800});tone(t,dur,{f:f*1.005,type:'sawtooth',vol:vol*.6,atk:.03,lp:1800})};
+  const S={
+    hut(t){tone(t,.14,{f:170,f2:95,type:'triangle',vol:.4});noise(t,.07,{f:2200,vol:.18});swell(.07,.4)},
+    step(t){noise(t,.045,{f:260+Math.random()*160,vol:.11})},
+    juke(t){noise(t,.3,{type:'bandpass',f:450,f2:3800,q:1.6,vol:.4,atk:.05});tone(t,.08,{f:900,f2:1300,type:'triangle',vol:.05})},
+    dive(t){noise(t,.22,{type:'bandpass',f:1900,f2:500,q:1.2,vol:.13,atk:.03})},
+    pads(t){noise(t,.12,{f:950,vol:.4});tone(t,.1,{f:115,f2:60,type:'triangle',vol:.3})},
+    pancake(t){noise(t,.32,{f:520,vol:.6});tone(t,.28,{f:95,f2:38,vol:.55});swell(.13,.6)},
+    miss(t){noise(t,.25,{type:'bandpass',f:2600,f2:500,q:1.4,vol:.22,atk:.02});swell(.12,.5)},
+    hit(t){noise(t,.26,{f:1300,f2:280,vol:.75});tone(t,.22,{f:125,f2:42,type:'triangle',vol:.55});whistle(t+.4)},
+    firstDown(t){[523.25,659.25,783.99].forEach((f,i)=>tone(t+.55+i*.09,.35,{f,type:'triangle',vol:.16}));swell(.14,1,.5)},
+    touchdown(t){swell(.32,2.2);whistle(t,.35);[392,523.25,659.25,783.99].forEach((f,i)=>horn(t+.3+i*.16,f,i===3?.9:.2))},
+    over(t){[392,329.63,261.63].forEach((f,i)=>tone(t+.7+i*.26,.4,{f,type:'triangle',vol:.18}))}};
+  return{init,
+    play(name){if(!ac||!on||ac.state!=='running')return;try{S[name](ac.currentTime+.01)}catch(e){}},
+    get on(){return on},
+    toggle(){on=!on;try{localStorage.setItem('gridiron-sound',on?'on':'off')}catch(e){}
+      if(!on&&!ac)return on;init();if(master)master.gain.setTargetAtTime(on?.8:0,ac.currentTime,.03);return on}};
+})();
+
 // ---------- game state ----------
 // World units are yards. x: 0 = back of your end zone, 10 = your goal line, 110 = their goal line. z: 0..53.3 across the field.
 const FW=53.3,TOP=9.2,JUKE_CD=2.2;
@@ -172,7 +226,7 @@ function setupPlay(){
     G.los===35&&G.down===1?`${G.blk.length} blockers vs ${G.defs.length} defenders. First down at ${spotText(G.fd)}.`:`Ball on ${spotText(G.los)}. First down at ${G.fd>=110?'the goal line':spotText(G.fd)}.`,'Snap the ball');
   hud();
 }
-function snap(){if(G.state!=='ready')return;G.state='play';$('card').hidden=true;for(const d of G.defs)setPose(d,'sprint')}
+function snap(){if(G.state!=='ready')return;G.state='play';SFX.play('hut');$('card').hidden=true;for(const d of G.defs)setPose(d,'sprint')}
 function newGame(){G.score=0;G.drive=1;G.down=1;G.los=35;G.fd=45;setupPlay()}
 
 const ord=n=>['1st','2nd','3rd','4th'][n-1];
@@ -185,24 +239,25 @@ function showCard(title,text,btn,big){$('cTitle').textContent=title;$('cText').t
 let toastT=0;function toast(main,sub){const t=$('toast');t.textContent=main;if(sub){const s=document.createElement('small');s.textContent=sub;t.append(s)}t.hidden=false;toastT=1.7}
 
 function tackled(by){
+  SFX.play('hit');
   const p=G.p;G.state='dead';G.timer=1.9;p.down=0;p.vx*=.3;p.vz*=.3;
   if(by){by.state='down';by.t=1.6;by.vx=0;by.vz=0}
   const spot=Math.max(p.x,0),gain=Math.round(spot-G.los);
   if(spot<10){end('Safety','Tackled in your own end zone.');return}
-  if(spot>=G.fd){G.down=1;G.los=spot;G.fd=Math.min(110,spot+10);toast('First down!',`${gain>0?'+':''}${gain} yards`)}
+  if(spot>=G.fd){G.down=1;G.los=spot;G.fd=Math.min(110,spot+10);SFX.play('firstDown');toast('First down!',`${gain>0?'+':''}${gain} yards`)}
   else{G.down++;G.los=spot;if(G.down>4){end('Turnover on downs',`Stopped at ${spotText(spot)}.`);return}
     toast(`${gain>0?'+':''}${gain} yd${Math.abs(gain)===1?'':'s'}`,downText())}
   hud();
 }
-function end(title,text){G.timer=1.9;G.over={title,text};toast(title)}
-function touchdown(){G.state='td';G.timer=2.8;G.score+=7;setPose(G.p,'celebrate');toast('Touchdown!','+7');
+function end(title,text){SFX.play('over');G.timer=1.9;G.over={title,text};toast(title)}
+function touchdown(){G.state='td';G.timer=2.8;G.score+=7;setPose(G.p,'celebrate');SFX.play('touchdown');toast('Touchdown!','+7');
   if(G.score>G.best){G.best=G.score;try{localStorage.setItem('gridiron-best',G.best)}catch(e){}}hud()}
 
 function juke(){const p=G.p;if(G.state!=='play'||p.cd>0)return;
   let dir=inputVec()[1];
   if(!dir){let near=null,bd=1e9;for(const d of G.defs){const q=Math.hypot(d.x-p.x,d.z-p.z);if(q<bd){bd=q;near=d}}dir=near&&near.z>p.z?-1:1}
   dir=Math.sign(dir);if(p.z<4)dir=1;if(p.z>FW-4)dir=-1;
-  p.vz=dir*14;p.vx=Math.max(p.vx,3)*1.05;p.juke=.26;p.inv=.45;p.cd=JUKE_CD;
+  p.vz=dir*14;p.vx=Math.max(p.vx,3)*1.05;p.juke=.26;p.inv=.45;p.cd=JUKE_CD;SFX.play('juke');
 }
 function inputVec(){let x=0,z=0;
   if(keys.has('ArrowRight')||keys.has('d'))x++;if(keys.has('ArrowLeft')||keys.has('a'))x--;
@@ -221,7 +276,7 @@ function update(dt){
     else{p.vx=approach(p.vx,ix*9.2,34*dt);p.vz=approach(p.vz,iz*9.2,34*dt)}
     p.x=Math.max(.5,p.x+p.vx*dt);p.z=Math.min(FW-.6,Math.max(.6,p.z+p.vz*dt));
     if(Math.abs(p.vx)>.6)p.face=Math.sign(p.vx);
-    const sp=Math.hypot(p.vx,p.vz);setPose(p,sp>1.2?'run':'idle');tickPose(p,dt,sp>1.2?sp/9:1);
+    const sp=Math.hypot(p.vx,p.vz);p.steps=(p.steps||0)+sp*dt;if(p.steps>1.15){p.steps=0;SFX.play('step')}setPose(p,sp>1.2?'run':'idle');tickPose(p,dt,sp>1.2?sp/9:1);
     if(p.x>=110){touchdown();return}
     updBlockers(dt);
     for(const d of G.defs){updDef(d,dt);if(G.state!=='play')break}
@@ -253,7 +308,7 @@ function updBlockers(dt){
       setPose(b,'block');tickPose(b,dt);
       if(b.t<=0||m>16){
         b.state='recover';b.t=.7;b.target=null;
-        if(m<16&&Math.random()<.3){d.state='down';d.t=1.5;d.rot=0;d.vx=-d.face*2;G.pops.push({x:d.x,z:d.z,text:'Pancake!',t:1.1})}
+        if(m<16&&Math.random()<.3){d.state='down';d.t=1.5;d.rot=0;d.vx=-d.face*2;G.pops.push({x:d.x,z:d.z,text:'Pancake!',t:1.1});SFX.play('pancake')}
         else{d.state='run';d.diveCd=.5}
       }
       continue}
@@ -274,7 +329,7 @@ function updBlockers(dt){
       b.vx=approach(b.vx,tx*sp,25*dt);b.vz=approach(b.vz,tz*sp,25*dt);
       const d=b.target;
       if(d&&Math.hypot(d.x-b.x,d.z-b.z)<1.15&&d.state==='run'&&!d.blockedBy){
-        b.state='engaged';b.t=Math.max(.7,1+Math.random()*1.3-G.drive*.06);d.state='blocked';d.blockedBy=b;setPose(d,'block')}
+        b.state='engaged';b.t=Math.max(.7,1+Math.random()*1.3-G.drive*.06);d.state='blocked';d.blockedBy=b;setPose(d,'block');SFX.play('pads')}
     }
     b.x+=b.vx*dt;b.z=Math.min(FW-.5,Math.max(.5,b.z+b.vz*dt));
     if(b.state!=='engaged'){if(Math.abs(b.vx)>.4)b.face=Math.sign(b.vx);const sp=Math.hypot(b.vx,b.vz);setPose(b,sp>1?'sprint':'idle');tickPose(b,dt,sp>1?sp/9:1)}
@@ -294,7 +349,7 @@ function updDef(d,dt){
     d.vx=approach(d.vx,tx*d.speed,22*dt);d.vz=approach(d.vz,tz*d.speed,22*dt);
     if(dist<2.5&&d.diveCd<=0&&Math.random()<dt*4){
       const ax=p.x+p.vx*.18-d.x,az=p.z+p.vz*.18-d.z,am=Math.hypot(ax,az)||1;
-      d.state='dive';d.t=.36;d.vx=ax/am*12.5;d.vz=az/am*12.5}
+      d.state='dive';d.t=.36;SFX.play('dive');d.vx=ax/am*12.5;d.vz=az/am*12.5}
     setPose(d,'sprint');tickPose(d,dt,Math.hypot(d.vx,d.vz)/9);
   }else if(d.state==='dive'){
     d.t-=dt;setPose(d,'dive');tickPose(d,dt);d.rot=Math.sign(d.vx||-1)*.5;
@@ -304,7 +359,7 @@ function updDef(d,dt){
   if(Math.abs(d.vx)>.4&&d.state!=='down')d.face=Math.sign(d.vx);
   const reach=d.state==='dive'?1.3:d.state==='run'?.85:0;
   if(reach&&Math.hypot(p.x-d.x,(p.z-d.z)*1.1)<reach){
-    if(p.inv>0){d.state='down';d.t=1.1;G.pops.push({x:d.x,z:d.z,text:'Missed!',t:1})}
+    if(p.inv>0){d.state='down';d.t=1.1;G.pops.push({x:d.x,z:d.z,text:'Missed!',t:1});SFX.play('miss')}
     else tackled(d)}
 }
 
@@ -370,6 +425,7 @@ const KEYMAP={W:'w',A:'a',S:'s',D:'d'};
 addEventListener('keydown',e=>{const k=KEYMAP[e.key]||e.key;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();
   if(e.repeat&&k!==' ')return;
+  if(k==='m'||k==='M'){SFX.toggle();syncSnd();return}
   if(G.state==='ready'&&(k==='Enter'||k===' '||k.startsWith('Arrow')||'wasd'.includes(k))){snap()}
   else if(G.state==='over'&&k==='Enter'){newGame();return}
   if(k===' '||k==='j'||k==='Shift'){if(!e.repeat)juke()}
@@ -380,6 +436,10 @@ cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();stick.o
 cv.addEventListener('pointermove',e=>{if(!stick.on)return;const r=cv.getBoundingClientRect();stick.x=e.clientX-r.left;stick.y=e.clientY-r.top});
 for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{stick.on=false});
 $('juke').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.state==='ready')snap();juke()});
+const sndBtn=$('snd');
+function syncSnd(){sndBtn.textContent=SFX.on?'Sound on':'Sound off';sndBtn.setAttribute('aria-pressed',SFX.on)}
+sndBtn.onclick=e=>{SFX.toggle();syncSnd();sndBtn.blur()};syncSnd();
+for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>SFX.init(),{capture:true});
 $('cBtn').onclick=()=>{G.state==='over'?newGame():snap()};
 
 // ---------- loop ----------
