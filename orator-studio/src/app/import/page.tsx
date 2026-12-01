@@ -117,6 +117,7 @@ export default function ImportPage() {
               Converted: {Object.entries(r.converted).map(([k, n]) => `${n} ${k}`).join(", ") || "nothing"}.
               {r.imagesMissingAlt > 0 && ` ${r.imagesMissingAlt} images have no alt text.`}
               {r.animationsDropped > 0 && ` Animations on ${r.animationsDropped} slides were dropped.`}
+              {(r.converted.chart ?? 0) > 0 && ` Charts keep their numbers, copied from the deck; their spreadsheets aren't linked, so give each chart its source.`}
               {r.repeatsDropped > 0 && ` Left out ${r.repeatsDropped} footers, page numbers and logos repeated across slides.`}
               {r.iconsDropped > 0 && ` Left out ${r.iconsDropped} small icons.`}
               {r.backgroundsDropped > 0 && ` Left out ${r.backgroundsDropped} full-slide background pictures.`} The original design was replaced by the LLU theme.

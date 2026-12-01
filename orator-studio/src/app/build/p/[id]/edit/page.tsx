@@ -602,6 +602,12 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
       <div className="pe-canvas">
         <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
       </div>
+      {layoutSlide(draft, theme).warnings.length > 0 && (
+        // The layout can't fit everything even in its smallest type: say so here, where the page is made, so nothing is cut off unnoticed.
+        <p className="small notice" style={{ margin: 0 }} role="status">
+          <strong>This page holds more than fits</strong>, so part of it may be cut off on screen. Move something to a page of its own (a long table often deserves one), or shorten it.
+        </p>
+      )}
       <div className="row small" style={{ alignItems: "center" }}>
         <span className="muted" style={{ flex: 1 }}>Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
         {onRedraft && !redraftNote && <button className="small ghost" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft this page</button>}

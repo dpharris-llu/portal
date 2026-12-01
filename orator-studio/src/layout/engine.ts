@@ -94,12 +94,14 @@ export function fitScale(b: Block, rect: Rect, bodyPx: number): { scale: number;
     return { scale: 0.45, fits: false };
   }
   if (b.type === "table") {
-    // Each row is about 1.95 lines of table text (0.8em) including cell padding; the caption adds one more.
+    // Each row is about 2.5 lines of table text (0.8em) with its padding, line height and rule (measured on a
+    // tester's deck: 1.95 was too few, and tables were clipped); the caption adds one more. A long table may
+    // go smaller than other text (0.4), as tables do on designed slides, rather than be cut off.
     const rows = b.rows.length + 1 + (b.caption ? 1 : 0);
     const heightPx = rect.h * SLIDE_H;
-    const scale = heightPx / (rows * bodyPx * 0.8 * 1.95);
+    const scale = heightPx / (rows * bodyPx * 0.8 * 2.5);
     if (scale >= 1) return { scale: 1, fits: true };
-    return scale >= MIN_SCALE ? { scale: Math.floor(scale * 100) / 100, fits: true } : { scale: MIN_SCALE, fits: false };
+    return scale >= 0.4 ? { scale: Math.floor(scale * 100) / 100, fits: true } : { scale: 0.4, fits: false };
   }
   if (isVisual(b)) return { scale: 1, fits: true };
   const { chars, lines: minLines } = textLength(b);
@@ -155,7 +157,7 @@ function weightOf(b: Block): number {
   if (b.type === "cards") return 4 + Math.ceil(b.cards.length / cardColumns(b.cards.length));
   if (b.type === "timeline") return 5;
   // A table needs room by its rows: eleven rows can't share the space of three.
-  if (b.type === "table") return Math.max(2, (b.rows.length + 1 + (b.caption ? 1 : 0)) * 0.55);
+  if (b.type === "table") return Math.max(2, (b.rows.length + 1 + (b.caption ? 1 : 0)) * 0.75);
   if (isVisual(b)) return 3;
   const { chars, lines } = textLength(b);
   return Math.max(1, Math.min(4, chars / 120 + lines * 0.4));

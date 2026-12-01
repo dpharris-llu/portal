@@ -401,7 +401,6 @@ export function importPptx(bytes: Uint8Array, fileName = "presentation.pptx"): I
     const notes: string[] = ctx.unconverted.map((u) => `Not converted: ${u}. Recreate it or add an image of it.`);
     if (a.claimSource === "inferred") notes.unshift("No title box in the original; the headline was taken from the largest text near the top. Confirm it.");
     if (a.claimSource === "none") notes.unshift("No headline found in the original. Write one for this page.");
-    if (a.blocks.some((b) => b.type === "chart")) notes.push("A chart from the original: its numbers are a copy, and its spreadsheet isn't linked. Check them, and give the chart its source.");
 
     const slide: Slide = {
       id: newId("s"),
