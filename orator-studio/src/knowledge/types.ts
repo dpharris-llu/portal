@@ -284,7 +284,13 @@ export interface ToExplore {
 }
 
 /** The outline (0011): a presentation's sections and items, in order (F-150, F-151). */
-export interface OutlineSection {
+/** Removed from the Plan, not erased (0027): when, and the step it was removed in (one id for everything removed together). */
+export interface Removable {
+  removed_at?: string | null;
+  removed_batch?: string | null;
+}
+
+export interface OutlineSection extends Removable {
   id: Id;
   presentation_id: Id;
   position: number;
@@ -295,7 +301,7 @@ export interface OutlineSection {
   topic_id: Id | null;
   created_at: string;
 }
-export interface OutlineItem {
+export interface OutlineItem extends Removable {
   id: Id;
   presentation_id: Id;
   section_id: Id;

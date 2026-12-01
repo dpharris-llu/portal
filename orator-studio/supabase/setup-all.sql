@@ -1,6 +1,6 @@
 -- OratorStudio: the whole database, for pasting once into the Supabase SQL Editor.
 -- Part 1 removes anything from an earlier setup (DELETES ALL APP DATA; signed-in users are kept).
--- Part 2 creates everything (migrations 0001 to 0026). Generated from supabase/reset.sql and supabase/migrations/.
+-- Part 2 creates everything (migrations 0001 to 0027). Generated from supabase/reset.sql and supabase/migrations/.
 
 -- ===== Part 1: reset.sql =====
 -- OratorStudio: remove every table, function, policy and trigger the app
@@ -1833,3 +1833,19 @@ create trigger chats_deleted_by before update of deleted_at on public.chats for 
 create index if not exists presentations_live_idx on public.presentations (owner_id, updated_at desc) where deleted_at is null and archived_at is null;
 create index if not exists library_items_live_idx on public.library_items (owner_id, updated_at desc) where deleted_at is null and archived_at is null;
 create index if not exists chats_live_idx on public.chats (owner_id, updated_at desc) where deleted_at is null and archived_at is null;
+
+-- ===== Part 2: migrations/0027_outline_removed.sql =====
+-- The Plan's removed items and replaced outlines (Archive and Trash, step 2;
+-- product owner, December 1, 2026). Removing an item or a section, or
+-- replacing the outline with a suggestion, no longer erases anything: the
+-- rows are marked removed, with a batch id shared by everything removed in
+-- one step, so the Plan can list them and bring them back with their
+-- evidence links (which are kept). Safe to run more than once.
+
+alter table public.outline_sections add column if not exists removed_at timestamptz;
+alter table public.outline_sections add column if not exists removed_batch text;
+alter table public.outline_items add column if not exists removed_at timestamptz;
+alter table public.outline_items add column if not exists removed_batch text;
+
+create index if not exists outline_items_removed_idx on public.outline_items (presentation_id, removed_batch) where removed_at is not null;
+create index if not exists outline_sections_removed_idx on public.outline_sections (presentation_id, removed_batch) where removed_at is not null;

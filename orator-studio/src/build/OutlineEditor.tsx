@@ -8,10 +8,10 @@
  * Kept separate from the Topic Library for now. The two-pane page editor
  * comes next; until then, this is the outline as a list.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Presentation, OutlineItem, OutlineSection } from "@/knowledge/types";
-import type { Repo } from "@/knowledge/repo";
+import type { RemovedBatch, Repo } from "@/knowledge/repo";
 import { askClaudeFor, claudeAvailable, ClaudeError } from "@/ai/analysis-client";
 import { OutlineSuggestion, outlinePrompt, requestFor, suggestionToDraft } from "@/ai/suggestOutline";
 import { FAMILY_NAME, PAGE_TYPES, pageType, type PageFamily } from "./pageTypes";
@@ -29,10 +29,20 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
   const [confirmReplace, setConfirmReplace] = useState(false);
   // An assertion's topics come from the facts linked to it (0018); shown, not edited, here.
   const [itemTopics, setItemTopics] = useState<Map<string, string[]>>(new Map());
+  // Removed from the Plan, not erased (0027): the newest step offers Undo; all of them are listed below the outline.
+  const [removed, setRemoved] = useState<RemovedBatch[]>([]);
+  const [showRemoved, setShowRemoved] = useState(false);
+  const [justRemoved, setJustRemoved] = useState<RemovedBatch | null>(null);
+  const newest = useRef<string | null | undefined>(undefined);
 
   const load = useCallback(async () => {
     try {
       setO(await k.outlineOf(p.id));
+      const r = await k.removedFromOutline(p.id).catch(() => [] as RemovedBatch[]);
+      setRemoved(r);
+      // Something was just removed in this visit: offer Undo for it.
+      if (newest.current !== undefined && r[0] && r[0].batch !== newest.current) setJustRemoved(r[0]);
+      newest.current = r[0]?.batch ?? null;
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -104,6 +114,13 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
       {t.over > 0 && <p className="small warn-text" style={{ margin: 0 }}>{halfMinutes(t.over)} minutes over: cut or shorten items, or allow more time.</p>}
       {unwritten > 0 && <p className="small muted" style={{ margin: 0 }}>{unwritten} assertion{unwritten === 1 ? "" : "s"} still to write in your own words.</p>}
       {note && <p className="small muted" style={{ margin: 0 }}>Claude: {note}</p>}
+      {justRemoved && (
+        <p className="notice row" role="status" style={{ margin: 0 }}>
+          <span>{describeRemoved(justRemoved)}</span>
+          <button className="small" disabled={Boolean(busy)} onClick={() => { const b = justRemoved; setJustRemoved(null); void act(b.replaced ? "Bringing it back…" : "Restoring…", () => k.restoreRemoved(p.id, b.batch)); }}>{justRemoved.replaced ? "Bring it back" : "Undo"}</button>
+          <button className="small ghost" onClick={() => setJustRemoved(null)}>Close</button>
+        </p>
+      )}
       {busy && <Working>{busy}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
 
@@ -141,7 +158,7 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
             {canAsk &&
               (confirmReplace ? (
                 <span className="discard-ask">
-                  <span className="small">Replace this outline with a new suggestion? What you wrote here is lost.</span>
+                  <span className="small">Replace this outline with a new suggestion? This one is kept under Removed, and can be brought back.</span>
                   <button className="small danger" onClick={suggest}>Replace</button>
                   <button className="small ghost" onClick={() => setConfirmReplace(false)}>Cancel</button>
                 </span>
@@ -150,6 +167,26 @@ export function OutlineEditor({ k, p }: { k: Repo; p: Presentation }) {
               ))}
           </div>
         </>
+      )}
+      {removed.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <button className="small ghost" style={{ alignSelf: "flex-start" }} aria-expanded={showRemoved} onClick={() => setShowRemoved(!showRemoved)}>
+            Removed from the Plan ({removed.length})
+          </button>
+          {showRemoved && (
+            <ul className="list-card" style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              {removed.map((r) => (
+                <li key={r.batch} className="list-row" style={{ alignItems: "center" }}>
+                  <span className="stack" style={{ gap: 2, flex: "1 1 300px", minWidth: 0 }}>
+                    <span className="small">{describeRemoved(r)}</span>
+                    <span className="small muted">{r.at ? new Date(r.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}</span>
+                  </span>
+                  <button className="small" disabled={Boolean(busy)} onClick={() => act(r.replaced ? "Bringing it back…" : "Restoring…", () => k.restoreRemoved(p.id, r.batch))}>{r.replaced ? "Bring it back" : "Restore"}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   );
@@ -178,7 +215,7 @@ function SectionBlock({ k, o, section, items, index, count, minutes, pace, act, 
         <button className="small ghost" aria-label="Move section down" disabled={index === count - 1} onClick={() => act("Moving…", () => k.moveSection(o, section.id, 1))}>↓</button>
         {confirming ? (
           <span className="discard-ask">
-            <span className="small">Remove the section and its {items.length} item{items.length === 1 ? "" : "s"}?</span>
+            <span className="small">Remove the section and its {items.length} item{items.length === 1 ? "" : "s"}? They can be brought back from Removed, with their evidence.</span>
             <button className="small danger" onClick={() => act("Removing…", () => k.removeSection(section.id))}>Remove</button>
             <button className="small ghost" onClick={() => setConfirming(false)}>Cancel</button>
           </span>
@@ -255,4 +292,13 @@ function ItemRow({ k, o, item, first, last, pace, act, topics }: { k: Repo; o: O
       </span>
     </li>
   );
+}
+
+/** What one step removed, in a line: an outline set aside for a suggestion, a section with its items, or one item. */
+function describeRemoved(r: RemovedBatch): string {
+  const n = r.items.length;
+  if (r.replaced) return `Your outline before it was replaced (${r.sections.length} section${r.sections.length === 1 ? "" : "s"}, ${n} item${n === 1 ? "" : "s"}) was kept.`;
+  if (r.sections.length) return `Removed the section "${r.sections[0].title || "Untitled"}"${n ? ` and its ${n} item${n === 1 ? "" : "s"}` : ""}.`;
+  const label = r.items[0]?.label || r.items[0]?.intent || "an item";
+  return n === 1 ? `Removed "${label}".` : `Removed ${n} items.`;
 }

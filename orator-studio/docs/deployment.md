@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## The Plan's removed items (0027)
+
+Run `supabase/migrations/0027_outline_removed.sql` once in the SQL Editor. Removing an item or a section from the Plan, or replacing the outline with a suggestion, no longer erases anything: they're marked removed (with their evidence links kept), the Plan offers Undo, and "Removed from the Plan" lists each step with Restore or Bring it back. Before it's run, removing and Suggest again report that the columns are missing. Safe to run twice.
+
 ## Archive and Trash (0026)
 
 Run `supabase/migrations/0026_soft_delete.sql` once in the SQL Editor. Presentations, Library items and Ask AI chats are no longer erased by the app: Archive puts one out of sight (Build → Archived; the Library's "Show archived"), Delete moves it to Trash (side menu → Trash), and both come back. The database records who deleted it. Trash keeps things forever for now; an administrator's Purge (for mistakes such as patient information) comes later. Before it's run, Archive and Delete say to run it. Safe to run twice.

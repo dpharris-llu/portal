@@ -52,7 +52,18 @@ export function newShareToken(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+/** What one step removed from the Plan (0027): a removal, or a whole outline replaced by a suggestion. */
+export type RemovedBatch = { batch: string; at: string; replaced: boolean; sections: OutlineSection[]; items: OutlineItem[] };
+const newBatch = () => `removed:${globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2)}`;
+
 export function repo(db: Backend) {
+  /** Mark sections and items removed together, as one step. */
+  const setAside = async (presentationId: Id, sections: OutlineSection[], items: OutlineItem[], batch: string) => {
+    const at = new Date().toISOString();
+    for (const i of items) await db.update("outline_items", { id: i.id }, { removed_at: at, removed_batch: batch });
+    for (const s of sections) await db.update("outline_sections", { id: s.id }, { removed_at: at, removed_batch: batch });
+    void presentationId;
+  };
   /** A presentation leaving the everyday shelf stops sharing its materials (the lasting links stop working). */
   const stopSharing = async (presentationId: Id) => {
     const shared = (await db.select("presentation_materials", { presentation_id: presentationId })).filter((m) => m.shared);
@@ -86,7 +97,7 @@ export function repo(db: Backend) {
     async topicData() {
       const [sources, items, links, presentations] = await Promise.all([
         db.select("sources", { status: "active" }),
-        db.select("outline_items"),
+        db.select("outline_items").then((r) => r.filter((i) => !i.removed_at)),
         db.select("outline_item_facts"),
         db.select("presentations"),
       ]);
@@ -243,34 +254,83 @@ export function repo(db: Backend) {
     recordSearch: (record: unknown, topicId: Id | null = null) => one(db.insert("search_runs", [{ record, topic_id: topicId }])),
 
     // ---------- The outline (F-150, F-151) ----------
+    /** The Plan as it stands: removed sections and items (0027) are left out. */
     async outlineOf(presentationId: Id): Promise<Outline> {
       const [sections, items] = await Promise.all([db.select("outline_sections", { presentation_id: presentationId }), db.select("outline_items", { presentation_id: presentationId })]);
-      return { sections, items };
+      const live = new Set(sections.filter((s) => !s.removed_at).map((s) => s.id));
+      return { sections: sections.filter((s) => !s.removed_at), items: items.filter((i) => !i.removed_at && live.has(i.section_id)) };
+    },
+    /** What was removed from the Plan, grouped by the step that removed it, newest first. */
+    async removedFromOutline(presentationId: Id): Promise<RemovedBatch[]> {
+      const [sections, items] = await Promise.all([db.select("outline_sections", { presentation_id: presentationId }), db.select("outline_items", { presentation_id: presentationId })]);
+      const batches = new Map<string, RemovedBatch>();
+      const of = (r: { removed_batch?: string | null; removed_at?: string | null }) => {
+        const id = r.removed_batch ?? `at:${r.removed_at}`;
+        if (!batches.has(id)) batches.set(id, { batch: id, at: r.removed_at ?? "", replaced: id.startsWith("replaced:"), sections: [], items: [] });
+        return batches.get(id)!;
+      };
+      for (const s of sections) if (s.removed_at) of(s).sections.push(s);
+      for (const i of items) if (i.removed_at) of(i).items.push(i);
+      return [...batches.values()].sort((a, b) => b.at.localeCompare(a.at));
+    },
+    /**
+     * Bring back what one step removed, with its evidence links (they were kept).
+     * An item whose section was removed brings its section back too. A replaced
+     * outline comes back in place of the outline now there, which is kept in turn.
+     */
+    async restoreRemoved(presentationId: Id, batch: string) {
+      const [sections, items] = await Promise.all([db.select("outline_sections", { presentation_id: presentationId }), db.select("outline_items", { presentation_id: presentationId })]);
+      const inBatch = (r: { removed_batch?: string | null; removed_at?: string | null }) => r.removed_at && (r.removed_batch ?? `at:${r.removed_at}`) === batch;
+      if (batch.startsWith("replaced:")) await setAside(presentationId, sections.filter((s) => !s.removed_at), items.filter((i) => !i.removed_at), `replaced:${new Date().toISOString()}`);
+      const back = { removed_at: null, removed_batch: null };
+      for (const s of sections.filter(inBatch)) await db.update("outline_sections", { id: s.id }, back);
+      for (const i of items.filter(inBatch)) {
+        await db.update("outline_items", { id: i.id }, back);
+        const sec = sections.find((s) => s.id === i.section_id);
+        if (sec?.removed_at && !inBatch(sec)) await db.update("outline_sections", { id: sec.id }, back);
+      }
     },
     async addSection(presentationId: Id, title = "", sectionPage = true) {
       const have = await db.select("outline_sections", { presentation_id: presentationId });
       return one(db.insert("outline_sections", [{ presentation_id: presentationId, title, section_page: sectionPage, position: have.reduce((n, s) => Math.max(n, s.position + 1), 0) }]));
     },
     updateSection: (id: Id, patch: Partial<Pick<OutlineSection, "title" | "section_page">>) => one(db.update("outline_sections", { id }, patch)),
+    /** Remove a section and its items from the Plan: marked removed (0027), with their links kept, so it can come back. */
     async removeSection(id: Id) {
-      await db.remove("outline_items", { section_id: id });
-      await db.remove("outline_sections", { id });
+      const batch = newBatch();
+      const at = new Date().toISOString();
+      for (const i of (await db.select("outline_items", { section_id: id })).filter((x) => !x.removed_at)) await db.update("outline_items", { id: i.id }, { removed_at: at, removed_batch: batch });
+      await db.update("outline_sections", { id }, { removed_at: at, removed_batch: batch });
+      return batch;
     },
     async addItem(section: Pick<OutlineSection, "id" | "presentation_id">, item: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes" | "suggested_by">>) {
       const have = await db.select("outline_items", { section_id: section.id });
       return one(db.insert("outline_items", [{ page_type: "key_points", ...item, presentation_id: section.presentation_id, section_id: section.id, position: have.reduce((n, i) => Math.max(n, i.position + 1), 0) }]));
     },
     updateItem: (id: Id, patch: Partial<Pick<OutlineItem, "page_type" | "label" | "intent" | "minutes" | "topics">>) => one(db.update("outline_items", { id }, { ...patch, updated_at: new Date().toISOString() })),
-    removeItem: (id: Id) => db.remove("outline_items", { id }),
-    /** Put back a removed item exactly as it was, with its evidence links (undo). */
+    /** Remove an item from the Plan: marked removed (0027), with its links kept, so it can come back. */
+    async removeItem(id: Id) {
+      const batch = newBatch();
+      await db.update("outline_items", { id }, { removed_at: new Date().toISOString(), removed_batch: batch });
+      return batch;
+    },
+    /** Put back a removed item (undo): unmarked if it was kept, or re-created as it was, with its evidence links. */
     async restoreItem(row: OutlineItem, links: OutlineItemFact[]) {
-      await db.insert("outline_items", [row]);
+      const [kept] = await db.select("outline_items", { id: row.id });
+      if (kept) return void (await db.update("outline_items", { id: row.id }, { removed_at: null, removed_batch: null }));
+      await db.insert("outline_items", [{ ...row, removed_at: null, removed_batch: null }]);
       if (links.length) await db.insert("outline_item_facts", links);
     },
-    /** Put back a removed section with its items and their links (undo). */
+    /** Put back a removed section with its items (undo): unmarked if kept, or re-created with their links. */
     async restoreSection(row: OutlineSection, items: OutlineItem[], links: OutlineItemFact[]) {
-      await db.insert("outline_sections", [row]);
-      if (items.length) await db.insert("outline_items", items);
+      const [kept] = await db.select("outline_sections", { id: row.id });
+      if (kept) {
+        await db.update("outline_sections", { id: row.id }, { removed_at: null, removed_batch: null });
+        for (const i of items) await db.update("outline_items", { id: i.id }, { removed_at: null, removed_batch: null });
+        return;
+      }
+      await db.insert("outline_sections", [{ ...row, removed_at: null, removed_batch: null }]);
+      if (items.length) await db.insert("outline_items", items.map((i) => ({ ...i, removed_at: null, removed_batch: null })));
       if (links.length) await db.insert("outline_item_facts", links);
     },
     async moveItem(o: Outline, itemId: Id, dir: -1 | 1) {
@@ -289,13 +349,18 @@ export function repo(db: Backend) {
       return plan.length > 0;
     },
     /** Replace the whole outline, with a suggestion or a copy. */
-    async replaceOutline(presentationId: Id, draft: OutlineDraft, suggestedBy: OutlineItem["suggested_by"] = "author") {
-      await db.remove("outline_items", { presentation_id: presentationId });
-      await db.remove("outline_sections", { presentation_id: presentationId });
-      if (!draft.sections.length) return;
+    /** The outline it replaces is kept, removed (0027), so it can be brought back; returns that step's id, or null if there was none. */
+    async replaceOutline(presentationId: Id, draft: OutlineDraft, suggestedBy: OutlineItem["suggested_by"] = "author"): Promise<string | null> {
+      const [old, oldItems] = await Promise.all([db.select("outline_sections", { presentation_id: presentationId }), db.select("outline_items", { presentation_id: presentationId })]);
+      const live = old.filter((s) => !s.removed_at);
+      const liveItems = oldItems.filter((i) => !i.removed_at);
+      const batch = live.length || liveItems.length ? `replaced:${new Date().toISOString()}` : null;
+      if (batch) await setAside(presentationId, live, liveItems, batch);
+      if (!draft.sections.length) return batch;
       const sections = await db.insert("outline_sections", draft.sections.map((s, position) => ({ presentation_id: presentationId, title: s.title, section_page: s.section_page, position })));
       const items = draft.sections.flatMap((s, si) => s.items.map((i, position) => ({ presentation_id: presentationId, section_id: sections.find((x) => x.position === si)!.id, position, page_type: i.page_type, intent: i.intent, label: i.label ?? "", minutes: i.minutes ?? null, suggested_by: suggestedBy })));
       if (items.length) await db.insert("outline_items", items);
+      return batch;
     },
 
     // ---------- Live data (0016): administrators set these up; the database refuses anyone else ----------
@@ -346,7 +411,9 @@ export function repo(db: Backend) {
     // ---------- Evidence for the outline (0012) ----------
     /** The facts linked to a presentation's outline items, with their sources. */
     async outlineEvidence(presentationId: Id): Promise<{ links: OutlineItemFact[]; facts: Fact[]; sources: Source[] }> {
-      const links = await db.select("outline_item_facts", { presentation_id: presentationId });
+      // A removed item's links are kept for when it comes back (0027), and left out until then.
+      const removed = new Set((await db.select("outline_items", { presentation_id: presentationId })).filter((i) => i.removed_at).map((i) => i.id));
+      const links = (await db.select("outline_item_facts", { presentation_id: presentationId })).filter((l) => !removed.has(l.item_id));
       const facts = links.length ? await db.select("facts", { id: [...new Set(links.map((l) => l.fact_id))] }) : [];
       const sources = facts.length ? await db.select("sources", { id: [...new Set(facts.map((f) => f.source_id))] }) : [];
       return { links, facts, sources };

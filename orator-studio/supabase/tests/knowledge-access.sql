@@ -197,3 +197,15 @@ select 'trash keeps it: ' || title || ', deleted by owner: ' || (deleted_by = '1
 update public.presentations set deleted_at = null where id = '99999999-0026-0026-0026-000000000001';
 select 'restored: ' || (deleted_at is null and deleted_by is null) from public.presentations where id = '99999999-0026-0026-0026-000000000001';
 reset role;
+
+-- THE PLAN'S REMOVED ITEMS (0027): marked removed, links kept
+select pg_temp.as_user('11111111-1111-1111-1111-111111111111');
+set role authenticated;
+insert into public.presentations (id, owner_id, title) values ('99999999-0027-0027-0027-000000000001', '11111111-1111-1111-1111-111111111111', 'Plan with a removal');
+insert into public.outline_sections (id, presentation_id, title, position) values ('99999999-0027-0027-0027-000000000002', '99999999-0027-0027-0027-000000000001', 'Why rest', 0);
+insert into public.outline_items (id, presentation_id, section_id, position, label) values ('99999999-0027-0027-0027-000000000003', '99999999-0027-0027-0027-000000000001', '99999999-0027-0027-0027-000000000002', 0, 'Rest lowers burnout');
+update public.outline_items set removed_at = now(), removed_batch = 'removed:test' where id = '99999999-0027-0027-0027-000000000003';
+select 'removed item kept: ' || label || ' / ' || removed_batch from public.outline_items where id = '99999999-0027-0027-0027-000000000003';
+update public.outline_items set removed_at = null, removed_batch = null where id = '99999999-0027-0027-0027-000000000003';
+select 'restored: ' || (removed_at is null) from public.outline_items where id = '99999999-0027-0027-0027-000000000003';
+reset role;

@@ -58,15 +58,18 @@ export function undoableOutline(k: Repo, record: (s: Step) => void): Repo {
     async removeItem(id: Id) {
       const row = await itemRow(id);
       const links = await k.db.select("outline_item_facts", { item_id: id });
-      await k.removeItem(id);
+      const batch = await k.removeItem(id);
       if (row) record({ label: "Removed an item", undo: () => k.restoreItem(row, links), redo: () => k.removeItem(id) });
+      return batch;
     },
     async removeSection(id: Id) {
       const row = await sectionRow(id);
-      const items: OutlineItem[] = await k.db.select("outline_items", { section_id: id });
+      // Only what's in the Plan now: items removed earlier stay removed if this is undone.
+      const items: OutlineItem[] = (await k.db.select("outline_items", { section_id: id })).filter((i) => !i.removed_at);
       const links: OutlineItemFact[] = items.length ? await k.db.select("outline_item_facts", { item_id: items.map((i) => i.id) }) : [];
-      await k.removeSection(id);
+      const batch = await k.removeSection(id);
       if (row) record({ label: "Removed a section", undo: () => k.restoreSection(row, items, links), redo: () => k.removeSection(id) });
+      return batch;
     },
     async linkItemFacts(item: Pick<OutlineItem, "id" | "presentation_id">, factIds: Id[], role: LinkRole = "supports") {
       const added = await k.linkItemFacts(item, factIds, role);

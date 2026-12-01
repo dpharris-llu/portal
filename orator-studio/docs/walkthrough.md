@@ -39,6 +39,8 @@ Use only non-sensitive content: nothing that could identify a patient, student o
    union all
    select 'page_visits (run 0025)' where to_regclass('public.page_visits') is null
    union all
+   select 'outline_items.removed_at (run 0027)' where not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'outline_items' and column_name = 'removed_at')
+   union all
    select 'presentations.deleted_at (run 0026)' where not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'presentations' and column_name = 'deleted_at');
    ```
 
@@ -143,6 +145,7 @@ Fixed November 30, 2026 (migration 0019), and checked only on a laptop without t
 
 56b. On Build, click **Delete** on a duplicate presentation. **Expect:** "… moved to Trash" with **Undo**; it leaves the list. Click **Archive** on another. **Expect:** "… archived"; **Archived** above the list shows it, with **Unarchive**.
 56c. Side menu → **Trash**. **Expect:** the deleted presentation with the date; **Restore** brings it back to Build, outline and pages whole. On its Plan page, **Move to Trash** shows "This presentation is in Trash. Nothing in it has been erased." with **Restore it**.
+56e. On a Plan, remove an item that has evidence linked (✕). **Expect:** 'Removed "…". Undo'; Undo brings it back with its evidence. Remove a section: it asks, saying it can be brought back. **Suggest again**: it says your outline is kept; after it, "Your outline before it was replaced (… sections, … items) was kept. Bring it back". **Removed from the Plan** lists every removal with Restore.
 56d. In the Library, open an item: **Archive** and **Move to Trash** (a page using the image still shows it). In Ask AI's **Recent chats**, ✕ moves a chat to Trash; chats beyond the last 20 are archived, listed at the bottom of Trash.
 
 ## 9. Cost (1 min)
