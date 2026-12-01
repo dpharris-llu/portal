@@ -1,7 +1,7 @@
 import type { Slide } from "./types";
 import type { OpBody, SlidePatch } from "./ops";
 
-const FIELDS = ["claim", "intent", "notes", "flags", "freeform", "layoutOverride", "importNotes"] as const;
+const FIELDS = ["claim", "intent", "notes", "flags", "freeform", "arranged", "layoutOverride", "importNotes"] as const;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 

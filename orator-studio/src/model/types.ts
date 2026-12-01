@@ -246,6 +246,19 @@ export interface Rect {
 }
 
 /** The escape hatch (principle 5): absolutely positioned blocks, exempt from layout rules. */
+/**
+ * A page arranged by hand (direct editing, step 2): the headline's box and each
+ * block's box, where the author put them. Stored only once the author chooses
+ * "Arrange by hand"; until then, and after "Back to automatic", the layout
+ * engine places everything. Text sizes still fit each box (shrink to fit).
+ * A block with no box here (added since) is placed where the automatic
+ * layout would put it. Stacking follows the blocks' order: later on top.
+ */
+export interface Arrangement {
+  title: Rect;
+  boxes: Record<Id, Rect>;
+}
+
 export interface FreeformRegion {
   rect: Rect;
   blocks: Block[];
@@ -267,6 +280,8 @@ export interface Slide {
   notes: string;
   flags: SlideFlags;
   freeform?: FreeformRegion;
+  /** Arranged by hand: where the headline and each block sit (absent: automatic layout). */
+  arranged?: Arrangement;
   /** Name of a layout to force instead of the automatic choice. */
   layoutOverride?: string;
   /** The argument point this slide was drafted from, so argument changes can show which slides they affect. */

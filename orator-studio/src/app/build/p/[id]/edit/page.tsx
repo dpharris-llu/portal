@@ -11,7 +11,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { BuildSteps } from "@/build/BuildSteps";
-import { SlideView } from "@/components/SlideView";
+import { SlideView, type ArrangeControls } from "@/components/SlideView";
+import { freeze } from "@/layout/arrange";
 import { BlockEdit } from "@/components/InPlace";
 import { frameFor, type Frame } from "@/layout/frame";
 import { BlockEditor } from "@/components/BlockEditor";
@@ -602,12 +603,38 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
     timer.current = setTimeout(() => flush(next), 700);
   };
   const setBlocks = (blocks: Block[]) => edit({ ...draftRef.current, blocks });
+  // Arranged by hand (direct editing, step 2): the selected box, and moving boxes.
+  const [selected, setSelected] = useState<string | null>(null);
+  const arranged = Boolean(draft.arranged);
+  /** Save what's pending now, so a step that follows (Bring forward, Back to automatic) builds on it. */
+  const settle = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    flush(draftRef.current);
+  };
+  const arrange: ArrangeControls | undefined = commit && arranged
+    ? {
+        selected,
+        onSelect: setSelected,
+        margin: theme.spacing.margin,
+        onChange: (id, rect) => {
+          const a = draftRef.current.arranged!;
+          edit({ ...draftRef.current, arranged: id === "title" ? { ...a, title: rect } : { ...a, boxes: { ...a.boxes, [id]: rect } } });
+        },
+      }
+    : undefined;
+  const selIndex = selected && selected !== "title" ? draft.blocks.findIndex((b) => b.id === selected) : -1;
+  const restack = (to: number) => {
+    if (selIndex < 0) return;
+    settle();
+    commit?.({ kind: "block.move", slideId: page.id, blockId: selected!, index: Math.max(0, Math.min(draft.blocks.length - 1, to)) }, to > selIndex ? "Brought forward" : "Sent backward");
+  };
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="pe-canvas">
         {/* Words are typed where they sit on the page (InPlace); the panel below keeps what has no place on it. */}
         <BlockEdit.Provider value={commit ? (nb) => setBlocks(draftRef.current.blocks.map((x) => (x.id === nb.id ? nb : x))) : null}>
-          <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
+          <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} arrange={arrange} />
         </BlockEdit.Provider>
       </div>
       {layoutSlide(draft, theme).warnings.length > 0 && (
@@ -616,8 +643,33 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
           <strong>This page holds more than fits</strong>, so part of it may be cut off on screen. Move something to a page of its own (a long table often deserves one), or shorten it.
         </p>
       )}
+      {commit && (
+        <div className="row small arrange-bar" style={{ alignItems: "center" }}>
+          {arranged ? (
+            <>
+              <span className="muted" style={{ flex: 1 }}>
+                <strong>Arranged by hand.</strong> Drag a box (or its ⠿ handle) to move it and its corners to resize it; edges snap to the page and to each other (hold Alt to stop snapping). Words still fit their box.
+              </span>
+              {selIndex >= 0 && (
+                <>
+                  <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(draft.blocks.length - 1)} title="In front of everything">Bring to front</button>
+                  <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(selIndex + 1)}>Forward</button>
+                  <button className="small" disabled={selIndex === 0} onClick={() => restack(selIndex - 1)}>Backward</button>
+                  <button className="small" disabled={selIndex === 0} onClick={() => restack(0)} title="Behind everything">Send to back</button>
+                </>
+              )}
+              <button className="small" onClick={() => { settle(); setSelected(null); edit({ ...draftRef.current, arranged: undefined }); }} title="The layout places everything again; Undo brings your arrangement back">Back to automatic</button>
+            </>
+          ) : (
+            <>
+              <span className="muted" style={{ flex: 1 }}>Click any words on the page to change them there; the headline&apos;s changes reach the outline. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
+              <button className="small" onClick={() => edit({ ...draftRef.current, arranged: freeze(draftRef.current, theme) })} title="Move and resize things yourself; this page's layout stops adjusting for you">Arrange by hand</button>
+            </>
+          )}
+        </div>
+      )}
       <div className="row small" style={{ alignItems: "center" }}>
-        <span className="muted" style={{ flex: 1 }}>Click any words on the page to change them there; the headline&apos;s changes reach the outline. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
+        {!commit && <span className="muted" style={{ flex: 1 }}>Layout: {layoutSlide(draft, theme).name} (automatic).</span>}
         {onRedraft && !redraftNote && <button className="small ghost" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft this page</button>}
       </div>
       {redraftNote && onRedraft && (

@@ -116,8 +116,6 @@ export function InPlace({
       }}
       spellCheck
       onKeyDown={onKeyDown}
-      // Clicking inside doesn't select the block's drag handle or start a drag (step 2).
-      onPointerDown={(e) => e.stopPropagation()}
       onBlur={(e) => {
         if (e.currentTarget.dataset.done) return void delete e.currentTarget.dataset.done;
         const v = read(e.currentTarget);

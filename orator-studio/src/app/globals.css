@@ -1039,3 +1039,24 @@ span.working.moving { display: inline-flex; }
 .in-place:focus { box-shadow: 0 0 0 2px var(--navy); background: rgba(255, 255, 255, 0.06); }
 .in-place:empty::before { content: attr(data-placeholder); opacity: 0.45; }
 .slide-dark .in-place:focus { box-shadow: 0 0 0 2px #fff; }
+
+/* Arranging a page by hand (Pages): boxes drag, resize and snap. */
+.slide[data-arranging] .arrangeable { cursor: move; touch-action: none; }
+.slide[data-arranging] .arrangeable:hover { outline: 1px dashed rgba(0, 40, 85, 0.45); outline-offset: 2px; }
+.slide[data-arranging] .arrangeable.selected { outline: 2px solid #1d6fe0; outline-offset: 2px; }
+.slide[data-arranging] .slide-title { z-index: 1; }
+.arrange-frame { position: absolute; pointer-events: none; z-index: 20; }
+.arrange-grip { position: absolute; top: -1.9cqw; left: -2px; pointer-events: auto; cursor: move; touch-action: none; font-size: 1.1cqw; line-height: 1; padding: 0.25cqw 0.5cqw; min-height: 0; border-radius: 4px 4px 0 0; background: #1d6fe0; color: #fff; border: 0; }
+.arrange-handle { position: absolute; width: 0.9cqw; height: 0.9cqw; min-width: 9px; min-height: 9px; background: #fff; border: 2px solid #1d6fe0; border-radius: 2px; pointer-events: auto; touch-action: none; transform: translate(-50%, -50%); }
+.arrange-handle.h-nw { left: 0; top: 0; cursor: nwse-resize; }
+.arrange-handle.h-n { left: 50%; top: 0; cursor: ns-resize; }
+.arrange-handle.h-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.arrange-handle.h-e { left: 100%; top: 50%; cursor: ew-resize; }
+.arrange-handle.h-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.arrange-handle.h-s { left: 50%; top: 100%; cursor: ns-resize; }
+.arrange-handle.h-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.arrange-handle.h-w { left: 0; top: 50%; cursor: ew-resize; }
+.arrange-guide { position: absolute; z-index: 19; pointer-events: none; background: #e0336f; }
+.arrange-guide.v { top: 0; bottom: 0; width: 1px; }
+.arrange-guide.h { left: 0; right: 0; height: 1px; }
+.arrange-grip.inside { top: 0; border-radius: 0 0 4px 0; }

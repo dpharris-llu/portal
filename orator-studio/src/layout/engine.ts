@@ -164,6 +164,38 @@ function weightOf(b: Block): number {
 }
 
 export function layoutSlide(slide: Slide, theme: Theme): SlideLayout {
+  const auto = automaticLayout(slide, theme);
+  return slide.arranged ? arrangedLayout(slide, theme, auto) : auto;
+}
+
+/**
+ * A page arranged by hand: the author's boxes, with text fitted to each as the
+ * automatic layout fits it; blocks added since keep their automatic place.
+ */
+function arrangedLayout(slide: Slide, theme: Theme, auto: SlideLayout): SlideLayout {
+  const a = slide.arranged!;
+  const warnings: string[] = [];
+  const boxes = slide.blocks.map((b, i) => {
+    const rect = a.boxes[b.id] ?? auto.boxes[i].rect;
+    const fit = fitScale(b, rect, theme.sizes.body);
+    if (!fit.fits) warnings.push(`Block ${i + 1} (${b.type}) may overflow its box; make the box larger or the words fewer.`);
+    return { blockId: b.id, rect, fontScale: fit.scale };
+  });
+  return { ...auto, title: { rect: a.title, fontPx: titleFontFor(slide.claim, a.title, auto.title.fontPx) }, boxes, warnings };
+}
+
+/** The headline's size in a box the author drew: as large as the automatic size, smaller if it wouldn't fit. */
+export function titleFontFor(claim: string, rect: Rect, basePx: number): number {
+  const chars = Math.max(1, claim.length);
+  for (let px = basePx; px >= basePx * 0.4; px -= 1) {
+    const perLine = Math.max(1, Math.floor((rect.w * SLIDE_W) / (px * 0.5)));
+    const lines = Math.ceil(chars / perLine);
+    if (lines * px * 1.15 <= rect.h * SLIDE_H) return Math.round(px);
+  }
+  return Math.round(basePx * 0.4);
+}
+
+function automaticLayout(slide: Slide, theme: Theme): SlideLayout {
   const m = theme.spacing.margin;
   const gapX = theme.spacing.gap;
   const gapY = gapX * (SLIDE_W / SLIDE_H);
