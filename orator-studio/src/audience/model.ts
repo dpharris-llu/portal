@@ -18,12 +18,16 @@ export interface PollSpec {
   scale?: number;
   /** Short-text polls on a picture: the room writes captions (caption contest). */
   caption?: boolean;
+  /** Choice polls: "choose all that apply". */
+  multi?: boolean;
 }
 
 export type Moderation = "pending" | "approved" | "rejected";
 
 export type Answer =
   | { kind: "choice"; option: number }
+  /** "Choose all that apply": the options picked, at least one. */
+  | { kind: "choices"; options: number[] }
   | { kind: "rating"; value: number }
   | { kind: "ranking"; order: number[] }
   | { kind: "text"; text: string };
@@ -198,6 +202,7 @@ export function cleanSpec(spec: PollSpec): PollSpec {
     options: spec.kind === "choice" || spec.kind === "ranking" ? spec.options.map((o) => o.slice(0, 120)).slice(0, 12) : [],
     ...(spec.kind === "rating" ? { scale: Math.max(2, Math.min(10, spec.scale ?? 5)) } : {}),
     ...(spec.kind === "text" && spec.caption ? { caption: true } : {}),
+    ...(spec.kind === "choice" && spec.multi ? { multi: true } : {}),
   };
 }
 
@@ -208,8 +213,15 @@ export function closePoll(s: Session): void {
 
 export function checkAnswer(spec: PollSpec, a: Answer): Result<Answer> {
   switch (spec.kind) {
-    case "choice":
-      return a.kind === "choice" && Number.isInteger(a.option) && a.option >= 0 && a.option < spec.options.length ? ok(a) : fail("Pick one of the options.");
+    case "choice": {
+      const valid = (n: number) => Number.isInteger(n) && n >= 0 && n < spec.options.length;
+      if (spec.multi) {
+        if (a.kind !== "choices") return fail("Pick at least one of the options.");
+        const picked = [...new Set(a.options)].sort((x, y) => x - y);
+        return picked.length > 0 && picked.every(valid) ? ok({ kind: "choices", options: picked }) : fail("Pick at least one of the options.");
+      }
+      return a.kind === "choice" && valid(a.option) ? ok(a) : fail("Pick one of the options.");
+    }
     case "rating":
       return a.kind === "rating" && Number.isInteger(a.value) && a.value >= 1 && a.value <= (spec.scale ?? 5) ? ok(a) : fail("Pick a rating.");
     case "ranking": {
@@ -322,7 +334,11 @@ export function tally(p: PollRecord): PollResults {
   switch (p.spec.kind) {
     case "choice": {
       const counts = p.spec.options.map(() => 0);
-      for (const r of answers) if (r.answer.kind === "choice") counts[r.answer.option]++;
+      for (const r of answers) {
+        if (r.answer.kind === "choice") counts[r.answer.option]++;
+        // Choose all that apply: each option picked counts once; the total is people, not picks.
+        if (r.answer.kind === "choices") for (const o of r.answer.options) if (o >= 0 && o < counts.length) counts[o]++;
+      }
       return { kind: "counts", labels: p.spec.options, counts, total };
     }
     case "rating": {
@@ -479,6 +495,7 @@ export function samePoll(a: PollSpec, b: PollSpec): boolean {
     a.kind === b.kind &&
     a.question === b.question &&
     (a.scale ?? null) === (b.scale ?? null) &&
+    Boolean(a.multi) === Boolean(b.multi) &&
     a.options.length === b.options.length &&
     a.options.every((o, i) => o === b.options[i])
   );

@@ -189,6 +189,7 @@ function ChoicePollView({ block, theme }: { block: PollBlock; theme: Theme }) {
           </ol>
         )}
         {block.poll === "rating" && <p>Rate 1 to {block.scale ?? 5}</p>}
+        {block.poll === "choice" && block.multi && !check && <p className="b-poll-status" style={{ margin: 0 }}>Choose all that apply</p>}
         {answer}
         {status}
       </div>

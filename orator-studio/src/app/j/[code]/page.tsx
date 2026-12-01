@@ -403,12 +403,14 @@ function RevealCard({ reveal, mine }: { reveal: Reveal; mine: number | undefined
 function PollCard({ view, send }: { view: ParticipantView; send: (a: { type: string; [k: string]: unknown }) => Promise<boolean> }) {
   const poll = view.poll;
   const [choice, setChoice] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number[]>([]);
   const [text, setText] = useState("");
   const [order, setOrder] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setChoice(null);
+    setPicked([]);
     setText("");
     setOrder(poll ? poll.options.map((_, i) => i) : []);
   }, [poll?.blockId, poll?.kind, poll?.options.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -425,7 +427,20 @@ function PollCard({ view, send }: { view: ParticipantView; send: (a: { type: str
   return (
     <section className="card" aria-labelledby="poll-q">
       <p id="poll-q" className="b-poll-q">{poll.question}</p>
-      {poll.kind === "choice" && (
+      {poll.kind === "choice" && poll.multi && (
+        <>
+          <p className="small muted" style={{ margin: 0 }}>Choose all that apply.</p>
+          <div className="choices" role="group" aria-labelledby="poll-q">
+            {poll.options.map((o, i) => (
+              <button key={i} role="checkbox" aria-checked={picked.includes(i)} aria-pressed={picked.includes(i)} onClick={() => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]))}>
+                {picked.includes(i) ? "✓ " : ""}{o}
+              </button>
+            ))}
+          </div>
+          <button className="primary" disabled={!picked.length || busy} onClick={() => submit({ kind: "choices", options: picked })}>Submit{picked.length > 1 ? ` ${picked.length} choices` : ""}</button>
+        </>
+      )}
+      {poll.kind === "choice" && !poll.multi && (
         <>
           <div className="choices" role="radiogroup" aria-labelledby="poll-q">
             {poll.options.map((o, i) => (

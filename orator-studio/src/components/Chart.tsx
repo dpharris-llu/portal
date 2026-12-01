@@ -65,16 +65,20 @@ export function plotOptions(b: ChartBlock, theme: Theme, size: { width: number; 
     case "hbar": {
       const sorted = b.keepOrder ? rows : [...rows].sort((a, c) => c.value - a.value);
       const order = [...new Set(sorted.map((r) => r.label))];
+      // Labels longer than the room on the left wrap onto two lines instead of running off the chart.
+      const room = labelRoom(b.labels, font, 360);
+      const wrap = Math.max(...b.labels.map((l) => l.length * font * 0.56)) + 16 > 360 && one;
       return {
         ...common,
-        marginLeft: labelRoom(b.labels, font, 360),
+        marginLeft: room,
         marginRight: 110,
         marginTop: 10,
         marginBottom: 10,
         x: { axis: null, domain: span(Math.min(0, ...values), Math.max(...values), 0.05) },
-        y: { domain: order, label: null, tickSize: 0, padding: 0.2 },
+        y: { domain: order, label: null, tickSize: 0, padding: 0.2, ...(wrap ? { axis: null } : {}) },
         ...(one ? {} : { fy: { domain: order, label: null, tickSize: 0 } }),
         marks: [
+          ...(wrap ? [Plot.axisY({ tickSize: 0, lineWidth: (room - 16) / font } as Plot.AxisOptions)] : []),
           one
             ? Plot.barX(rows, { y: "label", x: "value", fill: fillOf, className: "b-shape", ...end })
             : Plot.barX(rows, { fy: "label", y: "series", x: "value", fill: "series", className: "b-shape", ...end }),

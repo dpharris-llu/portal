@@ -57,3 +57,33 @@ describe("large pictures (a tester's deck, December 1, 2026)", () => {
     expect(fullBleed.dropped.backgrounds).toBe(1);
   });
 });
+
+describe("a keynote's polls and hand-drawn table (December 2026)", () => {
+  const letterCard = (letter: string, option: string, x: number, y: number): Item[] => [box(x, y, 0.4, 0.12), t(letter, x + 0.01, y + 0.01, 18, { caps: true }), t(option, x + 0.01, y + 0.06, 14)];
+  const pollPage = (label: string) => [
+    t(label, 0.07, 0.12, 12, { caps: true }),
+    t("What will you commit to?", 0.07, 0.18, 30),
+    ...letterCard("A", "Put AI rules in every syllabus", 0.07, 0.4),
+    ...letterCard("B", "Give people one front door", 0.5, 0.4),
+    ...letterCard("C", "Decide what stays human", 0.07, 0.6),
+  ];
+  it("makes a page labelled Poll, with lettered choices, a live poll asking its headline", () => {
+    const a = go(pollPage("POLL 1"));
+    expect(a.kind).toBe("poll");
+    expect(a.blocks).toEqual([expect.objectContaining({ type: "poll", poll: "choice", question: "What will you commit to?", options: ["Put AI rules in every syllabus", "Give people one front door", "Decide what stays human"] })]);
+    expect((a.blocks[0] as { multi?: boolean }).multi).toBeUndefined();
+  });
+  it("makes 'choose all that apply' a choose-all poll", () => {
+    expect(go(pollPage("POLL 3 · CHOOSE ALL THAT APPLY")).blocks[0]).toEqual(expect.objectContaining({ type: "poll", multi: true }));
+  });
+  it("leaves lettered cards alone on a page that isn't a poll", () => {
+    expect(go(pollPage("THREE OPTIONS")).blocks.some((b) => b.type === "poll")).toBe(false);
+  });
+  it("reads rows of aligned text as a table, with the label above as the headline", () => {
+    const rows = [["AI helps us answer", "Humans must answer"], ["What is known?", "What matters?"], ["What is possible?", "What is desirable?"], ["What is probable?", "What is right?"], ["How can we do it?", "Why are we doing it?"]];
+    const items: Item[] = [t("PERHAPS THE SIMPLEST DISTINCTION", 0.07, 0.12, 14, { caps: true }), ...rows.flatMap((r, i) => [t(r[0], 0.07, 0.18 + i * 0.1, 30), t(r[1], 0.51, 0.18 + i * 0.1, 30)])];
+    const a = go(items);
+    expect(a.claim).toBe("Perhaps the simplest distinction");
+    expect(a.blocks).toEqual([expect.objectContaining({ type: "table", header: rows[0], rows: rows.slice(1) })]);
+  });
+});

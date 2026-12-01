@@ -95,6 +95,11 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
   });
   let texts = kept.filter((i): i is TextItem => i.kind === "text");
   const biggest = Math.max(0, ...texts.map((t) => t.size));
+  // A table drawn with loose text boxes (rows of aligned cells, no boxes around them): read it as a table first,
+  // so its header row isn't taken for the headline.
+  const shapeBoxes = kept.filter((i) => i.kind === "shape").map((s) => s.box);
+  const grid = o.number > 1 ? findGrid(texts.filter((t) => !isLabel(t, biggest)), shapeBoxes) : null;
+  if (grid) texts = texts.filter((t) => !grid.items.includes(t));
 
   // The headline: a title placeholder if there is one; otherwise the largest text in the upper part.
   let claim = o.titles.join(" ").trim();
@@ -118,6 +123,15 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
       if (split) texts = [...texts, { ...head, paras: more, box: { ...head.box, y: head.box.y + head.box.h / 2, h: head.box.h / 2 } }];
       claimSource = "inferred";
       texts = texts.filter((t) => t !== head);
+    }
+  }
+  // A table with only a small label above it: the label is the headline.
+  if (!claim && grid) {
+    const lab = texts.filter((t) => isLabel(t, biggest) && t.box.y < grid.top).sort((a, b) => b.box.y - a.box.y)[0];
+    if (lab) {
+      claim = sentenceCase(textOf(lab).trim());
+      claimSource = "inferred";
+      texts = texts.filter((t) => t !== lab);
     }
   }
   // The small capital label just above the headline ("PRIMARY OBJECTIVE"): the slide's group, not its content.
@@ -179,6 +193,10 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
     return { x, y, w: Math.max(...ts.map((t) => t.box.x + t.box.w)) - x, h: Math.max(...ts.map((t) => t.box.y + t.box.h)) - y };
   };
   const rest = () => reading(texts.filter((t) => !used.has(t)));
+  if (grid) {
+    const cells = grid.rows.map((r) => r.map((t) => textOf(t).replace(/\s*\n\s*/g, " ").trim()));
+    place(grid.top, { id: newId("b"), type: "table", header: cells[0], rows: cells.slice(1) });
+  }
   const belowHead = (t: TextItem) => !head || t.box.y > head.box.y + head.box.h + 0.07;
 
   // Cards: filled boxes holding text (and text boxes that are themselves filled).
@@ -291,8 +309,34 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
     else blocks.push(block);
   }
 
+  if (o.number > 1 && asPoll()) return finish("poll");
   const kind: SlideKind = o.number === 1 ? "title" : isSection ? "section" : "content";
   return finish(kind);
+
+  /**
+   * A poll page: labelled "Poll" (above the headline or on the page) with its
+   * choices lettered A, B, C… becomes a live poll asking the headline, so the
+   * room answers on their phones (a keynote's three polls, December 2026).
+   * "Choose all that apply" makes it a choose-all poll.
+   */
+  function asPoll(): boolean {
+    const isPollLabel = (s: string) => /^poll\b/i.test(s.trim());
+    const labelBlock = blocks.find((b) => b.type === "text" && isPollLabel(b.text.split("\n")[0]));
+    if (!isPollLabel(kicker) && !labelBlock) return false;
+    const i = blocks.findIndex((b) => b.type === "cards" && b.cards.length >= 2 && b.cards.length <= 12 && b.cards.every((c, n) => (c.label ?? c.value ?? "").trim().toUpperCase() === String.fromCharCode(65 + n)));
+    if (i < 0 || !claim) return false;
+    const cards = (blocks[i] as CardsBlock).cards;
+    const said = [kicker, labelBlock?.type === "text" ? labelBlock.text : ""].join(" ");
+    const multi = /all that apply|select all|more than one|choose (any|several)/i.test(said);
+    blocks[i] = { id: newId("b"), type: "poll", poll: "choice", question: claim, options: cards.map((c) => [c.heading, c.text].filter(Boolean).join(": ").trim()), ...(multi ? { multi: true } : {}) };
+    if (labelBlock?.type === "text") {
+      const rest = labelBlock.text.split("\n").slice(1).join("\n").trim();
+      if (rest) labelBlock.text = rest;
+      else blocks.splice(blocks.indexOf(labelBlock), 1);
+    }
+    if (isPollLabel(kicker)) kicker = "";
+    return true;
+  }
 
   function finish(k: SlideKind): Arranged {
     return { claim, claimSource, kind: k, kicker, blocks, dropped };
@@ -322,4 +366,34 @@ function card(ts: TextItem[], use: (t: TextItem) => string): CardsBlock["cards"]
   c.text = body.join(" ");
   if (c.items && c.items.every((x) => /,$/.test(x))) c.items = c.items.map((x) => x.replace(/,$/, ""));
   return c;
+}
+
+/**
+ * Rows of short text boxes aligned in two to four columns, all one size, with
+ * no box drawn around them: a table laid out by hand ("AI helps us answer /
+ * Humans must answer", then a row per pair). At least four rows, the first
+ * being the header. Null when the slide has no such grid.
+ */
+export function findGrid(ts: TextItem[], shapes: Rect[]): { items: TextItem[]; rows: TextItem[][]; top: number } | null {
+  const cand = ts.filter((t) => t.paras.length === 1 && textOf(t).trim().length > 0 && textOf(t).trim().length <= 80 && !shapes.some((b) => area(b) < 0.4 && inside(t.box, b)));
+  const rows: TextItem[][] = [];
+  for (const t of [...cand].sort((a, b) => a.box.y - b.box.y)) {
+    const r = rows.find((r) => Math.abs(r[0].box.y - t.box.y) < 0.02);
+    if (r) r.push(t);
+    else rows.push([t]);
+  }
+  const wide = rows.filter((r) => r.length >= 2 && r.length <= 4).map((r) => [...r].sort((a, b) => a.box.x - b.box.x));
+  if (wide.length < 4) return null;
+  const first = wide[0];
+  const run: TextItem[][] = [first];
+  for (const r of wide.slice(1)) {
+    const prev = run[run.length - 1];
+    const aligned = r.length === first.length && r.every((t, i) => Math.abs(t.box.x - first[i].box.x) < 0.03);
+    const sameSize = r.every((t) => Math.abs(t.size - first[0].size) <= first[0].size * 0.15);
+    const close = r[0].box.y - (prev[0].box.y + prev[0].box.h) < 0.12;
+    if (!(aligned && sameSize && close)) break;
+    run.push(r);
+  }
+  if (run.length < 4) return null;
+  return { items: run.flat(), rows: run, top: Math.min(...first.map((t) => t.box.y)) };
 }

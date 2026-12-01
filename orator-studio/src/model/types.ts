@@ -145,6 +145,8 @@ export interface PollBlock extends BlockBase {
   options: string[];
   /** Rating polls: highest value. */
   scale?: number;
+  /** Choice polls: "choose all that apply" (not for knowledge checks). */
+  multi?: boolean;
   /**
    * A knowledge check (F-155): the correct choice (index; -1 until chosen), a
    * short explanation, the facts it rests on, and the author's approval. Only

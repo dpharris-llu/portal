@@ -175,6 +175,7 @@ function pollBlock(c: Ctx, b: PollBlock, r: ReturnType<typeof inch>, px: number,
   if (b.poll === "text" && b.image?.src) return captionContest(c, b as PollBlock & { image: NonNullable<PollBlock["image"]> }, r, px, repeats);
   const runs: PptxGenJS.TextProps[] = [];
   if (!repeats) runs.push({ text: b.question, options: { bold: true, breakLine: true, paraSpaceAfter: 8 } });
+  if (b.poll === "choice" && b.multi && !b.check) runs.push({ text: "Choose all that apply", options: { italic: true, breakLine: true, paraSpaceAfter: 4, fontSize: Math.max(8, pt(px * 0.7)) } });
   if (b.poll === "choice" || b.poll === "ranking") b.options.forEach((o, i) => runs.push({ text: `${LETTERS[i] ?? i + 1}.  ${o}`, options: { breakLine: true, paraSpaceAfter: 4 } }));
   else if (b.poll === "rating") runs.push({ text: `Rate from 1 to ${b.scale ?? 5}`, options: { breakLine: true } });
   else runs.push({ text: b.poll === "wordcloud" ? "Answer in a word or two" : "Answer in a sentence", options: { breakLine: true } });

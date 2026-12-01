@@ -274,6 +274,11 @@ export function BlockEditor({
               onChange={(e) => set({ options: e.target.value.split("\n") })}
             />
           )}
+          {block.poll === "choice" && (
+            <label className="inline small">
+              <input type="checkbox" checked={Boolean(block.multi)} onChange={(e) => set({ multi: e.target.checked || undefined })} /> Choose all that apply (people can pick more than one)
+            </label>
+          )}
           {block.poll === "text" && <CaptionContestFields block={block} onChange={(image) => set({ image })} />}
           {block.poll === "rating" && (
             <label className="inline">

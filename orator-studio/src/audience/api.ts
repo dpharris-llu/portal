@@ -10,6 +10,7 @@ export const PollSpecSchema = z.object({
   options: z.array(z.string().max(120)).max(12),
   scale: z.number().int().min(2).max(10).optional(),
   caption: z.boolean().optional(),
+  multi: z.boolean().optional(),
 });
 
 export const HostAction = z.discriminatedUnion("type", [
@@ -39,6 +40,7 @@ export type HostAction = z.infer<typeof HostAction>;
 
 export const Answer = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("choice"), option: z.number().int() }),
+  z.object({ kind: z.literal("choices"), options: z.array(z.number().int()).min(1).max(12) }),
   z.object({ kind: z.literal("rating"), value: z.number().int() }),
   z.object({ kind: z.literal("ranking"), order: z.array(z.number().int()).max(12) }),
   z.object({ kind: z.literal("text"), text: z.string().max(1000) }),

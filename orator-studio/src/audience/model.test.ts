@@ -179,3 +179,16 @@ describe("results on phones (0028)", () => {
     expect(r.kind === "texts" && r.items).toEqual([]);
   });
 });
+
+describe("choose all that apply", () => {
+  it("counts each option picked once, totals people, and refuses a single choice or nothing", () => {
+    const s = room();
+    openPoll(s, { ...choice, multi: true });
+    expect(respond(s, "d0", "p1", { kind: "choice", option: 0 }, 5000).ok).toBe(false);
+    expect(respond(s, "d0", "p1", { kind: "choices", options: [] }, 5000).ok).toBe(false);
+    expect(respond(s, "d0", "p1", { kind: "choices", options: [0, 2, 2] }, 5000).ok).toBe(true);
+    expect(respond(s, "d1", "p1", { kind: "choices", options: [2] }, 5000).ok).toBe(true);
+    expect(respond(s, "d2", "p1", { kind: "choices", options: [5] }, 5000).ok).toBe(false);
+    expect(tally(s.polls.p1)).toEqual({ kind: "counts", labels: choice.options, counts: [1, 0, 2], total: 2 });
+  });
+});
