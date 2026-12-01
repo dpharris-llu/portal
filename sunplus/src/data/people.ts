@@ -2,7 +2,7 @@
 // Each site has its own name pool so the demo looks plausible in each
 // country; there is no shared patient index across hospitals.
 
-import type { SiteId } from "@/lib/sites";
+import { SITES, type SiteId } from "@/lib/sites";
 import { daysAgo, int, pick, rng } from "./rng";
 
 const NAMES: Record<SiteId, { f: string[]; m: string[]; last: string[]; places: string[] }> = {
@@ -62,7 +62,9 @@ export function patients(site: SiteId): Patient[] {
   const r = rng(`patients-${site}`);
   const prefix = site === "manila" ? "SAMC" : site === "kisii" ? "HVAH" : "CSA";
   const out: Patient[] = [];
-  for (let i = 0; i < 48; i++) {
+  // Enough synthetic people to fill a realistic share of the site's beds.
+  const count = Math.max(48, Math.round(SITES[site].beds * 1.1));
+  for (let i = 0; i < count; i++) {
     const sex: "F" | "M" = r() < 0.55 ? "F" : "M";
     const age = i % 9 === 0 ? int(r, 0, 12) : int(r, 16, 84);
     const birthYear = 2026 - age;
@@ -98,9 +100,9 @@ export function patients(site: SiteId): Patient[] {
   }
   // Two deliberate near-duplicates for the master patient index demo.
   const a = out[3];
-  out.push({ ...a, id: "p49", mrn: `${prefix}-${Number(a.mrn.split("-")[1]) + 50001}`, given: a.given, family: a.family, birthDate: a.birthDate, phone: a.phone.replace(/\d$/, "0"), duplicateOf: a.id, lastVisit: daysAgo(2) });
+  out.push({ ...a, id: `p${out.length + 1}`, mrn: `${prefix}-${Number(a.mrn.split("-")[1]) + 50001}`, given: a.given, family: a.family, birthDate: a.birthDate, phone: a.phone.replace(/\d$/, "0"), duplicateOf: a.id, lastVisit: daysAgo(2) });
   const b = out[10];
-  out.push({ ...b, id: "p50", mrn: `${prefix}-${Number(b.mrn.split("-")[1]) + 50002}`, given: b.given.slice(0, -1) + (b.given.endsWith("a") ? "e" : "a"), duplicateOf: b.id, lastVisit: daysAgo(5) });
+  out.push({ ...b, id: `p${out.length + 1}`, mrn: `${prefix}-${Number(b.mrn.split("-")[1]) + 50002}`, given: b.given.slice(0, -1) + (b.given.endsWith("a") ? "e" : "a"), duplicateOf: b.id, lastVisit: daysAgo(5) });
   cache.set(site, out);
   return out;
 }
