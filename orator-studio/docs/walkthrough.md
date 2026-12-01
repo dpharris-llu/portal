@@ -104,6 +104,8 @@ Topics belong to sources and facts. A source also shows the topics of its facts;
 35. In your presentation's Pages, **Materials → Add materials**: attach the photo, then **Put on this page**. **Expect:** the photo on the page.
 36. Tick **Share with the room** for the photo.
 
+5b. Library → **Find an image**. **Comics (xkcd)**: search "significant". **Expect:** the comic, "Randall Munroe · CC BY-NC 2.5", **Add** and "Where it's from". Add it. **Expect:** it's in your Library with its credit filled in. **Openly licensed images**: search "cartoon nurse". **Expect:** images with their creator and licence. On a page, choose one for an image block (the picker also has **Find an image**). **Expect:** the credit shows under the image, and in Save as PowerPoint.
+
 ## 6. Live data (6 min, as an administrator)
 
 37. **Curate → Live data → Weather forecast…** Set it up for Loma Linda and save. **Expect:** a preview of the forecast, and the connection listed.

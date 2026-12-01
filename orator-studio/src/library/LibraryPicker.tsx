@@ -9,6 +9,7 @@ import type { LibraryItem, LibraryKind } from "@/knowledge/types";
 import { addFiles, addLink } from "./add";
 import { Thumb } from "./Thumb";
 import { Working } from "@/components/Working";
+import { FindImage } from "./FindImage";
 
 export function LibraryPicker({ k, onPick, kinds, exclude, pickLabel = "Add" }: { k: Repo; onPick: (item: LibraryItem) => void | Promise<void>; kinds?: LibraryKind[]; exclude?: Set<string>; pickLabel?: string }) {
   const [items, setItems] = useState<LibraryItem[] | null>(null);
@@ -17,6 +18,7 @@ export function LibraryPicker({ k, onPick, kinds, exclude, pickLabel = "Add" }: 
   const [link, setLink] = useState({ url: "", title: "" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [finding, setFinding] = useState(false);
   const load = () => k.listLibrary().then(setItems).catch((e) => { setItems([]); setError(e instanceof Error ? e.message : String(e)); });
   useEffect(() => {
     void load();
@@ -67,6 +69,12 @@ export function LibraryPicker({ k, onPick, kinds, exclude, pickLabel = "Add" }: 
               <button className="small" disabled={!link.url.trim()}>Add link</button>
             </form>
           )}
+        </div>
+      )}
+      {scope === "personal" && takesFiles && (
+        <div className="stack" style={{ gap: 8 }}>
+          <button className="small" style={{ alignSelf: "flex-start" }} aria-expanded={finding} onClick={() => setFinding(!finding)}>{finding ? "Close Find an image" : "Find an image: comics and openly licensed"}</button>
+          {finding && <FindImage k={k} onAdded={async (item) => { await onPick(item); await load(); }} />}
         </div>
       )}
       {busy && <Working>{busy}</Working>}
