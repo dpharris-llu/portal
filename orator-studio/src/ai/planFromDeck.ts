@@ -38,7 +38,7 @@ export const PlanProposal = z.object({
 export type PlanProposal = z.infer<typeof PlanProposal>;
 
 /** The words of a block, for reading: what a slide says, not how it looks. */
-export function wordsOf(b: Block): string {
+function wordsOf(b: Block): string {
   switch (b.type) {
     case "text":
       return b.text;

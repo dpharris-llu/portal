@@ -76,30 +76,3 @@ export async function safeFetchPage(raw: string): Promise<{ url: string; html: s
   }
   throw new FetchRefused("The page redirected too many times.");
 }
-
-const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
-
-/**
- * Fetch an image found by an image search (Find an image), with the same
- * protections as a page: https, public addresses only at every redirect,
- * 12 seconds, at most 15 MB, and it must be an image.
- */
-export async function safeFetchImage(raw: string): Promise<{ bytes: Buffer; type: string }> {
-  let url = new URL(raw);
-  for (let hop = 0; hop <= 4; hop++) {
-    await check(url);
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(12_000), headers: { "User-Agent": "Mozilla/5.0 (compatible; OratorStudio; +https://orator-studio-dusky.vercel.app)", Accept: "image/*" } });
-    if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
-      url = new URL(res.headers.get("location")!, url);
-      continue;
-    }
-    if (!res.ok) throw new FetchRefused(`The image answered ${res.status}.`);
-    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim();
-    if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/i.test(type)) throw new FetchRefused("That address isn't an image.");
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) throw new FetchRefused("The image is larger than 15 MB.");
-    const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new FetchRefused("The image is larger than 15 MB.");
-    return { bytes, type };
-  }
-  throw new FetchRefused("The image redirected too many times.");
-}

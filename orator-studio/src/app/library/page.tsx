@@ -6,7 +6,6 @@
  * images alt text and credit, and keep an image as evidence when it is one.
  */
 import Link from "next/link";
-import { FindImage } from "@/library/FindImage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { TopBar } from "@/components/TopBar";
 import { Drawer } from "@/components/Drawer";
@@ -36,7 +35,6 @@ export default function LibraryPage() {
   const online = Boolean(browserSupabase());
   // Archived items are out of sight unless asked for (0026); Trash is its own page.
   const [archived, setArchived] = useState(false);
-  const [finding, setFinding] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -114,11 +112,6 @@ export default function LibraryPage() {
           <button role="tab" aria-selected={scope === "llu"} className={scope === "llu" ? "primary" : ""} onClick={() => setScope("llu")}>LLU library</button>
         </div>
 
-        {finding && (
-          <Drawer title="Find an image" onClose={() => setFinding(false)}>
-            <FindImage k={k} scope={scope === "llu" && admin ? "llu" : "personal"} onAdded={async (item) => { setMessage(`Added “${item.title}” to your Library, with its credit.`); await load(); }} />
-          </Drawer>
-        )}
         {message && <p className="notice" role="status">{message}</p>}
         {error && <p className="notice" role="alert">{error}</p>}
         {busy && <Working>{busy}</Working>}
@@ -130,7 +123,6 @@ export default function LibraryPage() {
                 Upload images or files
                 <input type="file" multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
               </label>
-              <button onClick={() => setFinding(true)} title="Comics from xkcd and openly licensed images, each with its credit and licence">Find an image</button>
               <span className="small muted">Images are brought to projector quality (1920 pixels at most) and their hidden details, such as location, removed. Files up to 50 MB. Nothing that could identify a patient, student or employee.</span>
             </div>
             <form className="row" style={{ alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); void addLink(); }}>
