@@ -7,7 +7,7 @@
 import { ThemePattern } from "./ThemePattern";
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Block, Rect, Slide } from "@/model/types";
-import { HANDLES, resize, snapMove, type Guides, type Handle } from "@/layout/arrange";
+import { HANDLES, nudge, resize, snapMove, type Guides, type Handle } from "@/layout/arrange";
 import type { Theme } from "@/theme/types";
 import { layoutSlide, SLIDE_W, type SlideLayout } from "@/layout/engine";
 import { isDarkPage, type Frame } from "@/layout/frame";
@@ -21,10 +21,11 @@ const cq = (px: number) => `${((px / SLIDE_W) * 100).toFixed(3)}cqw`;
  * page drags, resizes and snaps; the editor keeps the arrangement.
  */
 export interface ArrangeControls {
-  selected: string | null;
-  onSelect: (id: string | null) => void;
-  /** A box's new place, while it moves (many times a second). */
-  onChange: (id: string, rect: Rect) => void;
+  /** The boxes selected; Shift-click adds or removes one. */
+  selected: string[];
+  onSelect: (ids: string[]) => void;
+  /** Boxes' new places, while they move (many times a second). */
+  onChange: (rects: Record<string, Rect>) => void;
   /** A move or resize finished. */
   onDone?: () => void;
   /** The theme's side margin, for snapping. */
@@ -66,16 +67,25 @@ export function SlideView({
     const page = (e.currentTarget as HTMLElement).closest(".slide") as HTMLElement | null;
     if (!start || !page) return;
     // Pressing on words selects their box and puts the caret there; the box moves from elsewhere in it or its handle.
-    if (mode === "move" && (e.target as HTMLElement).closest(".in-place, .claim-edit") && !(e.target as HTMLElement).closest(".arrange-grip")) {
+    if (mode === "move" && !e.shiftKey && (e.target as HTMLElement).closest(".in-place, .claim-edit") && !(e.target as HTMLElement).closest(".arrange-grip")) {
       e.stopPropagation();
-      arrange.onSelect(id);
+      arrange.onSelect([id]);
       return;
     }
     e.preventDefault();
     e.stopPropagation();
-    arrange.onSelect(id);
+    // Shift-click adds a box to the selection, or takes it out.
+    if (e.shiftKey && mode === "move") {
+      arrange.onSelect(arrange.selected.includes(id) ? arrange.selected.filter((x) => x !== id) : [...arrange.selected, id]);
+      return;
+    }
+    // Dragging one of several selected boxes moves them all; otherwise this box alone.
+    const group = mode === "move" && arrange.selected.includes(id) && arrange.selected.length > 1 ? arrange.selected : [id];
+    if (group.length === 1) arrange.onSelect([id]);
+    const starts = Object.fromEntries(group.map((g) => [g, rectOf(g)]).filter(([, r]) => r)) as Record<string, Rect>;
     const R = page.getBoundingClientRect();
-    const others = [l.title.rect, ...l.boxes.map((b) => b.rect)].filter((r) => r !== start);
+    const all = [{ id: "title", r: l.title.rect }, ...l.boxes.map((b) => ({ id: b.blockId, r: b.rect }))];
+    const others = all.filter((o) => !group.includes(o.id)).map((o) => o.r);
     const x0 = e.clientX;
     const y0 = e.clientY;
     let moved = false;
@@ -87,7 +97,9 @@ export function SlideView({
       // Alt (Option) turns snapping off for fine placement.
       const res = mode === "move" ? snapMove({ ...start, x: start.x + dx, y: start.y + dy }, others, arrange.margin, ev.altKey) : resize(start, mode, dx, dy, others, arrange.margin, ev.altKey);
       setGuides(res.guides);
-      arrange.onChange(id, res.rect);
+      if (mode !== "move" || group.length === 1) return arrange.onChange({ [id]: res.rect });
+      // The group follows the dragged box (snapped), all stopping at the page's edges together.
+      arrange.onChange(nudge(starts, res.rect.x - start.x, res.rect.y - start.y));
     };
     const onUp = () => {
       window.removeEventListener("pointermove", onMove);
@@ -116,7 +128,7 @@ export function SlideView({
       data-page={slide.pageType ?? ""}
       data-arranging={arrange ? "" : undefined}
       // A click on the page around the boxes clears the selection.
-      onPointerDown={arrange ? (e) => { if (e.target === e.currentTarget) arrange.onSelect(null); } : undefined}
+      onPointerDown={arrange ? (e) => { if (e.target === e.currentTarget) arrange.onSelect([]); } : undefined}
     >
       {dark && theme.pattern && (
         <span className="slide-pattern right" aria-hidden="true"><ThemePattern tiles={9} /></span>
@@ -138,7 +150,7 @@ export function SlideView({
         </span>
       )}
       {!repeats && <h2
-        className={`slide-title${arrange ? " arrangeable" : ""}${arrange?.selected === "title" ? " selected" : ""}`}
+        className={`slide-title${arrange ? " arrangeable" : ""}${arrange?.selected.includes("title") ? " selected" : ""}`}
         onPointerDown={arrange ? (e) => begin(e, "title", "move") : undefined}
         style={{
           left: pct(l.title.rect.x),
@@ -180,7 +192,7 @@ export function SlideView({
       {l.boxes.map((box, i) => (
         <div
           key={box.blockId}
-          className={`slide-box${arrange ? " arrangeable" : ""}${arrange?.selected === box.blockId ? " selected" : ""}`}
+          className={`slide-box${arrange ? " arrangeable" : ""}${arrange?.selected.includes(box.blockId) ? " selected" : ""}`}
           onPointerDown={arrange ? (e) => begin(e, box.blockId, "move") : undefined}
           data-type={slide.blocks[i]?.type}
           style={{
@@ -194,18 +206,19 @@ export function SlideView({
           <BlockView block={slide.blocks[i] as Block} theme={theme} />
         </div>
       ))}
-      {arrange?.selected && rectOf(arrange.selected) && (() => {
-        const id = arrange.selected!;
-        const r = rectOf(id)!;
+      {arrange?.selected.map((id) => {
+        const r = rectOf(id);
+        if (!r) return null;
+        // One box: a handle to move it and eight to resize it. Several: a handle each, to move them together.
         return (
-          <div className="arrange-frame" style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}>
+          <div key={id} className="arrange-frame" style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}>
             <button type="button" className={`arrange-grip${r.y < 0.05 ? " inside" : ""}`} aria-label="Drag to move" title="Drag to move (hold Alt to stop snapping)" onPointerDown={(e) => begin(e, id, "move")}>⠿</button>
-            {HANDLES.map((h) => (
+            {arrange.selected.length === 1 && HANDLES.map((h) => (
               <span key={h} className={`arrange-handle h-${h}`} aria-hidden="true" onPointerDown={(e) => begin(e, id, h)} />
             ))}
           </div>
         );
-      })()}
+      })}
       {guides?.x.map((x, i) => <span key={`gx${i}`} className="arrange-guide v" style={{ left: pct(x) }} aria-hidden="true" />)}
       {guides?.y.map((y, i) => <span key={`gy${i}`} className="arrange-guide h" style={{ top: pct(y) }} aria-hidden="true" />)}
       {slide.freeform && (

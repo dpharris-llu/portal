@@ -98,3 +98,63 @@ export function resize(start: Rect, handle: Handle, dx: number, dy: number, othe
   if (handle.includes("n")) h = bottom - y;
   return { rect: clamp({ x, y, w, h }), guides };
 }
+
+/** Ways to line boxes up: their left edges, centres or right edges; their tops, middles or bottoms. */
+export type Align = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
+/**
+ * Line several boxes up along one of them all: left edges to the leftmost,
+ * right to the rightmost, centres to the middle of them all. One box lines up
+ * with the page instead (its left margin, the page's centre, and so on).
+ */
+export function align(rects: Record<string, Rect>, how: Align, margin: number): Record<string, Rect> {
+  const ids = Object.keys(rects);
+  const rs = ids.map((id) => rects[id]);
+  const my = margin * (16 / 9);
+  const one = rs.length === 1;
+  const left = one ? margin : Math.min(...rs.map((r) => r.x));
+  const right = one ? 1 - margin : Math.max(...rs.map((r) => r.x + r.w));
+  const top = one ? my : Math.min(...rs.map((r) => r.y));
+  const bottom = one ? 1 - my : Math.max(...rs.map((r) => r.y + r.h));
+  const out: Record<string, Rect> = {};
+  for (const id of ids) {
+    const r = rects[id];
+    const next =
+      how === "left" ? { ...r, x: left }
+      : how === "right" ? { ...r, x: right - r.w }
+      : how === "center" ? { ...r, x: (left + right) / 2 - r.w / 2 }
+      : how === "top" ? { ...r, y: top }
+      : how === "bottom" ? { ...r, y: bottom - r.h }
+      : { ...r, y: (top + bottom) / 2 - r.h / 2 };
+    out[id] = clamp(next);
+  }
+  return out;
+}
+
+/** Spread three or more boxes evenly across (or down): the outer two stay, the gaps between all become equal. */
+export function distribute(rects: Record<string, Rect>, axis: "x" | "y"): Record<string, Rect> {
+  const ids = Object.keys(rects);
+  if (ids.length < 3) return rects;
+  const size = axis === "x" ? "w" : "h";
+  const order = [...ids].sort((a, b) => rects[a][axis] - rects[b][axis]);
+  const first = rects[order[0]];
+  const last = rects[order[order.length - 1]];
+  const span = last[axis] + last[size] - first[axis];
+  const total = order.reduce((n, id) => n + rects[id][size], 0);
+  const gap = (span - total) / (order.length - 1);
+  const out: Record<string, Rect> = {};
+  let at = first[axis];
+  for (const id of order) {
+    out[id] = clamp({ ...rects[id], [axis]: at });
+    at += rects[id][size] + gap;
+  }
+  return out;
+}
+
+/** Move boxes together by (dx, dy), stopping at the page's edges for all of them. */
+export function nudge(rects: Record<string, Rect>, dx: number, dy: number): Record<string, Rect> {
+  const rs = Object.values(rects);
+  const mx = Math.max(-Math.min(...rs.map((r) => r.x)), Math.min(dx, Math.min(...rs.map((r) => 1 - r.x - r.w))));
+  const my = Math.max(-Math.min(...rs.map((r) => r.y)), Math.min(dy, Math.min(...rs.map((r) => 1 - r.y - r.h))));
+  return Object.fromEntries(Object.entries(rects).map(([id, r]) => [id, tidy({ ...r, x: r.x + mx, y: r.y + my })]));
+}

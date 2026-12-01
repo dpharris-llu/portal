@@ -12,7 +12,7 @@ import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { BuildSteps } from "@/build/BuildSteps";
 import { SlideView, type ArrangeControls } from "@/components/SlideView";
-import { freeze } from "@/layout/arrange";
+import { align, distribute, freeze, nudge, type Align } from "@/layout/arrange";
 import { BlockEdit } from "@/components/InPlace";
 import { frameFor, type Frame } from "@/layout/frame";
 import { BlockEditor } from "@/components/BlockEditor";
@@ -23,7 +23,7 @@ import { getRepo } from "@/lib/repo";
 import { useDeck } from "@/lib/useDeck";
 import { emptyDeck, blankBlock } from "@/model/factory";
 import { diffSlide } from "@/model/diff";
-import type { Block, BlockType, Deck, Slide } from "@/model/types";
+import type { Block, BlockType, Deck, Rect, Slide } from "@/model/types";
 import type { OpBody } from "@/model/ops";
 import { themes, getTheme } from "@/theme/llu";
 import { layoutSlide } from "@/layout/engine";
@@ -603,32 +603,90 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
     timer.current = setTimeout(() => flush(next), 700);
   };
   const setBlocks = (blocks: Block[]) => edit({ ...draftRef.current, blocks });
-  // Arranged by hand (direct editing, step 2): the selected box, and moving boxes.
-  const [selected, setSelected] = useState<string | null>(null);
+  // Arranged by hand (direct editing, steps 2 and 3): the selected boxes, and moving them.
+  const [selected, setSelected] = useState<string[]>([]);
+  useEffect(() => setSelected([]), [page.id]);
   const arranged = Boolean(draft.arranged);
-  /** Save what's pending now, so a step that follows (Bring forward, Back to automatic) builds on it. */
+  /** Save what's pending now, so a step that follows (restacking, pasting, Back to automatic) builds on it. */
   const settle = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     flush(draftRef.current);
   };
-  const arrange: ArrangeControls | undefined = commit && arranged
-    ? {
-        selected,
-        onSelect: setSelected,
-        margin: theme.spacing.margin,
-        onChange: (id, rect) => {
-          const a = draftRef.current.arranged!;
-          edit({ ...draftRef.current, arranged: id === "title" ? { ...a, title: rect } : { ...a, boxes: { ...a.boxes, [id]: rect } } });
-        },
-      }
-    : undefined;
-  const selIndex = selected && selected !== "title" ? draft.blocks.findIndex((b) => b.id === selected) : -1;
+  /** Put boxes in new places (the headline is "title"). */
+  const place = (rects: Record<string, Rect>) => {
+    const a = draftRef.current.arranged;
+    if (!a) return;
+    const { title, ...boxes } = rects;
+    edit({ ...draftRef.current, arranged: { title: title ?? a.title, boxes: { ...a.boxes, ...boxes } } });
+  };
+  const layoutNow = layoutSlide(draft, theme);
+  const rectsOf = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, id === "title" ? layoutNow.title.rect : layoutNow.boxes.find((b) => b.blockId === id)?.rect]).filter(([, r]) => r)) as Record<string, Rect>;
+  const arrange: ArrangeControls | undefined = commit && arranged ? { selected, onSelect: setSelected, margin: theme.spacing.margin, onChange: place } : undefined;
+  const selBlocks = selected.filter((id) => id !== "title" && draft.blocks.some((b) => b.id === id));
+  const one = selBlocks.length === 1 && selected.length === 1 ? selBlocks[0] : null;
+  const selIndex = one ? draft.blocks.findIndex((b) => b.id === one) : -1;
   const restack = (to: number) => {
     if (selIndex < 0) return;
     settle();
-    commit?.({ kind: "block.move", slideId: page.id, blockId: selected!, index: Math.max(0, Math.min(draft.blocks.length - 1, to)) }, to > selIndex ? "Brought forward" : "Sent backward");
+    commit?.({ kind: "block.move", slideId: page.id, blockId: one!, index: Math.max(0, Math.min(draft.blocks.length - 1, to)) }, to > selIndex ? "Brought forward" : "Sent backward");
   };
+  const lineUp = (how: Align) => place(align(rectsOf(selected), how, theme.spacing.margin));
+  const spread = (axis: "x" | "y") => place(distribute(rectsOf(selected), axis));
+  /** Copy the selected blocks (with their boxes) for pasting here or on another page. */
+  const copy = () => {
+    if (!selBlocks.length) return;
+    const blocks = draft.blocks.filter((b) => selBlocks.includes(b.id));
+    writeClip({ blocks, rects: arranged ? rectsOf(selBlocks) : null });
+    setClipNote(`Copied ${blocks.length === 1 ? "a block" : `${blocks.length} blocks`}. Paste on any page with ${MOD}+V.`);
+  };
+  const paste = () => {
+    const clip = readClip();
+    if (!clip?.blocks.length || !commit) return;
+    settle();
+    const at = draftRef.current.blocks.length;
+    const fresh = clip.blocks.map((b) => ({ ...b, id: newId("b") }));
+    const ops: Parameters<NonNullable<typeof commit>>[0] = fresh.map((block, i) => ({ kind: "block.insert" as const, slideId: page.id, block, index: at + i }));
+    const a = draftRef.current.arranged;
+    if (a && clip.rects) {
+      // A little down and to the right of where they were, so a copy on the same page shows.
+      const moved = nudge(Object.fromEntries(clip.blocks.map((b, i) => [fresh[i].id, clip.rects![b.id]]).filter(([, r]) => r)), 0.02, 0.02 * (16 / 9));
+      ops.push({ kind: "slide.update", slideId: page.id, patch: { arranged: { ...a, boxes: { ...a.boxes, ...moved } } } });
+    }
+    commit(ops, fresh.length === 1 ? "Pasted a block" : `Pasted ${fresh.length} blocks`);
+    setSelected(a ? fresh.map((b) => b.id) : []);
+  };
+  const remove = () => {
+    if (!selBlocks.length || !commit) return;
+    settle();
+    commit(selBlocks.map((blockId) => ({ kind: "block.delete" as const, slideId: page.id, blockId })), selBlocks.length === 1 ? "Removed a block" : `Removed ${selBlocks.length} blocks`);
+    setSelected([]);
+  };
+  const [clipNote, setClipNote] = useState("");
+  // Keys, when not typing: arrows nudge (Shift for bigger steps), Delete removes, Ctrl/Cmd+C copies and +V pastes, Escape clears.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  keys.current = (e: KeyboardEvent) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === "v" && readClip()) return void (e.preventDefault(), paste());
+    if (!selected.length) return;
+    if (mod && e.key.toLowerCase() === "c" && selBlocks.length && !window.getSelection()?.toString()) return void (e.preventDefault(), copy());
+    if (e.key === "Escape") return setSelected([]);
+    if ((e.key === "Delete" || e.key === "Backspace") && selBlocks.length) return void (e.preventDefault(), remove());
+    const step = e.shiftKey ? 0.025 : 0.005;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step * (16 / 9)], ArrowDown: [0, step * (16 / 9)] }[e.key];
+    if (d && arranged) {
+      e.preventDefault();
+      place(nudge(rectsOf(selected), d[0], d[1]));
+    }
+  };
+  useEffect(() => {
+    if (!commit) return;
+    const on = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [commit]);
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="pe-canvas">
@@ -648,17 +706,10 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
           {arranged ? (
             <>
               <span className="muted" style={{ flex: 1 }}>
-                <strong>Arranged by hand.</strong> Drag a box (or its ⠿ handle) to move it and its corners to resize it; edges snap to the page and to each other (hold Alt to stop snapping). Words still fit their box.
+                <strong>Arranged by hand.</strong> Drag a box (or its ⠿ handle) to move it and its corners to resize it; edges snap to the page and to each other (hold Alt to stop snapping). Shift-click to select several; arrow keys nudge (Shift for bigger steps). Words still fit their box.
               </span>
-              {selIndex >= 0 && (
-                <>
-                  <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(draft.blocks.length - 1)} title="In front of everything">Bring to front</button>
-                  <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(selIndex + 1)}>Forward</button>
-                  <button className="small" disabled={selIndex === 0} onClick={() => restack(selIndex - 1)}>Backward</button>
-                  <button className="small" disabled={selIndex === 0} onClick={() => restack(0)} title="Behind everything">Send to back</button>
-                </>
-              )}
-              <button className="small" onClick={() => { settle(); setSelected(null); edit({ ...draftRef.current, arranged: undefined }); }} title="The layout places everything again; Undo brings your arrangement back">Back to automatic</button>
+              <button className="small ghost" disabled={!readClipSafe()} onClick={paste} title={`Paste copied blocks onto this page (${MOD}+V)`}>Paste</button>
+              <button className="small" onClick={() => { settle(); setSelected([]); edit({ ...draftRef.current, arranged: undefined }); }} title="The layout places everything again; Undo brings your arrangement back">Back to automatic</button>
             </>
           ) : (
             <>
@@ -668,6 +719,35 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
           )}
         </div>
       )}
+      {arrange && selected.length > 0 && (
+        <div className="row small arrange-tools" role="toolbar" aria-label="Arrange the selected boxes">
+          <span className="muted">{selected.length === 1 ? (selected[0] === "title" ? "Headline" : "1 box") : `${selected.length} boxes`}:</span>
+          <span className="arrange-group" aria-label="Line up">
+            {ALIGNS.map(([how, name, hint]) => <button key={how} className="small" onClick={() => lineUp(how)} title={selected.length === 1 ? `${hint} on the page` : hint}>{name}</button>)}
+          </span>
+          {selected.length >= 3 && (
+            <span className="arrange-group">
+              <button className="small" onClick={() => spread("x")} title="Equal gaps across, the outer two staying put">Spread across</button>
+              <button className="small" onClick={() => spread("y")} title="Equal gaps down, the outer two staying put">Spread down</button>
+            </span>
+          )}
+          {selIndex >= 0 && (
+            <span className="arrange-group">
+              <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(draft.blocks.length - 1)} title="In front of everything">To front</button>
+              <button className="small" disabled={selIndex === draft.blocks.length - 1} onClick={() => restack(selIndex + 1)}>Forward</button>
+              <button className="small" disabled={selIndex === 0} onClick={() => restack(selIndex - 1)}>Backward</button>
+              <button className="small" disabled={selIndex === 0} onClick={() => restack(0)} title="Behind everything">To back</button>
+            </span>
+          )}
+          {selBlocks.length > 0 && (
+            <span className="arrange-group">
+              <button className="small" onClick={copy} title={`${MOD}+C`}>Copy</button>
+              <button className="small danger" onClick={remove} title="Delete">Delete</button>
+            </span>
+          )}
+        </div>
+      )}
+      {clipNote && <p className="small muted" style={{ margin: 0 }} role="status">{clipNote}</p>}
       <div className="row small" style={{ alignItems: "center" }}>
         {!commit && <span className="muted" style={{ flex: 1 }}>Layout: {layoutSlide(draft, theme).name} (automatic).</span>}
         {onRedraft && !redraftNote && <button className="small ghost" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft this page</button>}
@@ -725,3 +805,33 @@ function FormSwitch({ pageType, current, onChange }: { pageType: string; current
     </div>
   );
 }
+
+/** Line-up buttons: what, its short name, and what it does. */
+const ALIGNS: Array<[Align, string, string]> = [
+  ["left", "Left", "Left edges together"],
+  ["center", "Centre", "Centres in a column"],
+  ["right", "Right", "Right edges together"],
+  ["top", "Top", "Tops together"],
+  ["middle", "Middle", "Middles in a row"],
+  ["bottom", "Bottom", "Bottoms together"],
+];
+
+const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+
+/** Copied blocks, kept in this browser so they paste on any page (and in another tab). */
+type Clip = { blocks: Block[]; rects: Record<string, Rect> | null };
+const CLIP_KEY = "orator-pages-clipboard";
+function writeClip(c: Clip) {
+  try {
+    localStorage.setItem(CLIP_KEY, JSON.stringify(c));
+  } catch {}
+}
+function readClip(): Clip | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLIP_KEY) ?? "null");
+    return c && Array.isArray(c.blocks) ? c : null;
+  } catch {
+    return null;
+  }
+}
+const readClipSafe = () => (typeof window === "undefined" ? null : readClip());

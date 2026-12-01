@@ -1060,3 +1060,5 @@ span.working.moving { display: inline-flex; }
 .arrange-guide.v { top: 0; bottom: 0; width: 1px; }
 .arrange-guide.h { left: 0; right: 0; height: 1px; }
 .arrange-grip.inside { top: 0; border-radius: 0 0 4px 0; }
+.arrange-tools { align-items: center; gap: 10px; flex-wrap: wrap; }
+.arrange-group { display: inline-flex; gap: 4px; flex-wrap: wrap; padding-left: 10px; border-left: 1px solid var(--line); }
