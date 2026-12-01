@@ -280,10 +280,13 @@ const byYear = (list: Candidate[]) => [...list].sort((a, b) => Number(b.year ?? 
  * ongoing trials, bookshelf the government reports. `words` are plain
  * keywords, for the databases that don't take PubMed's syntax.
  */
-export async function landscape(query: string, plainWords: string, fetchImpl?: typeof fetch, broader?: string, sources: readonly string[] = STANDARD_IDS, words = plainWords): Promise<LandscapeSection[]> {
+export async function landscape(query: string, plainWords: string, fetchImpl?: typeof fetch, broader?: string, sources: readonly string[] = STANDARD_IDS, words = plainWords, since?: number): Promise<LandscapeSection[]> {
   const on = new Set(sources);
   const q = `(${query})`;
-  const recent = `("${new Date().getFullYear() - 5}"[dp] : "3000"[dp])`;
+  // A chosen start year applies to every search; otherwise reviews from any year, studies from the last five, other fields from the last ten.
+  const recent = `("${since ?? new Date().getFullYear() - 5}"[dp] : "3000"[dp])`;
+  const reviewsSince = since ? ` AND ("${since}"[dp] : "3000"[dp])` : "";
+  const otherSince = since ?? new Date().getFullYear() - 10;
   const REVIEWS = "(systematic[sb] OR meta-analysis[pt] OR guideline[pt] OR practice guideline[pt])";
   const run = async (key: LandscapeSection["key"], title: string, note: string, f: () => Promise<Candidate[]>): Promise<LandscapeSection> => {
     try {
@@ -294,20 +297,20 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
   };
   const broadenedNote: Partial<Record<LandscapeSection["key"], string>> = {};
   const secs = await Promise.all([
-    !on.has("pubmed") ? null : run("strongest", "Strongest evidence", "Systematic reviews, meta-analyses and guidelines: the best matches, shown newest first (PubMed)", async () => {
-      const exact = byYear(await searchPubmed(`${q} AND ${REVIEWS}`, { pageSize: 8 }, fetchImpl));
+    !on.has("pubmed") ? null : run("strongest", "Strongest evidence", `Systematic reviews, meta-analyses and guidelines${since ? ` since ${since}` : ""}: the best matches, shown newest first (PubMed)`, async () => {
+      const exact = byYear(await searchPubmed(`${q} AND ${REVIEWS}${reviewsSince}`, { pageSize: 8 }, fetchImpl));
       if (exact.length || !broader?.trim()) return exact;
-      const wide = byYear(await searchPubmed(`(${broader}) AND ${REVIEWS}`, { pageSize: 8 }, fetchImpl));
+      const wide = byYear(await searchPubmed(`(${broader}) AND ${REVIEWS}${reviewsSince}`, { pageSize: 8 }, fetchImpl));
       if (wide.length) broadenedNote.strongest = broader;
       return wide;
     }),
-    !on.has("pubmed") ? null : run("newest", "Newest studies", "Primary research from the last five years: the best matches, shown newest first (PubMed)", async () =>
+    !on.has("pubmed") ? null : run("newest", "Newest studies", `Primary research ${since ? `since ${since}` : "from the last five years"}: the best matches, shown newest first (PubMed)`, async () =>
       byYear(await searchPubmed(`${q} AND ${recent} NOT (review[pt] OR systematic[sb] OR meta-analysis[pt] OR editorial[pt] OR comment[pt] OR letter[pt] OR case reports[pt])`, { pageSize: 10 }, fetchImpl)),
     ),
     !on.has("openalex")
       ? null
-      : run("allfields", "Research in all fields", "Studies, reviews and reports from every discipline since " + (new Date().getFullYear() - 10) + ": the best matches, shown newest first (OpenAlex)", async () =>
-          byYear(await searchOpenAlex(words, { fromYear: new Date().getFullYear() - 10, pageSize: 10 }, fetchImpl)),
+      : run("allfields", "Research in all fields", "Studies, reviews and reports from every discipline since " + otherSince + ": the best matches, shown newest first (OpenAlex)", async () =>
+          byYear(await searchOpenAlex(words, { fromYear: otherSince, pageSize: 10 }, fetchImpl)),
         ),
     !on.has("clinicaltrials") ? null : run("ongoing", "Ongoing trials", "Recruiting or active studies that may change the picture (ClinicalTrials.gov)", async () => {
       const strict = parseCtGov(JSON.parse(await get(ctGovSearchUrl(ctgov(), ctGovTerms(plainWords), { ongoingOnly: true, pageSize: 8 }), "application/json", fetchImpl)));

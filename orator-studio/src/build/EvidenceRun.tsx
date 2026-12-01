@@ -15,7 +15,12 @@ import type { OutlineItem, Presentation } from "@/knowledge/types";
 import { evidenceFor } from "./fromEvidence";
 import { queryFor } from "./EvidencePanel";
 import { claudeAvailable } from "@/ai/analysis-client";
-import { searchTopic, type SearchRecord } from "@/discover/runSearch";
+import { planSearch, runPlan, type SearchPlanDraft, type SearchRecord } from "@/discover/runSearch";
+import { sourceName } from "@/find/catalog";
+import { getRepo } from "@/lib/repo";
+import { pagesDeckId } from "./pages";
+import { pageContext } from "./pageContext";
+import type { PageContext } from "@/ai/search";
 import { Working } from "@/components/Working";
 
 type Row = { itemId: string; label: string; topic: string; counts?: SearchRecord["counts"]; top?: string[]; error?: string };
@@ -36,7 +41,9 @@ export function needingEvidence(items: OutlineItem[], ev: Parameters<typeof evid
 }
 
 export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone?: () => void }) {
-  const [todo, setTodo] = useState<Array<{ item: OutlineItem; topic: string }> | null>(null);
+  const [todo, setTodo] = useState<Array<{ item: OutlineItem; topic: string; page?: PageContext }> | null>(null);
+  // Each item's search plan, shown together to check before anything runs (a tester's suggestion, December 2026).
+  const [plans, setPlans] = useState<Record<string, SearchPlanDraft> | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState("");
@@ -45,9 +52,14 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
   const stop = useRef<AbortController | null>(null);
 
   const load = useCallback(async () => {
-    const [o, ev] = await Promise.all([k.outlineOf(p.id), k.outlineEvidence(p.id)]);
+    const [o, ev, stored] = await Promise.all([k.outlineOf(p.id), k.outlineEvidence(p.id), getRepo().load(pagesDeckId(p.id)).catch(() => null)]);
     const title = (id: string | null) => o.sections.find((s) => s.id === id)?.title ?? "";
-    const list = needingEvidence(o.items, ev).map((item) => ({ item, topic: queryFor(item, title(item.section_id)) })).filter((x) => x.topic.trim().length >= 3);
+    // Each item's page, when it has one: its words and notes plan the search, not only its headline.
+    const pageOf = (itemId: string) => {
+      const slide = stored ? Object.values(stored.deck.slides).find((sl) => sl.itemId === itemId) : undefined;
+      return slide ? pageContext(slide) : undefined;
+    };
+    const list = needingEvidence(o.items, ev).map((item) => ({ item, topic: queryFor(item, title(item.section_id)), page: pageOf(item.id) })).filter((x) => x.topic.trim().length >= 3);
     setTodo(list);
     setChosen(new Set(list.map((x) => x.item.id)));
   }, [k, p.id]);
@@ -58,7 +70,8 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
     if (open) void load();
   }, [open, load]);
 
-  async function run() {
+  /** First, every chosen item's plan (with Claude): shown together to check, change or leave out before searching. */
+  async function plan() {
     if (!todo) return;
     const list = todo.filter((x) => chosen.has(x.item.id));
     if (!list.length) return;
@@ -66,13 +79,41 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
     const ctrl = new AbortController();
     stop.current = ctrl;
     const claude = Boolean(await claudeAvailable());
+    if (!claude) {
+      stop.current = null;
+      return void run(Object.fromEntries(await Promise.all(list.map(async (x) => [x.item.id, await planSearch(x.topic, { claude: false })] as const))));
+    }
+    const out: Record<string, SearchPlanDraft> = {};
+    try {
+      for (const [i, { item, topic, page }] of list.entries()) {
+        if (ctrl.signal.aborted) break;
+        setBusy(`Planning ${i + 1} of ${list.length}: ${item.label || topic}…`);
+        out[item.id] = await planSearch(topic, { claude, page, signal: ctrl.signal });
+      }
+      if (!ctrl.signal.aborted) setPlans(out);
+    } catch (e) {
+      if (!ctrl.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy("");
+      stop.current = null;
+    }
+  }
+
+  async function run(confirmed: Record<string, SearchPlanDraft>) {
+    if (!todo) return;
+    const list = todo.filter((x) => confirmed[x.item.id]);
+    if (!list.length) return;
+    setError("");
+    setPlans(null);
+    const ctrl = new AbortController();
+    stop.current = ctrl;
     const rows: Row[] = [];
     try {
       for (const [i, { item, topic }] of list.entries()) {
         if (ctrl.signal.aborted) break;
         setBusy(`Searching ${i + 1} of ${list.length}: ${item.label || topic}…`);
         try {
-          const r = await searchTopic(topic, { claude, signal: ctrl.signal });
+          const r = await runPlan(topic, confirmed[item.id], { signal: ctrl.signal });
           const top = r.sections.flatMap((s) => s.results).slice(0, 2).map((c) => [c.title, [c.venue, c.year].filter(Boolean).join(", ")].filter(Boolean).join(" · "));
           rows.push({ itemId: item.id, label: item.label || topic, topic, counts: r.counts, top });
         } catch (e) {
@@ -106,7 +147,44 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
       </div>
       {busy && <Working>{busy}</Working>}
       {error && <p className="small error" role="alert">{error}</p>}
-      {open && !busy && (
+      {plans && !busy && (
+        <div className="add-box stack plan-card" style={{ gap: 8 }}>
+          <p className="small" style={{ margin: 0 }}>
+            <strong>The search plans.</strong> Claude read each item&apos;s page (its words and speaker notes, where it has a page) and proposes these. Change a search, untick one to leave it out, then search them all.
+          </p>
+          <ul className="run-list stack" style={{ gap: 10 }}>
+            {todo?.filter((x) => plans[x.item.id]).map(({ item, topic }) => {
+              const pl = plans[item.id];
+              const setPl = (patch: Partial<SearchPlanDraft>) => setPlans((all) => (all ? { ...all, [item.id]: { ...all[item.id], ...patch } } : all));
+              const on = chosen.has(item.id);
+              return (
+                <li key={item.id} className="stack" style={{ gap: 4 }}>
+                  <label className="inline small">
+                    <input type="checkbox" checked={on} onChange={(e) => setChosen((c) => { const n = new Set(c); if (e.target.checked) n.add(item.id); else n.delete(item.id); return n; })} />
+                    <strong>{item.label || topic}</strong>
+                  </label>
+                  {on && (
+                    <>
+                      {pl.note && <span className="small muted">{pl.note}</span>}
+                      <span className="small">
+                        In {pl.sources.map(sourceName).join(", ") || "no database"}{pl.since ? `, since ${pl.since}` : ""}
+                        {pl.cited.length ? `; ${pl.cited.length} work${pl.cited.length === 1 ? "" : "s"} the page cites looked up first` : ""}
+                      </span>
+                      {pl.sources.includes("pubmed") && <input aria-label={`PubMed search for ${item.label || topic}`} className="small" value={pl.query} onChange={(e) => setPl({ query: e.target.value })} spellCheck={false} />}
+                      {pl.sources.some((x) => x !== "pubmed") && <input aria-label={`Words for the other databases, for ${item.label || topic}`} className="small" value={pl.words} onChange={(e) => setPl({ words: e.target.value })} />}
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="row">
+            <button className="small primary" disabled={!todo?.some((x) => plans[x.item.id] && chosen.has(x.item.id))} onClick={() => void run(Object.fromEntries(Object.entries(plans).filter(([id]) => chosen.has(id))))}>Search {todo?.filter((x) => plans[x.item.id] && chosen.has(x.item.id)).length} item{todo?.filter((x) => plans[x.item.id] && chosen.has(x.item.id)).length === 1 ? "" : "s"}</button>
+            <button className="small ghost" onClick={() => setPlans(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {open && !busy && !plans && (
         <div className="add-box stack" style={{ gap: 8 }}>
           {todo === null ? (
             <Working>Looking at the outline…</Working>
@@ -116,7 +194,7 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
             <>
               <p className="small" style={{ margin: 0 }}>
                 These {todo.length} assertion{todo.length === 1 ? "" : "s"} have no supporting evidence yet. Each is searched the way Find evidence searches
-                {" "}(Claude writes the search, then PubMed, OpenAlex, trials and government reports are searched), one after another: about {Math.max(1, Math.round((todo.length * 12) / 60))} minute{todo.length * 12 >= 90 ? "s" : ""}. Nothing is kept until you review it. Pages resting on your own figures don&apos;t need this: use <strong>Our data</strong> on them instead.
+                {" "}(Claude reads each item&apos;s page and proposes a search, which you check before anything runs; then the databases are searched), one after another: about {Math.max(1, Math.round((todo.length * 12) / 60))} minute{todo.length * 12 >= 90 ? "s" : ""}. Nothing is kept until you review it. Pages resting on your own figures don&apos;t need this: use <strong>Our data</strong> on them instead.
               </p>
               <ul className="run-list">
                 {todo.map(({ item, topic }) => (
@@ -129,7 +207,7 @@ export function EvidenceRun({ k, p, onDone }: { k: Repo; p: Presentation; onDone
                 ))}
               </ul>
               <div className="row">
-                <button className="small primary" disabled={!chosen.size} onClick={() => void run()}>Search for {chosen.size} item{chosen.size === 1 ? "" : "s"}</button>
+                <button className="small primary" disabled={!chosen.size} onClick={() => void plan()}>Plan the searches for {chosen.size} item{chosen.size === 1 ? "" : "s"}</button>
                 <button className="small ghost" onClick={() => setOpen(false)}>Cancel</button>
               </div>
             </>

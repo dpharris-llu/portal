@@ -26,7 +26,7 @@ import { Working } from "@/components/Working";
 import { OriginalStudyPlan, originalStudyPrompt } from "@/ai/originalStudy";
 
 export type { SearchRecord } from "./runSearch";
-import type { SearchRecord } from "./runSearch";
+import { runPlan, type SearchRecord } from "./runSearch";
 const isSearch = (r: unknown): r is SearchRecord => Boolean(r && typeof r === "object" && (r as SearchRecord).kind === "search" && Array.isArray((r as SearchRecord).sections));
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -88,6 +88,74 @@ function ResultCard({ c, kept, busy, onKeep, onOriginal, deferred }: { c: Candid
 }
 
 /** `onKept` gets the kept source and its facts. */
+/** A search plan: what is searched, where, from when, and the cited works to look up (each can be left out). */
+type Proposal = { query: string; broader: string; words: string; note: string; sources: string[]; cited: Array<Cited & { use: boolean }>; since?: number };
+
+const YEAR = new Date().getFullYear();
+
+/** Claude's plan, to check and change before it runs. */
+function PlanCard({ plan, reasons, onChange, onRun, onCancel }: { plan: Proposal; reasons: Record<string, { use: boolean; why: string }>; onChange: (p: Proposal) => void; onRun: () => void; onCancel: () => void }) {
+  const set = (patch: Partial<Proposal>) => onChange({ ...plan, ...patch });
+  const pubmed = plan.sources.includes("pubmed");
+  const others = plan.sources.filter((id) => id !== "pubmed").map(sourceName);
+  const sinceChoices = [YEAR - 3, YEAR - 5, YEAR - 10];
+  return (
+    <section className="add-box stack plan-card" style={{ gap: 10 }} aria-labelledby="plan-h">
+      <div className="stack" style={{ gap: 2 }}>
+        <strong id="plan-h">The search plan</strong>
+        <span className="small muted">Claude&apos;s proposal{plan.note ? `: ${plan.note.replace(/[.\s]*$/, ".")}` : "."} Check it, change anything, then search.</span>
+      </div>
+      <fieldset className="stack" style={{ gap: 4 }}>
+        <legend className="small"><strong>Where</strong></legend>
+        {LIVE.map((src) => {
+          const r = reasons[src.id];
+          const on = plan.sources.includes(src.id);
+          return (
+            <label key={src.id} className="inline small" style={{ alignItems: "flex-start" }}>
+              <input type="checkbox" checked={on} onChange={() => set({ sources: on ? plan.sources.filter((x) => x !== src.id) : [...plan.sources, src.id] })} />
+              <span><strong>{src.name}</strong>{r ? <span className="muted"> · {r.why}</span> : null}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {pubmed && (
+        <label className="small">
+          <strong>PubMed search</strong>
+          <textarea rows={3} value={plan.query} onChange={(e) => set({ query: e.target.value })} spellCheck={false} />
+        </label>
+      )}
+      {others.length > 0 && (
+        <label className="small">
+          <strong>Words for {others.join(", ")}</strong>
+          <input value={plan.words} onChange={(e) => set({ words: e.target.value })} />
+        </label>
+      )}
+      <label className="small">
+        <strong>Published</strong>{" "}
+        <select value={plan.since ?? ""} onChange={(e) => set({ since: e.target.value ? Number(e.target.value) : undefined })} style={{ width: "auto" }}>
+          <option value="">The usual windows (reviews any year; studies from the last 5 years; other fields the last 10)</option>
+          {[...new Set([...(plan.since && !sinceChoices.includes(plan.since) ? [plan.since] : []), ...sinceChoices])].sort((a, b) => b - a).map((y) => <option key={y} value={y}>Since {y}</option>)}
+        </select>
+      </label>
+      {plan.cited.length > 0 && (
+        <fieldset className="stack" style={{ gap: 4 }}>
+          <legend className="small"><strong>Works this page already cites</strong> <span className="muted">(looked up first, by DOI or title)</span></legend>
+          {plan.cited.map((c, i) => (
+            <label key={i} className="inline small" style={{ alignItems: "flex-start" }}>
+              <input type="checkbox" checked={c.use} onChange={() => set({ cited: plan.cited.map((x, j) => (j === i ? { ...x, use: !x.use } : x)) })} />
+              <span>{[c.authors, c.year].filter(Boolean).join(", ")}{c.title ? `${c.authors || c.year ? ": " : ""}${c.title}` : ""}{c.doi ? ` · ${c.doi}` : ""}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <div className="row">
+        <button className="primary" disabled={!plan.sources.length && !plan.cited.some((c) => c.use)} onClick={onRun}>Search</button>
+        <button className="ghost" onClick={onCancel}>Cancel</button>
+      </div>
+    </section>
+  );
+}
+
 export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
   start?: string;
   /** The page the evidence is for: its headline, words and notes plan the search, and references it names are looked up first. */
@@ -106,6 +174,9 @@ export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
   const [broader, setBroader] = useState("");
   const [words, setWords] = useState("");
   const [note, setNote] = useState("");
+  const [since, setSince] = useState<number | undefined>(undefined);
+  // Claude's plan, shown to check and change before it runs.
+  const [proposal, setProposal] = useState<Proposal | null>(null);
   const [sections, setSections] = useState<LandscapeSection[] | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [showSources, setShowSources] = useState(false);
@@ -232,74 +303,74 @@ export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
     } catch {}
   }
 
+  /**
+   * Find evidence: with Claude, first the plan (the search, where, from when,
+   * and the works the page already cites), shown to check and change before
+   * anything runs (a tester's suggestion, December 2026: "show the search plan
+   * before running it"). An edited search, or none from Claude, runs at once.
+   */
   async function discover(edited?: string) {
     const topic = want.trim();
     if (topic.length < 2) return;
     setError("");
-    setSections(null);
-    let q = edited ?? "";
-    let wide = edited ? broader : "";
-    let plain = edited ? words : "";
-    let s = scope;
-    let cites: Cited[] = [];
-    try {
-      if (!q && transport) {
-        setBusy("Claude is choosing where to search and writing the searches…");
-        try {
-          const req = { topic, purpose: "", thesis: "", ...(page && (page.text || page.notes) ? { page } : {}) };
-          const { value } = await askClaudeFor({
-            prompt: discoverPlanPrompt(req),
-            parse: (raw) => {
-              const r = DiscoverPlan.safeParse(raw);
-              return r.success ? r.data : null;
-            },
-            route: "/api/sources/discover-plan",
-            payload: req,
-            key: "value",
-          });
-          q = value.query;
-          wide = value.broader ?? "";
-          plain = value.words;
-          setQuery(q);
-          setBroader(wide);
-          setWords(plain);
-          setNote(value.note);
-          setReasons(Object.fromEntries(value.sources.filter((x) => LIVE.some((l) => l.id === x.id)).map((x) => [x.id, { use: x.use, why: x.why }])));
-          if (!userChose) {
-            s = cleanSelection(value.sources.filter((x) => x.use).map((x) => x.id));
-            setScope(s);
-          }
-          cites = value.cited ?? [];
-        } catch {
-          q = topic;
-        }
+    setProposal(null);
+    if (!edited && transport) {
+      setSections(null);
+      setBusy("Claude is reading the page and planning the search…");
+      try {
+        const req = { topic, purpose: "", thesis: "", ...(page && (page.text || page.notes) ? { page } : {}) };
+        const { value } = await askClaudeFor({
+          prompt: discoverPlanPrompt(req),
+          parse: (raw) => {
+            const r = DiscoverPlan.safeParse(raw);
+            return r.success ? r.data : null;
+          },
+          route: "/api/sources/discover-plan",
+          payload: req,
+          key: "value",
+        });
+        setReasons(Object.fromEntries(value.sources.filter((x) => LIVE.some((l) => l.id === x.id)).map((x) => [x.id, { use: x.use, why: x.why }])));
+        setProposal({
+          query: value.query || topic,
+          broader: value.broader ?? "",
+          words: value.words || topic,
+          note: value.note,
+          sources: userChose ? scope : cleanSelection(value.sources.filter((x) => x.use).map((x) => x.id)),
+          cited: (value.cited ?? []).filter((c) => c.title || c.doi).map((c) => ({ ...c, use: true })),
+          since: value.since,
+        });
+        return;
+      } catch {
+        // Without a plan, the words as typed are searched.
+      } finally {
+        setBusy("");
       }
-      if (!q) q = topic;
-      if (!plain) plain = topic;
+    }
+    await run({ query: edited ?? topic, broader: edited ? broader : "", words: edited ? words || topic : topic, note: edited ? note : "", sources: scope, cited: [], since: edited ? since : undefined }, Boolean(edited));
+  }
+
+  /** Run a search plan: the cited works looked up, and the databases searched, together. */
+  async function run(plan: Proposal, edited = false) {
+    const topic = want.trim();
+    setProposal(null);
+    setError("");
+    setSections(null);
+    const cites = plan.cited.filter((c) => c.use);
+    // No database ticked: only the cited works are looked up.
+    const s = plan.sources;
+    setQuery(plan.query);
+    setBroader(plan.broader);
+    setWords(plan.words);
+    setNote(plan.note);
+    setSince(plan.since);
+    if (s.length) setScope(s);
+    try {
       setBusy(cites.length ? `Looking up the ${cites.length === 1 ? "work" : `${cites.length} works`} this page already cites, and searching ${s.map(sourceName).join(", ")}…` : `Searching ${s.map(sourceName).join(", ")}…`);
-      const [found, landscape] = await Promise.all([
-        cites.length ? post<{ found: Array<{ cite: Cited; candidate: Candidate; how: "doi" | "title" }>; missing: Cited[] }>("/api/sources/cited", { cites: cites.slice(0, 12) }).catch(() => null) : Promise.resolve(null),
-        post<{ sections: LandscapeSection[] }>("/api/sources/landscape", { query: q, words: topic, plain, sources: s, ...(wide ? { broader: wide } : {}) }),
-      ]);
-      // The works the page already names come first: matched by DOI, or by a title that is nearly the same words.
-      const citedSection: LandscapeSection[] = found && (found.found.length || found.missing.length)
-        ? [{
-            key: "cited",
-            title: "Already cited on this page",
-            note: [
-              found.found.length ? `Found ${found.found.length} of the ${found.found.length + found.missing.length} works named in this page's words or speaker notes (${found.found.some((f) => f.how === "title") ? "matched by DOI or by title; check each is the one you meant" : "matched by DOI"}).` : "",
-              found.missing.length ? `Not found: ${found.missing.map((m) => [m.authors, m.year, m.title].filter(Boolean).join(", ")).join("; ")}. Add it with its DOI (Add your own), or search for it by its title.` : "",
-            ].filter(Boolean).join(" "),
-            results: found.found.map((f) => ({ ...f.candidate, badges: [f.how === "doi" ? "Matched by DOI" : "Matched by title", ...f.candidate.badges] })),
-          }]
-        : [];
-      const sections = [...citedSection, ...landscape.sections];
-      setSections(sections);
+      const record = await runPlan(topic, { ...plan, sources: s, by: edited ? "author" : transport ? "claude" : "author" });
+      setSections(record.sections);
       setShownFrom(null);
-      const record: SearchRecord = { kind: "search", topic, query: q, ...(wide ? { broader: wide } : {}), words: plain, ...(note ? { note } : {}), sources: s, by: edited ? "author" : transport ? "claude" : "author", at: new Date().toISOString(), counts: sections.map((x) => ({ key: x.key, title: x.title, n: x.results.length })), sections };
       setRecent((r) => [record, ...r.filter((x) => x.topic.toLowerCase() !== topic.toLowerCase())]);
       onSearched?.(topic);
-      await k.recordSearch(record).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -467,7 +538,8 @@ export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
           </ul>
         )}
       </div>
-      {(query || note) && (
+      {proposal && !busy && <PlanCard plan={proposal} reasons={reasons} onChange={setProposal} onRun={() => void run(proposal)} onCancel={() => setProposal(null)} />}
+      {(query || note) && !proposal && (
         <label className="small">
           Search used for PubMed (edit and run again if you like){words && scope.some((id) => id === "openalex" || id === "clinicaltrials") ? `; other databases searched for: ${words}` : ""}
           <span className="row" style={{ flexWrap: "nowrap" }}>

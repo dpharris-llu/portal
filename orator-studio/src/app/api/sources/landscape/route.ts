@@ -7,7 +7,7 @@ import { serverSupabase } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const Body = z.object({ query: z.string().min(2).max(4000), words: z.string().min(2).max(300), broader: z.string().max(4000).optional(), sources: z.array(z.string().max(40)).max(20).optional(), plain: z.string().max(300).optional() });
+const Body = z.object({ query: z.string().min(2).max(4000), words: z.string().min(2).max(300), broader: z.string().max(4000).optional(), sources: z.array(z.string().max(40)).max(20).optional(), plain: z.string().max(300).optional(), since: z.number().int().min(1900).max(2100).optional() });
 
 /** The discovery landscape for a topic (F-020). Fixed public endpoints only, like search. */
 export async function POST(request: Request) {
@@ -19,5 +19,5 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Give a topic of at least 2 characters." }, { status: 400 });
   const d = parsed.data;
-  return NextResponse.json({ sections: await landscape(d.query, d.words, undefined, d.broader, cleanSelection(d.sources), d.plain || d.words) });
+  return NextResponse.json({ sections: await landscape(d.query, d.words, undefined, d.broader, cleanSelection(d.sources), d.plain || d.words, d.since) });
 }

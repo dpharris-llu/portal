@@ -47,6 +47,8 @@ export const DiscoverPlan = z.object({
   sources: z.array(z.object({ id: z.string().max(40), use: z.boolean(), why: z.string().max(300) })).max(20),
   /** References the page already names (in its words or speaker notes), to look up before searching. */
   cited: z.array(z.object({ title: z.string().max(400).optional(), doi: z.string().max(200).optional(), authors: z.string().max(300).optional(), year: z.string().max(10).optional() })).max(12).optional(),
+  /** Search from this year on, when the topic calls for recent work only; absent: the usual windows. */
+  since: z.number().int().min(1900).max(2100).optional(),
 });
 export type DiscoverPlan = z.infer<typeof DiscoverPlan>;
 
@@ -82,9 +84,10 @@ export function discoverPlanPrompt(o: { topic: string; purpose: string; thesis: 
     "3. broader: the same PubMed search without its narrowest concept (population or setting), for when the exact topic has no reviews. Leave it out if the search has only one concept.",
     "4. words: plain keywords for OpenAlex and ClinicalTrials.gov (3 to 8 words, no brackets or field tags).",
     "5. note: one sentence on what the searches target.",
+    `6. since: a year to search from, only when the subject is recent by nature (AI tools, a new policy, a technology younger than the usual windows) or the page asks for recent evidence; otherwise leave it out and the usual windows apply (reviews from any year, studies from the last five years, other fields from the last ten). It is now ${new Date().getFullYear()}.`,
     o.page
-      ? "6. cited: every published work the page's words or speaker notes already name (a reference, \"Smith et al. 2021\", a title, a DOI), up to 12: its title as written or as you are sure it is, its DOI only if the page gives it, the authors and year as given. Don't invent a title or DOI you can't see or aren't certain of; leave the field out instead. An empty list if none."
+      ? "7. cited: every published work the page's words or speaker notes already name (a reference, \"Smith et al. 2021\", a title, a DOI), up to 12: its title as written or as you are sure it is, its DOI only if the page gives it, the authors and year as given. Don't invent a title or DOI you can't see or aren't certain of; leave the field out instead. An empty list if none."
       : "",
-    `Reply with only JSON: {"query":"...","broader":"...","words":"...","note":"...","sources":[{"id":"pubmed","use":true,"why":"..."}]${o.page ? ',"cited":[{"title":"...","doi":"","authors":"...","year":"..."}]' : ""}}`,
+    `Reply with only JSON: {"query":"...","broader":"...","words":"...","note":"...","sources":[{"id":"pubmed","use":true,"why":"..."}],"since":2019${o.page ? ',"cited":[{"title":"...","doi":"","authors":"...","year":"..."}]' : ""}}`,
   ].join("\n");
 }
