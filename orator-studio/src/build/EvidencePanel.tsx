@@ -7,6 +7,7 @@
  *  - SectionEvidence: Find evidence for a whole section; what is kept is
  *    linked to the assertion items the author picks.
  */
+import { OurDataForm } from "@/discover/OurData";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Drawer } from "@/components/Drawer";
@@ -26,7 +27,9 @@ export function queryFor(item: Pick<OutlineItem, "label" | "intent">, sectionTit
 
 const whereOf = (fact: Fact, source?: Source) => [source?.short || source?.title, fact.page !== null && fact.page !== undefined ? source?.page_labels?.[String(fact.page)] ?? `p. ${fact.page}` : ""].filter(Boolean).join(", ");
 
-export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint, startFinding }: {
+export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft, canDraft, numberPick, onClaude, heading = "Evidence", hint, startFinding, pageFigures = [] }: {
+  /** The figures already on this item's page, to start Our data from. */
+  pageFigures?: string[];
   heading?: string;
   /** Open Find evidence at once (arriving from the Plan's Find evidence link). */
   startFinding?: boolean;
@@ -45,6 +48,7 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
 }) {
   const [finding, setFinding] = useState(Boolean(startFinding));
   const [picking, setPicking] = useState(false);
+  const [ours, setOurs] = useState(false);
   const [message, setMessage] = useState("");
   const [thinking, setThinking] = useState(false);
   const query = queryFor(item, sectionTitle);
@@ -66,6 +70,7 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
         <strong style={{ flex: 1 }}>{heading} <span className={`small ${items.length ? "muted" : "warn-text"}`}>· {items.length || heading === "Evidence" ? evidenceLine(items) : "none linked"}</span></strong>
         <button className="small primary" onClick={() => setFinding(true)}>Find evidence</button>
         <button className="small" onClick={() => setPicking(true)}>Link from your Body of Knowledge</button>
+        <button className="small" onClick={() => setOurs(true)} title="Figures from your institution's own systems (Banner, Canvas, Epic, finance, a survey): no literature search will find them">Our data</button>
       </div>
       {hint && <p className="small muted" style={{ margin: 0 }}>{hint}</p>}
       {message && <p className="small muted" style={{ margin: 0 }}>{message}</p>}
@@ -99,6 +104,17 @@ export function ItemEvidence({ k, item, sectionTitle, items, onChanged, onDraft,
           <button className="small" onClick={() => onDraft()}>Draft in this form</button>
           <span className="small muted">Only what the facts say, every number checked; Undo brings the page back.</span>
         </div>
+      )}
+      {ours && (
+        <Drawer title="Our data" onClose={() => setOurs(false)}>
+          <OurDataForm
+            k={k}
+            hint="Figures from your institution's own systems are this item's evidence: keep them with where they came from, and they're linked to this item."
+            start={pageFigures}
+            onKept={(s, facts) => { void linked(facts, s.short || s.title); setOurs(false); }}
+            onCancel={() => setOurs(false)}
+          />
+        </Drawer>
       )}
       {finding && (
         <Drawer title={`Find evidence: ${query}`} onClose={() => setFinding(false)}>

@@ -85,7 +85,7 @@ export default function SavedPresentation() {
                     <li key={src.n}>
                       <strong>{src.n}.</strong> {src.citation}
                       {src.facts.filter((f) => f.quote).slice(0, 2).map((f, j) => (
-                        <span key={j} className="saved-quote"> “{f.quote}”{f.page ? ` (p. ${f.page})` : ""}{f.checked ? "" : " (not yet checked by the presenter)"}</span>
+                        <span key={j} className="saved-quote"> “{f.quote}”{f.page ? ` (p. ${f.page})` : ""}{f.checked || src.ours ? "" : " (not yet checked by the presenter)"}</span>
                       ))}
                       {src.link && <> <a href={src.link} target="_blank" rel="noopener noreferrer">Open</a></>}
                     </li>

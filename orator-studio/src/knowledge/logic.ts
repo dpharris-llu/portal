@@ -37,7 +37,7 @@ const KIND_WORD: Record<SourceKind, [string, string]> = {
   statistic: ["statistic", "statistics"],
   scripture: ["Scripture passage", "Scripture passages"],
   document: ["document", "documents"],
-  data: ["data source", "data sources"],
+  data: ["source of our own data", "sources of our own data"],
   web: ["web page", "web pages"],
   own_writing: ["piece of your own writing", "pieces of your own writing"],
   own_knowledge: ["note of your own knowledge", "notes of your own knowledge"],

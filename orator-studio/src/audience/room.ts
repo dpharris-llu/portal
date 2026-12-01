@@ -32,6 +32,8 @@ export interface RoomSource {
   citation: string;
   short: string;
   link: string | null;
+  /** The institution's own data (Our data): reported by the presenter, not a document to check against. */
+  ours?: boolean;
   facts: { text: string; quote: string | null; page: number | null; checked: boolean; role: "supports" | "qualifies" | "contradicts" }[];
 }
 

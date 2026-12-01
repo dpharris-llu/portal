@@ -32,6 +32,7 @@ import { deckMetaFor, draftItemPage, draftSectionPage, pagesByOutline, pagesDeck
 import { paceOf, typeOf } from "@/build/presentationTypes";
 import { SavePptxButton } from "@/components/SavePptx";
 import { numberSources, referenceLine, splitReferences } from "@/build/citations";
+import { figuresOnPage } from "@/discover/ourData";
 import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
@@ -437,6 +438,7 @@ function PageEditor({ k: base, p }: { k: Repo; p: Presentation }) {
                     onDraft={(pick) => draftFromFacts(page ?? draftItemPage(item, p, o), evidenceFor(item.id, ev), pick)}
                     onClaude={() => claudeDraft(page ?? draftItemPage(item, p, o), evidenceFor(item.id, ev))}
                     startFinding={findFor === item.id}
+                    pageFigures={page ? figuresOnPage(page.blocks) : []}
                   />
                 )}
                 onFillReferences={item.page_type === "references" && page ? () => fillReferences(page) : undefined}

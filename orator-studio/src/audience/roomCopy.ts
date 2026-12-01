@@ -13,6 +13,7 @@ import { browserSupabase } from "@/lib/supabase/client";
 import { getAsset } from "@/lib/assets";
 import { knowledge } from "@/knowledge/client";
 import { numberSources, sourceLink } from "@/build/citations";
+import { isOurData } from "@/discover/ourData";
 import type { RoomSource } from "./room";
 
 /** Each page's sources, numbered as in the talk's references (build/citations.ts). None when the deck has no presentation. */
@@ -26,7 +27,7 @@ async function pageSources(deck: Deck): Promise<Record<string, RoomSource[]>> {
   for (const [id, list] of Object.entries(byPage)) {
     out[id] = list.map((ps) => {
       const s = sources.get(ps.sourceId)!;
-      return { n: ps.n, citation: (s.citation || s.title).trim(), short: s.short || s.title, link: sourceLink(s), facts: ps.facts };
+      return { n: ps.n, citation: (s.citation || s.title).trim(), short: s.short || s.title, link: sourceLink(s), ...(isOurData(s) ? { ours: true } : {}), facts: ps.facts };
     });
   }
   return out;

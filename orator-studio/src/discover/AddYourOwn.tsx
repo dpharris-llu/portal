@@ -16,6 +16,7 @@ import { ReadSource, type SourceDoc } from "./ReadSource";
 import { Working } from "@/components/Working";
 import type { WebArticle } from "@/sources/webpage";
 import Link from "next/link";
+import { OurDataForm } from "./OurData";
 
 /** A Bible passage as a Scripture source with the passage as its one fact. */
 export async function keepPassage(p: KeptPassage) {
@@ -37,7 +38,7 @@ export async function keepPassage(p: KeptPassage) {
 
 export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s: Source) => void }) {
   const k = knowledge();
-  const [mode, setMode] = useState<"pdf" | "web" | "know" | "bible" | null>(null);
+  const [mode, setMode] = useState<"pdf" | "web" | "know" | "bible" | "data" | null>(null);
   const [doc, setDoc] = useState<SourceDoc | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -111,6 +112,7 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
       <div className="row">
         <button className={mode === "pdf" ? "small primary" : "small"} onClick={() => setMode(mode === "pdf" ? null : "pdf")}>Upload a file</button>
         <button className={mode === "web" ? "small primary" : "small"} onClick={() => setMode(mode === "web" ? null : "web")}>A web page</button>
+        <button className={mode === "data" ? "small primary" : "small"} onClick={() => setMode(mode === "data" ? null : "data")} title="Figures from your institution's own systems: Banner, Canvas, Epic, finance, a survey">Our data</button>
         <button className={mode === "know" ? "small primary" : "small"} onClick={() => setMode(mode === "know" ? null : "know")}>Something you know</button>
         <button className={mode === "bible" ? "small primary" : "small"} onClick={() => setMode(mode === "bible" ? null : "bible")}>Scripture</button>
       </div>
@@ -185,6 +187,7 @@ export function AddYourOwn({ sources, onKept }: { sources: Source[]; onKept: (s:
         </div>
       )}
       {mode === "bible" && <BiblePanel host={host} onDone={() => setMode(null)} />}
+      {mode === "data" && <OurDataForm k={k} onKept={(s) => { onKept(s); setMode(null); }} onCancel={() => setMode(null)} />}
       {error && <p className="small error" role="alert">{error}</p>}
     </section>
   );

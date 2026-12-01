@@ -14,6 +14,7 @@ const SOURCE = z.object({
   citation: z.string().max(2000),
   short: z.string().max(400),
   link: z.string().max(2000).regex(/^https?:\/\//i).nullable(),
+  ours: z.boolean().optional(),
   facts: z.array(z.object({ text: z.string().max(4000), quote: z.string().max(4000).nullable(), page: z.number().nullable(), checked: z.boolean(), role: z.enum(["supports", "qualifies", "contradicts"]) })).max(40),
 });
 const Copy = z.object({

@@ -496,7 +496,7 @@ function PageSources({ sources }: { sources: RoomSource[] }) {
                     <p style={{ margin: 0 }}>{f.text}</p>
                     {f.quote && f.quote.trim() !== f.text.trim() && <blockquote>“{f.quote}”</blockquote>}
                     <figcaption className="small muted">
-                      {[f.page ? `p. ${f.page}` : "", f.role === "qualifies" ? "Qualifies this point" : f.role === "contradicts" ? "Cuts against this point" : "", f.checked ? "✓ Checked against the source" : "Not yet checked by the presenter"].filter(Boolean).join(" · ")}
+                      {[f.page ? `p. ${f.page}` : "", f.role === "qualifies" ? "Qualifies this point" : f.role === "contradicts" ? "Cuts against this point" : "", s.ours ? "The institution's own data, as reported by the presenter" : f.checked ? "✓ Checked against the source" : "Not yet checked by the presenter"].filter(Boolean).join(" · ")}
                     </figcaption>
                   </figure>
                 ))}
