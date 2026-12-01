@@ -17,6 +17,7 @@ import { BuildSteps } from "@/build/BuildSteps";
 import { Working } from "@/components/Working";
 import { getRepo } from "@/lib/repo";
 import { pagesDeckId } from "@/build/pages";
+import { EvidenceRun } from "@/build/EvidenceRun";
 
 /** What Claude filled in from the deck, kept in this browser until the author confirms it. */
 type Filled = { why: string; filled: string[]; at: string };
@@ -122,6 +123,7 @@ export default function PresentationPage() {
           </section>
         )}
 
+        <EvidenceRun k={k} p={v.presentation} onDone={() => void load()} />
         <OutlineEditor k={k} p={v.presentation} />
       </main>
     </>

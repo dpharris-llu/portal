@@ -992,3 +992,5 @@ span.working.moving { display: inline-flex; }
 .about-count-row strong { font-family: var(--serif); font-size: 28px; color: var(--navy); line-height: 1; }
 .about-count-row span { font-size: 13px; color: var(--muted); }
 .seg { display: inline-flex; gap: 4px; }
+/* Evidence for the whole outline (EvidenceRun) */
+.run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow: auto; }

@@ -24,20 +24,8 @@ import { Drawer } from "@/components/Drawer";
 import { Working } from "@/components/Working";
 import { OriginalStudyPlan, originalStudyPrompt } from "@/ai/originalStudy";
 
-/** A saved search: what was asked, where, and what came back, so it can be reopened without running again. */
-export type SearchRecord = {
-  kind: "search";
-  topic: string;
-  query: string;
-  broader?: string;
-  words: string;
-  note?: string;
-  sources: string[];
-  by: "claude" | "author";
-  at: string;
-  counts: { key: string; title: string; n: number }[];
-  sections: LandscapeSection[];
-};
+export type { SearchRecord } from "./runSearch";
+import type { SearchRecord } from "./runSearch";
 const isSearch = (r: unknown): r is SearchRecord => Boolean(r && typeof r === "object" && (r as SearchRecord).kind === "search" && Array.isArray((r as SearchRecord).sections));
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -117,6 +105,8 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
   const [error, setError] = useState("");
   const [reading, setReading] = useState<{ c: Candidate; doc: SourceDoc; story?: Candidate } | null>(null);
   const [recent, setRecent] = useState<SearchRecord[]>([]);
+  // Saved searches have been read: only then can a topic be told apart as new or already searched.
+  const [recentLoaded, setRecentLoaded] = useState(false);
   // From a review: Defer leaves a result in the list, marked; Remove from list hides it from this search (product owner).
   const [deferred, setDeferred] = useState<Set<string>>(new Set());
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -137,7 +127,8 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
         setRecent(runs);
         runs.forEach((r) => onSearched?.(r.topic));
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setRecentLoaded(true));
   }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openRun(r: SearchRecord) {
@@ -161,7 +152,8 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
   }, []);
   // Arriving with a topic (from Explore or a topic's page): reopen its saved results if there are any.
   useEffect(() => {
-    if (!start) return;
+    // Wait for the saved searches, so a topic searched already (by the evidence run) reopens instead of running again.
+    if (!start || !recentLoaded) return;
     const saved = recent.find((r) => r.topic.toLowerCase() === start.toLowerCase());
     if (saved) openRun(saved);
     else {
@@ -172,7 +164,7 @@ export function FindEvidence({ start = "", kept, onKept, onSearched }: { start?:
       setShownFrom(null);
       setAutoRun(true);
     }
-  }, [start, recent.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [start, recent.length, recentLoaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A new topic arriving from Explore runs straight away (once the box holds it).
   const [autoRun, setAutoRun] = useState(false);
