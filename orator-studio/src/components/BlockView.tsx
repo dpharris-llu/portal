@@ -10,6 +10,7 @@ import { cardColumns } from "@/layout/engine";
 import { TimelineView } from "./TimelineView";
 import { Meme, hasMeme } from "./Meme";
 import { useEffect, useState } from "react";
+import { InPlace, focusInPlace, useBlockEdit } from "./InPlace";
 
 /** Live data shows where it's from and when: "Live · Loma Linda weather · 2:05 PM", or "as of" when the last refresh failed. */
 function LiveNote({ block }: { block: Block }) {
@@ -25,26 +26,49 @@ export function BlockView({ block, theme }: { block: Block; theme: Theme }) {
 }
 
 function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
+  // In Pages, words are typed where they sit (InPlace); elsewhere they render as plain text.
+  const editing = useBlockEdit();
+  const put = (patch: Partial<Block>) => editing?.({ ...block, ...patch } as Block);
   switch (block.type) {
     case "text":
-      return <p className="b-text">{block.text}</p>;
-    case "bullets":
+      return <p className="b-text"><InPlace value={block.text} label="Text" placeholder="Type here" multiline onCommit={(text) => put({ text })} /></p>;
+    case "bullets": {
+      const items = block.items;
+      const key = (i: number) => `${block.id}:${i}`;
+      const setItems = (next: string[], levels = block.levels) => put({ items: next, ...(levels ? { levels } : {}) } as Partial<Block>);
       return (
         <ul className="b-bullets">
-          {block.items.map((item, i) =>
-            item.trim() ? (
+          {items.map((item, i) =>
+            item.trim() || editing ? (
               <li key={i} style={block.levels?.[i] ? { marginLeft: `${block.levels[i] * 1.2}em`, fontSize: "0.85em" } : undefined}>
-                {item}
+                <InPlace
+                  value={item}
+                  label={`Key point ${i + 1}`}
+                  placeholder="Key point"
+                  editKey={key(i)}
+                  onCommit={(v) => setItems(items.map((x, j) => (j === i ? v : x)))}
+                  // Enter: a new key point after this one; Backspace in an empty one: remove it.
+                  onEnter={(v) => {
+                    const next = [...items.slice(0, i), v, "", ...items.slice(i + 1)];
+                    setItems(next, block.levels ? [...block.levels.slice(0, i + 1), block.levels[i] ?? 0, ...block.levels.slice(i + 1)] : undefined);
+                    focusInPlace(key(i + 1));
+                  }}
+                  onEmptyBackspace={items.length > 1 ? () => {
+                    setItems(items.filter((_, j) => j !== i), block.levels?.filter((_, j) => j !== i));
+                    focusInPlace(key(Math.max(0, i - 1)));
+                  } : undefined}
+                />
               </li>
             ) : null,
           )}
         </ul>
       );
+    }
     case "quote":
       return (
         <figure className="b-quote" style={{ borderColor: primary(theme).hex }}>
-          <blockquote>{block.text}</blockquote>
-          {block.attribution && <figcaption>{block.attribution}</figcaption>}
+          <blockquote><InPlace value={block.text} label="Quote" multiline onCommit={(text) => put({ text })} /></blockquote>
+          {(block.attribution || editing) && <figcaption><InPlace value={block.attribution ?? ""} label="Attribution" placeholder="Who said it" onCommit={(attribution) => put({ attribution })} /></figcaption>}
         </figure>
       );
     case "image":
@@ -52,18 +76,21 @@ function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
     case "table":
       return (
         <table className="b-table">
-          {block.caption && <caption>{block.caption}</caption>}
+          {(block.caption || editing) && <caption><InPlace value={block.caption ?? ""} label="Table caption" placeholder="Caption (optional)" onCommit={(caption) => put({ caption })} /></caption>}
           <thead>
             <tr style={{ borderColor: primary(theme).hex }}>
               {block.header.map((h, i) => (
-                <th key={i} scope="col">{h}</th>
+                <th key={i} scope="col"><InPlace value={h} label={`Column ${i + 1} heading`} onCommit={(v) => put({ header: block.header.map((x, j) => (j === i ? v : x)) })} /></th>
               ))}
             </tr>
           </thead>
           <tbody>
             {block.rows.map((row, r) => (
               <tr key={r}>
-                {row.map((cell, c) => (c === 0 ? <th key={c} scope="row">{cell}</th> : <td key={c}>{cell}</td>))}
+                {row.map((cell, c) => {
+                  const ed = <InPlace value={cell} label={`Row ${r + 1}, column ${c + 1}`} placeholder="—" onCommit={(v) => put({ rows: block.rows.map((rw, i) => (i === r ? rw.map((x, j) => (j === c ? v : x)) : rw)) })} />;
+                  return c === 0 ? <th key={c} scope="row">{ed}</th> : <td key={c}>{ed}</td>;
+                })}
               </tr>
             ))}
           </tbody>
@@ -80,15 +107,19 @@ function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
     case "cards":
       return (
         <div className="b-cards" style={{ gridTemplateColumns: `repeat(${cardColumns(block.cards.length)}, minmax(0, 1fr))` }}>
-          {block.cards.map((c, i) => (
-            <div key={i} className="b-card">
-              {c.label && <span className="b-card-label" style={{ color: `var(--accent, ${primary(theme).hex})` }}>{c.label}</span>}
-              {c.value && <span className="b-card-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}>{c.value}</span>}
-              {c.heading && <strong className="b-card-heading" style={{ fontFamily: theme.fonts.heading }}>{c.heading}</strong>}
-              {c.text && <span className="b-card-text">{c.text}</span>}
-              {c.items?.length ? <ul className="b-card-items">{c.items.map((x, j) => <li key={j}>{x}</li>)}</ul> : null}
-            </div>
-          ))}
+          {block.cards.map((c, i) => {
+            const setCard = (patch: Partial<typeof c>) => put({ cards: block.cards.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            const n = `Card ${i + 1}`;
+            return (
+              <div key={i} className="b-card">
+                {c.label && <span className="b-card-label" style={{ color: `var(--accent, ${primary(theme).hex})` }}><InPlace value={c.label} label={`${n} label`} onCommit={(label) => setCard({ label })} /></span>}
+                {c.value && <span className="b-card-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}><InPlace value={c.value} label={`${n} number`} onCommit={(value) => setCard({ value })} /></span>}
+                {(c.heading || (editing && !c.value)) && <strong className="b-card-heading" style={{ fontFamily: theme.fonts.heading }}><InPlace value={c.heading} label={`${n} heading`} placeholder="Heading" onCommit={(heading) => setCard({ heading })} /></strong>}
+                {(c.text || editing) && <span className="b-card-text"><InPlace value={c.text} label={`${n} text`} placeholder="A short line" multiline onCommit={(text) => setCard({ text })} /></span>}
+                {c.items?.length ? <ul className="b-card-items">{c.items.map((x, j) => <li key={j}><InPlace value={x} label={`${n} point ${j + 1}`} onCommit={(v) => setCard({ items: c.items!.map((y, k) => (k === j ? v : y)) })} /></li>)}</ul> : null}
+              </div>
+            );
+          })}
         </div>
       );
     case "timeline":
@@ -96,9 +127,9 @@ function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
     case "stat":
       return (
         <figure className="b-stat">
-          <span className="b-stat-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}>{block.value || "—"}</span>
-          {block.label && <span className="b-stat-label">{block.label}</span>}
-          {block.source && <figcaption className="b-source">Source: {block.source}</figcaption>}
+          <span className="b-stat-value" style={{ color: `var(--accent, ${primary(theme).hex})`, fontFamily: theme.fonts.heading }}>{editing ? <InPlace value={block.value} label="Big number" placeholder="—" onCommit={(value) => put({ value })} /> : block.value || "—"}</span>
+          {(block.label || editing) && <span className="b-stat-label"><InPlace value={block.label} label="What the number measures" placeholder="What it measures" onCommit={(label) => put({ label })} /></span>}
+          {(block.source || editing) && <figcaption className="b-source">Source: <InPlace value={block.source ?? ""} label="Source" placeholder="where it's from" onCommit={(source) => put({ source })} /></figcaption>}
         </figure>
       );
   }
@@ -164,7 +195,8 @@ function ChoicePollView({ block, theme }: { block: PollBlock; theme: Theme }) {
       {open && live.join ? ` · join at ${live.join.host}/join, code ${live.join.code}` : ""}
     </p>
   );
-  const head = <p className="b-poll-q">{block.question || "Poll question"}</p>;
+  const editing = useBlockEdit();
+  const head = <p className="b-poll-q">{editing ? <InPlace value={block.question} label="Poll question" placeholder="Poll question" onCommit={(question) => editing({ ...block, question })} /> : block.question || "Poll question"}</p>;
   const check = block.check;
   const revealed = Boolean(check && check.correct >= 0 && live.revealed?.includes(block.id));
   const letter = (i: number) => String.fromCharCode(65 + i);
@@ -185,7 +217,7 @@ function ChoicePollView({ block, theme }: { block: PollBlock; theme: Theme }) {
         {head}
         {(block.poll === "choice" || block.poll === "ranking") && (
           <ol className={`b-poll-options${check ? " lettered" : ""}`}>
-            {block.options.map((o, i) => <li key={i} className={revealed && check?.correct === i ? "correct" : undefined}>{o}</li>)}
+            {block.options.map((o, i) => <li key={i} className={revealed && check?.correct === i ? "correct" : undefined}><InPlace value={o} label={`Choice ${i + 1}`} placeholder={`Choice ${i + 1}`} onCommit={(v) => editing?.({ ...block, options: block.options.map((x, k) => (k === i ? v : x)) })} /></li>)}
           </ol>
         )}
         {block.poll === "rating" && <p>Rate 1 to {block.scale ?? 5}</p>}

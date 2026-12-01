@@ -12,6 +12,7 @@ import { useParams } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { BuildSteps } from "@/build/BuildSteps";
 import { SlideView } from "@/components/SlideView";
+import { BlockEdit } from "@/components/InPlace";
 import { frameFor, type Frame } from "@/layout/frame";
 import { BlockEditor } from "@/components/BlockEditor";
 import { knowledge } from "@/knowledge/client";
@@ -584,6 +585,9 @@ function SectionPage({ k, section, page, frame, theme, act, onDraft, onHeadline,
 /** The page, edited: the headline in place; blocks and notes below. */
 function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redraftNote, onRedraft, redraftAs, under }: { page: Slide; frame?: Frame; theme: ReturnType<typeof getTheme>; commit?: Commit; onHeadline: (s: Slide, claim: string) => void; placeholder: string; redraftNote?: string; onRedraft?: () => void; redraftAs?: string; under?: React.ReactNode }) {
   const [draft, setDraft] = useState(page);
+  // The latest draft, for edits that arrive from the page itself (several may land before a re-render).
+  const draftRef = useRef(page);
+  draftRef.current = draft;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => setDraft(page), [page]);
   const flush = (next: Slide) => {
@@ -592,15 +596,19 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
     if (ops.length) commit(ops, "Edited the page");
   };
   const edit = (next: Slide) => {
+    draftRef.current = next;
     setDraft(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => flush(next), 700);
   };
-  const setBlocks = (blocks: Block[]) => edit({ ...draft, blocks });
+  const setBlocks = (blocks: Block[]) => edit({ ...draftRef.current, blocks });
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="pe-canvas">
-        <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
+        {/* Words are typed where they sit on the page (InPlace); the panel below keeps what has no place on it. */}
+        <BlockEdit.Provider value={commit ? (nb) => setBlocks(draftRef.current.blocks.map((x) => (x.id === nb.id ? nb : x))) : null}>
+          <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
+        </BlockEdit.Provider>
       </div>
       {layoutSlide(draft, theme).warnings.length > 0 && (
         // The layout can't fit everything even in its smallest type: say so here, where the page is made, so nothing is cut off unnoticed.
@@ -609,7 +617,7 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
         </p>
       )}
       <div className="row small" style={{ alignItems: "center" }}>
-        <span className="muted" style={{ flex: 1 }}>Click the headline to edit it; the outline follows. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
+        <span className="muted" style={{ flex: 1 }}>Click any words on the page to change them there; the headline&apos;s changes reach the outline. Layout: {layoutSlide(draft, theme).name} (automatic).</span>
         {onRedraft && !redraftNote && <button className="small ghost" onClick={() => { if (timer.current) clearTimeout(timer.current); onRedraft(); }}>Redraft this page</button>}
       </div>
       {redraftNote && onRedraft && (

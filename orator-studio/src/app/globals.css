@@ -1031,3 +1031,11 @@ span.working.moving { display: inline-flex; }
 .join-badge-text strong { font-size: 1.9cqw; letter-spacing: 0.06em; }
 .stage-full .with-join-badge, .audience .with-join-badge { width: min(100vw, calc(100vh * 16 / 9)); }
 .stage-full .with-join-badge .slide, .audience .with-join-badge .slide { width: 100%; }
+
+/* Editing in place on a page (Pages): words are typed where they sit. */
+.in-place { outline: none; cursor: text; border-radius: 3px; min-width: 1ch; display: inline-block; max-width: 100%; white-space: pre-wrap; }
+.in-place.multiline { display: block; }
+.in-place:hover { box-shadow: 0 0 0 2px rgba(0, 40, 85, 0.15); }
+.in-place:focus { box-shadow: 0 0 0 2px var(--navy); background: rgba(255, 255, 255, 0.06); }
+.in-place:empty::before { content: attr(data-placeholder); opacity: 0.45; }
+.slide-dark .in-place:focus { box-shadow: 0 0 0 2px #fff; }

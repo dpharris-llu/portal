@@ -47,7 +47,8 @@ export function SlideView({
     <div
       className={`slide ${dark ? "slide-dark" : ""} ${className}`}
       style={{ background: dark ? theme.dark ?? `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, #000) 100%)` : theme.background, color: dark ? "#fff" : theme.text, fontFamily: theme.fonts.body, ["--accent" as string]: dark ? "#fff" : accent }}
-      role="img"
+      // Being edited, the page is a group of fields; elsewhere a picture of the slide.
+      role={onClaimChange ? "group" : "img"}
       aria-label={label ?? `Slide: ${slide.claim}`}
       data-layout={l.name}
       data-page={slide.pageType ?? ""}

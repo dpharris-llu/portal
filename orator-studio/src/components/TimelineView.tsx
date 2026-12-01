@@ -10,6 +10,7 @@ import type { TimelineBlock } from "@/model/types";
 import type { Theme } from "@/theme/types";
 import { primary } from "@/theme/rules";
 import { dateValue, eventDate, eventWhen } from "@/model/timeline";
+import { InPlace, useBlockEdit } from "./InPlace";
 
 /** Where each event sits along the line, 0 to 1. */
 export function positions(b: Pick<TimelineBlock, "events" | "spacing">): { at: number[]; scaled: boolean } {
@@ -49,6 +50,11 @@ export function TimelineView({ block, theme }: { block: TimelineBlock; theme: Th
   const accent = `var(--accent, ${primary(theme).hex})`;
   const events = block.events;
   const marked = (i: number) => block.highlight === undefined || block.highlight === i;
+  // In Pages, an event's heading and line are typed in place.
+  const editing = useBlockEdit();
+  const setEvent = (i: number, patch: Partial<TimelineBlock["events"][number]>) => editing?.({ ...block, events: events.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+  const heading = (e: TimelineBlock["events"][number], i: number) => <InPlace value={e.heading} label={`${block.style === "steps" ? "Step" : "Event"} ${i + 1} label`} placeholder="Label" onCommit={(v) => setEvent(i, { heading: v })} />;
+  const line = (e: TimelineBlock["events"][number], i: number) => <InPlace value={e.text ?? ""} label={`${block.style === "steps" ? "Step" : "Event"} ${i + 1} line`} placeholder="A short line" onCommit={(v) => setEvent(i, { text: v })} />;
 
   if (block.style === "steps") {
     return (
@@ -57,8 +63,8 @@ export function TimelineView({ block, theme }: { block: TimelineBlock; theme: Th
           <div key={i} className="b-step-wrap">
             <div className="b-step">
               <span className="b-step-no" style={{ background: marked(i) ? accent : "#9aa0a8" }}>{e.when || i + 1}</span>
-              {e.heading && <strong className="b-step-heading" style={{ fontFamily: theme.fonts.heading }}>{e.heading}</strong>}
-              {e.text && <span className="b-step-text">{e.text}</span>}
+              {(e.heading || editing) && <strong className="b-step-heading" style={{ fontFamily: theme.fonts.heading }}>{heading(e, i)}</strong>}
+              {(e.text || editing) && <span className="b-step-text">{line(e, i)}</span>}
             </div>
             {i < events.length - 1 && <span className="b-step-arrow" aria-hidden="true" />}
           </div>
@@ -84,8 +90,8 @@ export function TimelineView({ block, theme }: { block: TimelineBlock; theme: Th
             <span className="b-tl-dot" style={{ left: `${dot.toFixed(1)}%`, background: marked(i) ? accent : "#b7bcc4", ...(block.highlight === i ? { width: "1.25em", height: "1.25em" } : {}) }} aria-hidden="true" />
             <div className="b-tl-when" style={{ color: marked(i) ? accent : undefined }}>{eventWhen(e, block.unit)}</div>
             <div className="b-tl-label">
-              {e.heading && <strong style={{ fontFamily: theme.fonts.heading }}>{e.heading}</strong>}
-              {e.text && <span>{e.text}</span>}
+              {(e.heading || editing) && <strong style={{ fontFamily: theme.fonts.heading }}>{heading(e, i)}</strong>}
+              {(e.text || editing) && <span>{line(e, i)}</span>}
             </div>
           </div>
         );
