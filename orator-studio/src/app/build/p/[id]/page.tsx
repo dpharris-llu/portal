@@ -15,6 +15,18 @@ import { describeBudget, typeOf } from "@/build/presentationTypes";
 import { OutlineEditor } from "@/build/OutlineEditor";
 import { BuildSteps } from "@/build/BuildSteps";
 import { Working } from "@/components/Working";
+import { getRepo } from "@/lib/repo";
+import { pagesDeckId } from "@/build/pages";
+
+/** What Claude filled in from the deck, kept in this browser until the author confirms it. */
+type Filled = { why: string; filled: string[]; at: string };
+const readFilled = (id: string): Filled | null => {
+  try {
+    return JSON.parse(localStorage.getItem(`orator-plan-proposal-${id}`) ?? "null");
+  } catch {
+    return null;
+  }
+};
 
 export default function PresentationPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +35,25 @@ export default function PresentationPage() {
   const [v, setV] = useState<PresentationView | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [filled, setFilled] = useState<Filled | null>(null);
+  useEffect(() => setFilled(readFilled(id)), [id]);
+  const confirmFilled = () => {
+    try {
+      localStorage.removeItem(`orator-plan-proposal-${id}`);
+    } catch {
+      // nothing kept to clear
+    }
+    setFilled(null);
+  };
+  /** Claude reads the pages and fills in the details (a tester's suggestion); the author confirms. */
+  const fillFromPages = () =>
+    run("Claude is reading the pages to fill in the details…", async () => {
+      const stored = await getRepo().load(pagesDeckId(id));
+      if (!stored || !stored.deck.narrative.length) throw new Error("There are no pages to read yet: build or import the pages first.");
+      const { fillPlanFromDeck } = await import("@/ai/planFromDeckClient");
+      await fillPlanFromDeck(k, v!.presentation, stored.deck);
+      setFilled(readFilled(id));
+    });
 
   const load = useCallback(async () => {
     try {
@@ -65,7 +96,10 @@ export default function PresentationPage() {
       <main className="wide stack" style={{ gap: 24 }}>
         <Details
           v={v}
-          onSave={(patch) => run("Saving…", () => k.updatePresentation(id, patch))}
+          filled={filled}
+          onConfirmFilled={confirmFilled}
+          onFill={fillFromPages}
+          onSave={(patch) => { confirmFilled(); return run("Saving…", () => k.updatePresentation(id, patch)); }}
           onShelve={(how) =>
             run(how === "trash" ? "Moving to Trash…" : how === "restore" ? "Restoring…" : "Saving…", async () => {
               if (how === "trash") await k.deletePresentation(id);
@@ -97,7 +131,7 @@ export default function PresentationPage() {
 /** Archive and Trash (0026): what can be done to the whole presentation. */
 type ShelveHow = "archive" | "unarchive" | "trash" | "restore";
 
-function Details({ v, onSave, onShelve }: { v: PresentationView; onSave: (p: PresentationDetails) => void; onShelve: (how: ShelveHow) => void }) {
+function Details({ v, onSave, onShelve, filled, onConfirmFilled, onFill }: { v: PresentationView; onSave: (p: PresentationDetails) => void; onShelve: (how: ShelveHow) => void; filled: Filled | null; onConfirmFilled: () => void; onFill: () => void }) {
   const p = v.presentation;
   const [draft, setDraft] = useState(() => draftOf(p));
   const [open, setOpen] = useState(!p.purpose && !p.audience);
@@ -123,11 +157,21 @@ function Details({ v, onSave, onShelve }: { v: PresentationView; onSave: (p: Pre
         {!p.deleted_at && <button className="small ghost danger" onClick={() => onShelve("trash")} title="Move to Trash: nothing is erased, and it can be restored from Trash">Move to Trash</button>}
       </div>
       <h1 style={{ margin: 0 }}>{p.title}</h1>
+      {filled && !open && (
+        <div className="notice stack" style={{ gap: 6, margin: 0 }} role="status">
+          <span><strong>✦ Claude filled in the {filled.filled.join(", ")} from the deck.</strong> {filled.why} Check them before you go on.</span>
+          <span className="row" style={{ gap: 6 }}>
+            <button className="small primary" onClick={onConfirmFilled}>Looks right</button>
+            <button className="small" onClick={() => { setDraft(draftOf(p)); setOpen(true); }}>Edit details</button>
+          </span>
+        </div>
+      )}
       {!open && (
         <p className="small" style={{ margin: 0 }}>
           {[p.purpose && `Purpose: ${p.purpose}`, p.audience && `For ${p.audience}`, p.event, p.presented_on && new Date(`${p.presented_on}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(" · ") || "No purpose or audience yet."}{" "}
           <span className="muted">{describeBudget(p)}</span>{" "}
           <button className="small ghost" onClick={() => { setDraft(draftOf(p)); setOpen(true); }}>Edit details</button>
+          {(!p.purpose || !p.audience) && <button className="small ghost" onClick={onFill} title="Claude reads the pages (headlines, text and speaker notes) and fills in the type, purpose and audience for you to check">✦ Fill from the pages</button>}
         </p>
       )}
       {open && (
@@ -136,6 +180,7 @@ function Details({ v, onSave, onShelve }: { v: PresentationView; onSave: (p: Pre
           <div className="row">
             <button className="small primary" disabled={!changed} onClick={() => { onSave(detailsOf(draft)); setOpen(false); }}>Save details</button>
             <button className="small ghost" onClick={() => { setDraft(saved); setOpen(false); }}>{changed ? "Cancel" : "Close"}</button>
+            {(!p.purpose || !p.audience) && !changed && <button className="small ghost" onClick={() => { setOpen(false); onFill(); }} title="Claude reads the pages (headlines, text and speaker notes) and fills these in for you to check">✦ Fill from the pages</button>}
           </div>
         </div>
       )}

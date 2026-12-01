@@ -17,11 +17,14 @@ import { currentAuthorId, getRepo } from "@/lib/repo";
 import { putAsset } from "@/lib/assets";
 import { knowledge } from "@/knowledge/client";
 import { presentationFromSlides } from "@/build/fromSlides";
+import { typeOf } from "@/build/presentationTypes";
 
 const MAX_BYTES = 200 * 1024 * 1024;
 
 export default function ImportPage() {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
+  // What Claude read from the deck for the Plan (or why it couldn't), shown with the report.
+  const [plan, setPlan] = useState<{ text: string; ok: boolean } | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ presentationId: string; report: ImportReport } | null>(null);
 
@@ -29,7 +32,8 @@ export default function ImportPage() {
     setError("");
     setResult(null);
     if (file.size > MAX_BYTES) return setError("That file is over 200 MB.");
-    setBusy(true);
+    setBusy("Importing…");
+    setPlan(null);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
       // Let the "Importing…" state paint before the synchronous parse.
@@ -45,10 +49,19 @@ export default function ImportPage() {
       const deck = log.reduce(applyOp, made.deck);
       await repo.save(deck, log, true);
       setResult({ presentationId: made.presentation.id, report: res.report });
+      // Claude reads the deck and fills in the Plan's details for the author to confirm (a tester's suggestion).
+      setBusy("Claude is reading the deck to fill in the Plan…");
+      try {
+        const { fillPlanFromDeck } = await import("@/ai/planFromDeckClient");
+        const { proposal } = await fillPlanFromDeck(knowledge(), made.presentation, deck, file.name);
+        setPlan({ ok: true, text: [typeOf(proposal.kind).name, proposal.purpose && `Purpose: ${proposal.purpose}`, proposal.audience && `For ${proposal.audience}`, proposal.event].filter(Boolean).join(" · ") });
+      } catch (e) {
+        setPlan({ ok: false, text: e instanceof Error ? e.message : String(e) });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
 
@@ -74,11 +87,11 @@ export default function ImportPage() {
           <input
             type="file"
             accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-            disabled={busy}
+            disabled={Boolean(busy)}
             onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])}
           />
         </label>
-        {busy && <p role="status">Importing…</p>}
+        {busy && <p role="status">{busy}</p>}
         {error && <p role="alert" className="error">{error}</p>}
 
         {r && result && (
@@ -89,6 +102,11 @@ export default function ImportPage() {
               <Link href={`/build/p/${result.presentationId}`} className="button">Open its Plan</Link>
               <Link href={`/build/p/${result.presentationId}/edit`} className="button primary">Open its Pages</Link>
             </div>
+            {plan && (
+              <p className={plan.ok ? "notice" : "small muted"} style={{ margin: 0 }}>
+                {plan.ok ? <><strong>Claude filled in the Plan from the deck:</strong> {plan.text}. Check it on the Plan page.</> : <>The Plan&apos;s details weren&apos;t filled in: {plan.text}</>}
+              </p>
+            )}
             <div className="report-stats">
               <div><strong>{r.score}</strong><span>quality score</span></div>
               <div><strong>{r.slideCount}</strong><span>slides{r.hiddenCount ? ` (${r.hiddenCount} hidden → backup)` : ""}</span></div>

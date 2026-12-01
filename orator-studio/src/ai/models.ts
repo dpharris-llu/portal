@@ -42,6 +42,8 @@ export const TASK_MODELS: Record<string, TaskModel> = {
   knowledge_check: { model: SONNET, effort: "medium" },
   // An assertion page's form and content from its facts; every number checked by the app.
   draft_page: { model: SONNET, effort: "medium" },
+  // The Plan's details from a deck's words and notes: a short reading, confirmed by the author.
+  plan_from_deck: { model: SONNET, effort: "medium" },
 };
 
 export function modelFor(task: string): TaskModel {
