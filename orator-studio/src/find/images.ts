@@ -125,3 +125,38 @@ export function openverseImages(j: { results?: OpenverseResult[] }): FoundImage[
 function decode(s: string): string {
   return s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#039;/g, "'");
 }
+
+// ---------- xkcd by what a comic is about (the explain xkcd wiki's search: transcripts and explanations) ----------
+
+/** Comic numbers from the explain xkcd wiki's search, best first ("978: Citogenesis" → 978). */
+export function explainXkcdNumbers(j: { query?: { search?: Array<{ title: string }> } }, max = 12): number[] {
+  const out: number[] = [];
+  for (const r of j.query?.search ?? []) {
+    const m = /^(\d{1,5}):\s/.exec(r.title);
+    if (m && !out.includes(Number(m[1]))) out.push(Number(m[1]));
+  }
+  return out.slice(0, max);
+}
+
+// ---------- Comics suggested for a page (Claude proposes; the app checks each against xkcd) ----------
+
+export interface ComicSuggestion {
+  num: number;
+  title: string;
+  why: string;
+}
+
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+
+/** Is the comic at that number the one Claude named? Titles must match (allowing punctuation and case). */
+export function sameComic(named: string, actual: string): boolean {
+  const a = words(named).join(" ");
+  const b = words(actual).join(" ");
+  return Boolean(a) && (a === b || (a.length > 4 && (b.includes(a) || a.includes(b))));
+}
+
+/** A number for a misremembered comic: the archive entry whose title matches the name. */
+export function numberForTitle(entries: XkcdEntry[], named: string): number | null {
+  const hit = entries.find((e) => sameComic(named, e.title));
+  return hit ? hit.num : null;
+}

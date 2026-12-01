@@ -44,6 +44,8 @@ export const TASK_MODELS: Record<string, TaskModel> = {
   draft_page: { model: SONNET, effort: "medium" },
   // The Plan's details from a deck's words and notes: a short reading, confirmed by the author.
   plan_from_deck: { model: SONNET, effort: "medium" },
+  // Comics that land a page's point: proposals only, every one checked against xkcd by the app.
+  suggest_comics: { model: SONNET, effort: "medium" },
 };
 
 export function modelFor(task: string): TaskModel {

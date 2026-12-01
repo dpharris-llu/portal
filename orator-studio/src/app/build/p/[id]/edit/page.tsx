@@ -33,6 +33,8 @@ import { paceOf, typeOf } from "@/build/presentationTypes";
 import { SavePptxButton } from "@/components/SavePptx";
 import { numberSources, referenceLine, splitReferences } from "@/build/citations";
 import { figuresOnPage } from "@/discover/ourData";
+import { PageContext } from "@/library/pageContext";
+import { wordsOf } from "@/ai/planFromDeck";
 import { draftFromEvidence, evidenceFor, evidenceLine, notesWith, whereOf, type Evidence, type OutlineEvidence } from "@/build/fromEvidence";
 import { buildFromDraft, PageDraft, pageDraftPrompt } from "@/ai/draftPage";
 import { askClaudeFor, ClaudeError } from "@/ai/analysis-client";
@@ -597,7 +599,10 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
     timer.current = setTimeout(() => flush(next), 700);
   };
   const setBlocks = (blocks: Block[]) => edit({ ...draft, blocks });
+  // What the page says, for tools opened from inside it (Find an image suggests comics for its point).
+  const about = useMemo(() => ({ point: draft.claim, context: draft.blocks.map(wordsOf).filter(Boolean).join(" · ").slice(0, 2000), talk: frame?.footer ?? "" }), [draft, frame?.footer]);
   return (
+    <PageContext.Provider value={about}>
     <div className="stack" style={{ gap: 10 }}>
       <div className="pe-canvas">
         <SlideView slide={draft} theme={theme} frame={frame} onClaimChange={(c) => onHeadline(page, c)} claimPlaceholder={placeholder} />
@@ -646,6 +651,7 @@ function PageCanvas({ page, frame, theme, commit, onHeadline, placeholder, redra
         </>
       )}
     </div>
+    </PageContext.Provider>
   );
 }
 

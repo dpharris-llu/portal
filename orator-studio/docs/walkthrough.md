@@ -104,6 +104,7 @@ Topics belong to sources and facts. A source also shows the topics of its facts;
 35. In your presentation's Pages, **Materials → Add materials**: attach the photo, then **Put on this page**. **Expect:** the photo on the page.
 36. Tick **Share with the room** for the photo.
 
+5c. On a page of the integrity starter ("Fabricated references are entering the literature"), add an **image** block → **Choose from the Library** → **Find an image: comics and openly licensed**. **Expect:** "Suggest comics for a point" already holds the page's headline. **Suggest comics**. **Expect:** two to five xkcd comics, each with a line on why it fits (for this page, likely "Citogenesis"), every one checked on xkcd; **Add** puts it on the page with its credit as the caption. Searching "citation needed" finds comics by what they're about, not only by title.
 5b. Library → **Find an image**. **Comics (xkcd)**: search "significant". **Expect:** the comic, "Randall Munroe · CC BY-NC 2.5", **Add** and "Where it's from". Add it. **Expect:** it's in your Library with its credit filled in. **Openly licensed images**: search "cartoon nurse". **Expect:** images with their creator and licence. On a page, choose one for an image block (the picker also has **Find an image**). **Expect:** the credit shows under the image, and in Save as PowerPoint.
 
 ## 6. Live data (6 min, as an administrator)

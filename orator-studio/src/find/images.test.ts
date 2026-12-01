@@ -28,3 +28,19 @@ describe("Find an image", () => {
     expect(found[0].credit).toBe("\"Tired nurse cartoon\" by A. Artist is licensed under CC BY-SA 2.0.");
   });
 });
+
+describe("comics by meaning, and suggestions checked against xkcd", async () => {
+  const { explainXkcdNumbers, sameComic, numberForTitle } = await import("./images");
+  it("reads comic numbers from the explain xkcd wiki's search", () => {
+    expect(explainXkcdNumbers({ query: { search: [{ title: "978: Citogenesis" }], } })).toEqual([978]);
+    expect(explainXkcdNumbers({ query: { search: [{ title: "285: Wikipedian Protester" }, { title: "Citation needed" }, { title: "978: Citogenesis" }, { title: "285: Wikipedian Protester" }] } })).toEqual([285, 978]);
+  });
+  it("keeps a suggestion only when xkcd's comic at that number has that title, and finds a misremembered number", () => {
+    expect(sameComic("Citogenesis", "Citogenesis")).toBe(true);
+    expect(sameComic("Wikipedian protester", "Wikipedian Protester")).toBe(true);
+    expect(sameComic("Significant", "Citogenesis")).toBe(false);
+    const archive = [{ num: 978, title: "Citogenesis", date: "2011-11-16" }, { num: 882, title: "Significant", date: "2011-4-6" }];
+    expect(numberForTitle(archive, "Citogenesis")).toBe(978);
+    expect(numberForTitle(archive, "A comic that doesn't exist")).toBeNull();
+  });
+});
