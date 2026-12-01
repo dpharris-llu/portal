@@ -11,7 +11,7 @@ import type { Candidate, LandscapeSection } from "@/find/types";
 import { DiscoverPlan, discoverPlanPrompt, type PageContext } from "@/ai/search";
 import type { Cited } from "@/find/citeMatch";
 import { askClaudeFor, claudeAvailable, type Transport } from "@/ai/analysis-client";
-import { CATALOG, cleanSelection, LIVE, sourceName } from "@/find/catalog";
+import { CATALOG, cleanSelection, inOrder, LIVE, sourceName } from "@/find/catalog";
 import { knowledge } from "@/knowledge/client";
 import type { Source, Fact } from "@/knowledge/types";
 import { candidateDoc, post } from "./candidates";
@@ -107,7 +107,8 @@ function PlanCard({ plan, reasons, onChange, onRun, onCancel }: { plan: Proposal
       </div>
       <fieldset className="stack" style={{ gap: 4 }}>
         <legend className="small"><strong>Where</strong></legend>
-        {LIVE.map((src) => {
+        {/* The chosen ones first, in the order they'll be read; the rest after. */}
+        {[...plan.sources.map((id) => LIVE.find((l) => l.id === id)!).filter(Boolean), ...LIVE.filter((l) => !plan.sources.includes(l.id))].map((src) => {
           const r = reasons[src.id];
           const on = plan.sources.includes(src.id);
           return (
@@ -335,7 +336,7 @@ export function FindEvidence({ start = "", page, kept, onKept, onSearched }: {
           broader: value.broader ?? "",
           words: value.words || topic,
           note: value.note,
-          sources: userChose ? scope : cleanSelection(value.sources.filter((x) => x.use).map((x) => x.id)),
+          sources: userChose ? scope : inOrder(value.sources.filter((x) => x.use).map((x) => x.id)),
           cited: (value.cited ?? []).filter((c) => c.title || c.doi).map((c) => ({ ...c, use: true })),
           since: value.since,
         });

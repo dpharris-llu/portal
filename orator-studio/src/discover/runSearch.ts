@@ -8,7 +8,7 @@ import type { Candidate, LandscapeSection } from "@/find/types";
 import type { Cited } from "@/find/citeMatch";
 import { DiscoverPlan, discoverPlanPrompt, type PageContext } from "@/ai/search";
 import { askClaudeFor } from "@/ai/analysis-client";
-import { cleanSelection, LIVE } from "@/find/catalog";
+import { cleanSelection, inOrder, LIVE } from "@/find/catalog";
 import { knowledge } from "@/knowledge/client";
 import { post } from "./candidates";
 
@@ -56,7 +56,7 @@ export async function planSearch(topic: string, opts: { claude: boolean; page?: 
       broader: value.broader ?? "",
       words: value.words || topic,
       note: value.note,
-      sources: opts.scope ? cleanSelection(opts.scope) : cleanSelection(live.filter((x) => x.use).map((x) => x.id)),
+      sources: opts.scope ? cleanSelection(opts.scope) : inOrder(live.filter((x) => x.use).map((x) => x.id)),
       cited: (value.cited ?? []).filter((c) => c.title || c.doi).map((c) => ({ ...c, use: true })),
       ...(value.since ? { since: value.since } : {}),
       by: "claude",

@@ -280,7 +280,7 @@ const byYear = (list: Candidate[]) => [...list].sort((a, b) => Number(b.year ?? 
  * ongoing trials, bookshelf the government reports. `words` are plain
  * keywords, for the databases that don't take PubMed's syntax.
  */
-export async function landscape(query: string, plainWords: string, fetchImpl?: typeof fetch, broader?: string, sources: readonly string[] = STANDARD_IDS, words = plainWords, since?: number): Promise<LandscapeSection[]> {
+export async function landscape(query: string, plainWords: string, fetchImpl?: typeof fetch, broader?: string, sources: readonly string[] = STANDARD_IDS, words = plainWords, since?: number, order: readonly string[] = []): Promise<LandscapeSection[]> {
   const on = new Set(sources);
   const q = `(${query})`;
   // A chosen start year applies to every search; otherwise reviews from any year, studies from the last five, other fields from the last ten.
@@ -311,6 +311,11 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
       ? null
       : run("allfields", "Research in all fields", "Studies, reviews and reports from every discipline since " + otherSince + ": the best matches, shown newest first (OpenAlex)", async () =>
           byYear(await searchOpenAlex(words, { fromYear: otherSince, pageSize: 10 }, fetchImpl)),
+        ),
+    !on.has("eric")
+      ? null
+      : run("education", "Education research", `Studies, reports and professional literature in education, including health professions education, since ${otherSince}; each marked peer-reviewed or not (ERIC)`, async () =>
+          byYear(parseEric(JSON.parse(await get(ericSearchUrl(eric(), words, { fromYear: otherSince, pageSize: 10 }), "application/json", fetchImpl)))),
         ),
     !on.has("clinicaltrials") ? null : run("ongoing", "Ongoing trials", "Recruiting or active studies that may change the picture (ClinicalTrials.gov)", async () => {
       const strict = parseCtGov(JSON.parse(await get(ctGovSearchUrl(ctgov(), ctGovTerms(plainWords), { ongoingOnly: true, pageSize: 8 }), "application/json", fetchImpl)));
@@ -345,7 +350,14 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
     k.forEach((x) => seen.add(x));
     return true;
   };
-  return secs.filter((s): s is LandscapeSection => s !== null).map((sec) => ({ ...sec, ...(broadenedNote[sec.key] ? { broadened: broadenedNote[sec.key] } : {}), results: sec.results.filter(first) }));
+  // In the order the plan chose (the best fit first: ERIC and OpenAlex before PubMed for an education topic), then as listed.
+  const SOURCE_OF: Record<LandscapeSection["key"], string> = { cited: "", strongest: "pubmed", newest: "pubmed", education: "eric", allfields: "openalex", ongoing: "clinicaltrials", reports: "bookshelf", news: order.includes("gdelt") && !order.includes("newsfeeds") ? "gdelt" : "newsfeeds" };
+  const rank = (s: LandscapeSection) => {
+    const i = order.indexOf(SOURCE_OF[s.key]);
+    return i < 0 ? order.length : i;
+  };
+  const listed = secs.filter((s): s is LandscapeSection => s !== null);
+  return [...listed].sort((a, b) => rank(a) - rank(b) || listed.indexOf(a) - listed.indexOf(b)).map((sec) => ({ ...sec, ...(broadenedNote[sec.key] ? { broadened: broadenedNote[sec.key] } : {}), results: sec.results.filter(first) }));
 }
 
 // ---- The ingestion engine (F-143) ----

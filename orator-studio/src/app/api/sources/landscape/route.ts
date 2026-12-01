@@ -19,5 +19,5 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Give a topic of at least 2 characters." }, { status: 400 });
   const d = parsed.data;
-  return NextResponse.json({ sections: await landscape(d.query, d.words, undefined, d.broader, cleanSelection(d.sources), d.plain || d.words, d.since) });
+  return NextResponse.json({ sections: await landscape(d.query, d.words, undefined, d.broader, cleanSelection(d.sources), d.plain || d.words, d.since, d.sources ?? []) });
 }

@@ -96,7 +96,7 @@ export const CATALOG: CatalogSource[] = [
     kind: "research",
     covers: "Education research and professional literature in all of education, including health professions education and EDUCAUSE publications; each record marked peer-reviewed or not",
     access: "Abstract; free full text (PDF) for many reports",
-    status: "planned",
+    status: "live",
     standard: false,
   },
   {
@@ -273,4 +273,10 @@ export const sourceName = (id: string) => CATALOG.find((s) => s.id === id)?.name
 export function cleanSelection(ids: readonly string[] | undefined): string[] {
   const chosen = LIVE_IDS.filter((id) => ids?.includes(id));
   return chosen.length ? chosen : STANDARD_IDS;
+}
+
+/** The chosen sources (cleaned) in the order given: the order the plan wants them read, best fit first. */
+export function inOrder(ids: readonly string[]): string[] {
+  const clean = cleanSelection(ids);
+  return [...clean].sort((a, b) => (ids.indexOf(a) < 0 ? 99 : ids.indexOf(a)) - (ids.indexOf(b) < 0 ? 99 : ids.indexOf(b)));
 }
