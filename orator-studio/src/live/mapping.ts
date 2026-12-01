@@ -81,6 +81,8 @@ export function pointsFrom(data: unknown, m: DataMapping): LivePoint[] {
     let time = m.time ? at(item, m.time) : undefined;
     // GDELT's compact "20261129T143000Z" as ISO.
     if (typeof time === "string" && /^\d{8}T\d{6}Z$/.test(time)) time = `${time.slice(0, 4)}-${time.slice(4, 6)}-${time.slice(6, 8)}T${time.slice(9, 11)}:${time.slice(11, 13)}:${time.slice(13, 15)}Z`;
+    // RSS's "Fri, 20 Nov 2026 14:00:00 GMT" as its day: "2026-11-20".
+    if (typeof time === "string" && /^[A-Z][a-z]{2}, \d{1,2} [A-Z][a-z]{2} \d{4}/.test(time) && Number.isFinite(Date.parse(time))) time = new Date(Date.parse(time)).toISOString().slice(0, 10);
     // A time written without its offset gets the feed's, so "from now on" is right wherever the viewer is.
     if (zone && typeof time === "string" && /T\d{2}:\d{2}(:\d{2})?$/.test(time)) time = `${time}${time.length === 16 ? ":00" : ""}${zone}`;
     const raw = m.value ? at(item, m.value) : undefined;

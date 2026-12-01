@@ -15,6 +15,7 @@ import { lists, pointsFrom, timeParts } from "@/live/mapping";
 import { formatDate } from "@/model/timeline";
 import { browserSupabase } from "@/lib/supabase/client";
 import { GDELT_BASE, gdeltTerms, gdeltUrl } from "@/find/gdelt";
+import { FEEDS } from "@/find/newsfeeds";
 
 type Draft = { id?: string; name: string; url: string; refresh_minutes: number; mapping: DataMapping; note: string };
 const EMPTY: Draft = { name: "", url: "https://", refresh_minutes: 15, mapping: {}, note: "" };
@@ -65,6 +66,30 @@ function NewsButton({ onPick }: { onPick: (d: Draft) => void }) {
       <input aria-label="Topic" value={q.topic} onChange={(e) => setQ({ ...q, topic: e.target.value })} style={{ flex: "1 1 220px" }} />
       <select aria-label="From the last" value={q.days} onChange={(e) => setQ({ ...q, days: Number(e.target.value) })} style={{ width: "auto" }}>{[1, 7, 30].map((n) => <option key={n} value={n}>last {n === 1 ? "day" : `${n} days`}</option>)}</select>
       <button className="small primary" disabled={!gdeltTerms(q.topic)} onClick={() => { onPick(news(q.topic.trim(), q.days)); setOpen(false); }}>Set up</button>
+    </span>
+  );
+}
+
+/** A trusted news feed (RSS): an agency's newest announcements, newest first. News, not peer-reviewed. */
+const feedNews = (id: string): Draft => {
+  const f = FEEDS.find((x) => x.id === id) ?? FEEDS[0];
+  return {
+    name: f.name,
+    url: f.url,
+    refresh_minutes: 60,
+    mapping: { list: "rss.channel.item", time: "pubDate", label: "{title}", text: f.name, recent: true },
+    note: `${f.name} RSS feed (news, not peer-reviewed)`,
+  };
+};
+
+function FeedButton({ onPick }: { onPick: (d: Draft) => void }) {
+  const [open, setOpen] = useState(false);
+  const [id, setId] = useState(FEEDS[0].id);
+  if (!open) return <button className="small" onClick={() => setOpen(true)}>Agency news (RSS)…</button>;
+  return (
+    <span className="row small" style={{ gap: 4, alignItems: "flex-end", flexBasis: "100%" }}>
+      <select aria-label="Feed" value={id} onChange={(e) => setId(e.target.value)} style={{ width: "auto" }}>{FEEDS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select>
+      <button className="small primary" onClick={() => { onPick(feedNews(id)); setOpen(false); }}>Set up</button>
     </span>
   );
 }
@@ -130,6 +155,7 @@ export default function LiveDataPage() {
             {canEdit && !draft && <WeatherButton onPick={(d) => setDraft(d)} />}
             {canEdit && !draft && <PublicationsButton onPick={(d) => setDraft(d)} />}
             {canEdit && !draft && <NewsButton onPick={(d) => setDraft(d)} />}
+            {canEdit && !draft && <FeedButton onPick={(d) => setDraft(d)} />}
           </div>
           {conns === null ? <p className="small muted">Loading…</p> : conns.length === 0 ? <p className="small muted">None yet.{canEdit ? "" : " An administrator sets them up."}</p> : (
             <div className="list-card">

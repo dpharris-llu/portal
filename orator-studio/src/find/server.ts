@@ -11,6 +11,7 @@ import { nextCursor, OPENALEX_BASE, openAlexAuthorsUrl, openAlexSearchUrl, openA
 import { STANDARD_IDS } from "./catalog";
 import { ERIC_BASE, ericSearchUrl, parseEric } from "./eric";
 import { GDELT_BASE, gdeltTerms, gdeltUrl, parseGdelt } from "./gdelt";
+import { FEEDS, searchFeeds } from "./newsfeeds";
 import { EUTILS_BASE, parsePubmedArticles, pmcFullTextUrl, pubmedAbstractUrl, pubmedIds, pubmedSearchUrl } from "./pubmed";
 
 const TIMEOUT_MS = 20000;
@@ -62,6 +63,19 @@ export async function searchNews(words: string, fetchImpl?: typeof fetch): Promi
   gdeltCache.set(url, { at: Date.now(), results });
   return results;
 }
+/** One feed gets this long; the others don't wait for it. */
+const FEED_TIMEOUT_MS = 8000;
+const FEED_ACCEPT = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8";
+
+/** Latest news from the trusted feeds (src/find/newsfeeds.ts), with a note naming any feed that didn't answer. */
+export async function searchFeedNews(words: string, fetchImpl?: typeof fetch): Promise<{ results: Candidate[]; failed: string[] }> {
+  try {
+    return await searchFeeds(words, (url) => get(url, FEED_ACCEPT, fetchImpl, FEED_TIMEOUT_MS));
+  } catch (e) {
+    throw new SearchError(e instanceof Error ? e.message : "The news feeds failed.");
+  }
+}
+
 const eutils = () => process.env.EUTILS_BASE || EUTILS_BASE;
 const openalex = () => process.env.OPENALEX_BASE || OPENALEX_BASE;
 const eric = () => process.env.ERIC_BASE || ERIC_BASE;
@@ -235,13 +249,16 @@ export async function fullText(pmcid: string, fetchImpl?: typeof fetch) {
  * trials, and government reports. Sections run in parallel and fail on their
  * own; a slow source never holds up the others.
  */
+const NEWS_NOTE = `The last 30 days from trusted feeds (${FEEDS.map((f) => f.name).join(", ")}) that mention the topic: official sources first, newest first within each. News, not peer-reviewed: use it for context, and find the original study.`;
+
 /** Newest first, for display: the search itself ranks by best match. */
 const byYear = (list: Candidate[]) => [...list].sort((a, b) => Number(b.year ?? 0) - Number(a.year ?? 0));
 
 /**
  * `sources` are catalog ids (src/find/catalog.ts): pubmed powers the strongest
  * and newest sections, openalex the all-fields section, clinicaltrials the
- * ongoing trials, bookshelf the government reports. `words` are plain
+ * ongoing trials, bookshelf the government reports, newsfeeds the latest
+ * news (gdelt adds news worldwide when chosen). `words` are plain
  * keywords, for the databases that don't take PubMed's syntax.
  */
 export async function landscape(query: string, plainWords: string, fetchImpl?: typeof fetch, broader?: string, sources: readonly string[] = STANDARD_IDS, words = plainWords): Promise<LandscapeSection[]> {
@@ -249,9 +266,10 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
   const q = `(${query})`;
   const recent = `("${new Date().getFullYear() - 5}"[dp] : "3000"[dp])`;
   const REVIEWS = "(systematic[sb] OR meta-analysis[pt] OR guideline[pt] OR practice guideline[pt])";
-  const run = async (key: LandscapeSection["key"], title: string, note: string, f: () => Promise<Candidate[]>): Promise<LandscapeSection> => {
+  const run = async (key: LandscapeSection["key"], title: string, note: string, f: () => Promise<Candidate[] | { results: Candidate[]; note: string }>): Promise<LandscapeSection> => {
     try {
-      return { key, title, note, results: await f() };
+      const r = await f();
+      return Array.isArray(r) ? { key, title, note, results: r } : { key, title, note: r.note, results: r.results };
     } catch (e) {
       return { key, title, note, results: [], error: e instanceof SearchError ? e.message : "This search failed." };
     }
@@ -278,7 +296,11 @@ export async function landscape(query: string, plainWords: string, fetchImpl?: t
       // Too strict for this topic? Fall back to matching any of the words.
       return strict.length ? strict : parseCtGov(JSON.parse(await get(ctGovSearchUrl(ctgov(), plainWords, { ongoingOnly: true, pageSize: 8 }), "application/json", fetchImpl)));
     }),
-    !on.has("gdelt") ? null : run("news", "Latest news", "Coverage from the last 30 days: official sources first, then health and science news, then major news organizations; newest first within each. News, not peer-reviewed: use it for context, and find the original study (GDELT)", async () => searchNews(plainWords, fetchImpl)),
+    !on.has("newsfeeds") ? null : run("news", "Latest news", NEWS_NOTE, async () => {
+      const { results, failed } = await searchFeedNews(plainWords, fetchImpl);
+      return { results, note: failed.length ? `${NEWS_NOTE} Not reached this time: ${failed.join(", ")}.` : NEWS_NOTE };
+    }),
+    !on.has("gdelt") ? null : run("newsindex", "News worldwide", "Coverage from the last 30 days: official sources first, then health and science news, then major news organizations; newest first within each. News, not peer-reviewed: use it for context, and find the original study (GDELT)", async () => searchNews(plainWords, fetchImpl)),
     !on.has("bookshelf") ? null : run("reports", "Government reports", "NCBI Bookshelf, such as AHRQ evidence reviews (Europe PMC)", async () =>
       parseEuropePmc(JSON.parse(await get(europePmcSearchUrl(epmc(), `(${plainWords}) AND SRC:NBK`, { pageSize: 5 }), "application/json", fetchImpl, EPMC_TIMEOUT_MS))).filter((c) => c.kind === "report"),
     ),

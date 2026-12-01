@@ -568,7 +568,7 @@ OratorStudio serves presenters on any topic, so the question is not which databa
 | Statistics | "1 in 10 adults in California has diabetes" | Data Commons (Census, CDC, BLS, WHO, World Bank) | Planned |
 | Guidance and standards | "The USPSTF recommends screening from age 35" | NCBI Bookshelf; guidelines through PubMed; Federal Register for rules | Bookshelf live; Federal Register planned |
 | Work underway | "Three trials are recruiting now" | ClinicalTrials.gov; NIH RePORTER later | Live (clinical) |
-| News and announcements | "The FDA approved this last month" | Government newsrooms (NIH, CDC, FDA, CMS, WHO), EurekAlert!, KFF Health News | Planned |
+| News and announcements | "The FDA approved this last month" | Government newsrooms (NIH, CDC, FDA, WHO) and KFF Health News, through their feeds; GDELT for news worldwide; CMS and EurekAlert! later | Live |
 | The institution's own | "Our readmissions rose 12%" | Uploads and data URLs; institutional connectors later (F-113) | Live |
 | Scripture and faith tradition | "Jesus healed on the Sabbath (Mark 3:1–5)"; "Ellen White wrote that…" | The Bible through API.Bible (NIV, NKJV, NLT); Ellen G. White's writings through the White Estate's EGW Writings API; Adventist news and records | Bible live (F-123); Ellen White and Adventist news planned (F-124, F-125) |
 

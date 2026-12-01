@@ -131,6 +131,9 @@ describe("Discover landscape", () => {
       seen.push(u.host + u.pathname + " " + decodeURIComponent(u.searchParams.get("term") ?? u.searchParams.get("query") ?? u.searchParams.get("query.term") ?? "") + (u.searchParams.get("filter.overallStatus") ? " | " + u.searchParams.get("filter.overallStatus") : "") + (u.searchParams.get("sort") ? " | sort=" + u.searchParams.get("sort") : ""));
       if (url.includes("europepmc")) throw Object.assign(new TypeError("fetch failed"), { cause: { code: "UND_ERR_CONNECT_TIMEOUT" } });
       if (url.includes("clinicaltrials")) return new Response(fx("ctgov-search.json"));
+      // The trusted news feeds: one is down, the others carry a made-up story (the same one in each, shown once).
+      if (url.includes("who.int")) return new Response("", { status: 500 });
+      if (/cdc\.gov|fda\.gov|www\.nih\.gov|kffhealthnews/.test(url)) return new Response(`<rss version="2.0"><channel><item><title>Fictional agency launches walking program for diabetes</title><link>https://news.example.gov/walking</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`);
       return new Response(url.includes("esearch") ? fx("pubmed-esearch.json") : fx("pubmed-efetch.xml"));
     }) as unknown as typeof fetch;
     const secs = await landscape('("walking"[tiab]) AND ("type 2 diabetes"[MeSH Terms])', "walking type 2 diabetes", fake);
@@ -138,8 +141,11 @@ describe("Discover landscape", () => {
       ["strongest", 2, false],
       ["newest", 0, false],
       ["ongoing", 1, false],
+      ["news", 1, false],
       ["reports", 0, true],
     ]);
+    expect(secs[3].results[0]).toMatchObject({ kind: "news", badges: ["News, not peer-reviewed", "Official", expect.any(String)] });
+    expect(secs[3].note).toContain("Not reached this time: WHO news.");
     const esearch = seen.filter((x) => x.includes("esearch"));
     // Best match first (relevance), recent for primary studies, case reports left out.
     expect(esearch.some((x) => x.includes("AND (systematic[sb] OR meta-analysis[pt] OR guideline[pt] OR practice guideline[pt])") && x.endsWith("sort=relevance"))).toBe(true);
@@ -210,5 +216,21 @@ describe("OpenAlex", () => {
     expect([...hosts].sort()).toEqual(["api.openalex.org", "eutils.ncbi.nlm.nih.gov"]);
     const ids = secs.flatMap((s) => s.results.map((c) => c.pmid).filter(Boolean));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("news sources", () => {
+  it("searches GDELT as its own section when the author ticks it", async () => {
+    const { landscape } = await import("./server");
+    (await import("./newsfeeds")).clearFeedCache();
+    const fake = (async (url: string) => {
+      if (url.includes("gdeltproject")) return new Response(JSON.stringify({ articles: [{ url: "https://www.cdc.gov/x", title: "Fictional walking guidance", seendate: "20261120T140000Z", domain: "cdc.gov" }] }));
+      return new Response(`<rss version="2.0"><channel></channel></rss>`);
+    }) as unknown as typeof fetch;
+    const secs = await landscape("walking[tiab]", "walking guidance", fake, undefined, ["newsfeeds", "gdelt"]);
+    expect(secs.map((s) => [s.key, s.title, s.results.length])).toEqual([
+      ["news", "Latest news", 0],
+      ["newsindex", "News worldwide", 1],
+    ]);
   });
 });

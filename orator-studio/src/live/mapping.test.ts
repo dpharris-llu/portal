@@ -86,4 +86,10 @@ describe("news as live data (GDELT's compact dates)", () => {
     const pts = latest(pointsFrom({ articles: [{ title: "Older", seendate: "20261120T140000Z", domain: "cdc.gov" }, { title: "Newer", seendate: "20261128T091500Z", domain: "statnews.com" }] }, { list: "articles", time: "seendate", label: "{title}", text: "{domain}", recent: true }), 5);
     expect(pts.map((p) => [p.label, p.time])).toEqual([["Newer", "2026-11-28T09:15:00Z"], ["Older", "2026-11-20T14:00:00Z"]]);
   });
+
+  it("reads an RSS feed's pubDate as its day, newest first", () => {
+    const rss = { rss: { channel: { item: [{ title: "Older", pubDate: "Fri, 20 Nov 2026 14:00:00 GMT" }, { title: "Newer", pubDate: "Sat, 28 Nov 2026 09:15:00 -0500" }] } } };
+    const pts = latest(pointsFrom(rss, { list: "rss.channel.item", time: "pubDate", label: "{title}", text: "Fictional newsroom", recent: true }), 5);
+    expect(pts.map((p) => [p.label, p.time, p.text])).toEqual([["Newer", "2026-11-28", "Fictional newsroom"], ["Older", "2026-11-20", "Fictional newsroom"]]);
+  });
 });
