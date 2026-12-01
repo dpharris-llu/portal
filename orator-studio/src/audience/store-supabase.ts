@@ -152,6 +152,16 @@ export function supabaseStore(url: string, serviceKey: string): LiveStore {
           }
           return setRoom(id, { page: a.page });
         }
+        case "results": {
+          const { error } = await sb.rpc("live_set_results", { p_session: id, p_block: a.blockId });
+          if (error) {
+            console.error("live_set_results", error.message);
+            if (/live_set_results|function .* does not exist|schema cache/i.test(error.message))
+              return fail("The database needs migration 0028 before phones can see a poll's results. The screen still shows them.", 503);
+            throw new Error(`live_set_results: ${error.message}`);
+          }
+          return done(null, id);
+        }
         case "reveal":
           return setRoom(id, { reveal: a.reveal });
         case "materials":

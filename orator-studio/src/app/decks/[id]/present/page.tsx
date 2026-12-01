@@ -22,6 +22,7 @@ import { useLiveSession } from "@/lib/useLiveSession";
 import { LivePanel } from "@/components/LivePanel";
 import { LiveContext, VideoControl, type LiveInfo } from "@/components/LiveContext";
 import { JoinScreen } from "@/components/JoinScreen";
+import { JoinBadge } from "@/components/JoinBadge";
 import { DEMO } from "@/lib/demo";
 
 function fmt(sec: number) {
@@ -81,6 +82,8 @@ function Presenter({ deck: base }: { deck: Deck }) {
   const [revealed, setRevealed] = useState<string[]>([]);
   // Polls whose results are on screen: hidden until the presenter shows them.
   const [shownResults, setShownResults] = useState<string[]>([]);
+  // The join badge over the page on screen, for latecomers; on until switched off.
+  const [joinBadge, setJoinBadge] = useState(false);
   // The video playing (F-162): on the audience window when one is open, else on this screen.
   const [playing, setPlaying] = useState<string | null>(null);
   const [audienceOpen, setAudienceOpen] = useState(false);
@@ -162,6 +165,18 @@ function Presenter({ deck: base }: { deck: Deck }) {
     void live.act({ type: "page", page: onScreen ? { id: onScreen, headline: onScreenHeadline.slice(0, 300), number: Math.max(1, at + 1), total: Math.max(1, deck.narrative.length) } : null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveCode, onScreen, onScreenHeadline]);
+  // Phones show the same results as the screen (0028): the poll on the page on screen whose results are
+  // showing (shown, revealed, or short text, whose answers show as they're approved); none otherwise.
+  const resultsOnScreen = useMemo(() => {
+    const slide = onScreen ? deck.slides[onScreen] : null;
+    const polls = (slide?.blocks ?? []).filter((b) => b.type === "poll");
+    return polls.find((b) => b.type === "poll" && (b.poll === "text" || shownResults.includes(b.id) || revealed.includes(b.id)))?.id ?? null;
+  }, [onScreen, deck.slides, shownResults, revealed]);
+  useEffect(() => {
+    if (!liveCode) return;
+    void live.act({ type: "results", blockId: resultsOnScreen });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveCode, resultsOnScreen]);
   // Moving on stops the video.
   const shownKey = JSON.stringify(state.audience);
   useEffect(() => setPlaying(null), [shownKey]);
@@ -172,11 +187,12 @@ function Presenter({ deck: base }: { deck: Deck }) {
       join: live.creds ? { code: live.creds.code, host: window.location.host } : undefined,
       revealed,
       shownResults,
+      joinBadge: joinBadge && live.creds ? { code: live.creds.code, url: `${window.location.origin}/j/${live.creds.code}` } : null,
       playing,
       screen: "presenter" as const,
       audienceOpen,
     }),
-    [live.view, live.creds, revealed, shownResults, playing, audienceOpen],
+    [live.view, live.creds, revealed, shownResults, joinBadge, playing, audienceOpen],
   );
   const liveRef = useRef(liveInfo);
   liveRef.current = liveInfo;
@@ -319,7 +335,10 @@ function Presenter({ deck: base }: { deck: Deck }) {
             {state.audience.kind === "join" ? (
               <JoinScreen code={state.audience.code} url={state.audience.url} theme={theme} />
             ) : liveSlide ? (
-              <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
+              <div className="with-join-badge">
+                <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
+                {liveInfo.joinBadge && <JoinBadge code={liveInfo.joinBadge.code} url={liveInfo.joinBadge.url} />}
+              </div>
             ) : (
               <div className="slide" style={{ background: "#000" }} aria-label="Audience screen is blank" />
             )}
@@ -345,7 +364,7 @@ function Presenter({ deck: base }: { deck: Deck }) {
               <SlideView slide={liveSlide} theme={theme} frame={frameFor(deck, liveSlide.id)} />
             </div>
           )}
-          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} shownResults={shownResults} onShowResults={(id, show) => setShownResults((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
+          <LivePanel live={live} deck={deck} index={index} liveSlide={liveSlide ?? (state.audience.kind === "join" ? current : null)} dispatch={dispatch} materialsShared={deck.meta.presentationId ? materialsShared : undefined} onShareMaterials={shareMaterials} revealed={revealed} onReveal={(id, show) => setRevealed((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} joinBadge={joinBadge} onJoinBadge={setJoinBadge} shownResults={shownResults} onShowResults={(id, show) => setShownResults((r) => (show ? [...new Set([...r, id])] : r.filter((x) => x !== id)))} />
           {live.creds && base.meta.presentationId && (
             <label className="inline small save-switch" title="Everyone in the room can save the whole presentation (backup pages only if shown) with their own notes, for a week. Speaker notes and unrevealed answers are never included.">
               <input type="checkbox" checked={allowSave} onChange={(e) => void toggleSave(e.target.checked)} />

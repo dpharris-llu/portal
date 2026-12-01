@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomView, type SharedMaterial } from "@/audience/model";
+import { mergeRoom, type Answer, type ParticipantView, type Reveal, type RoomResults, type RoomView, type SharedMaterial } from "@/audience/model";
+import { LiveContext, type LiveInfo } from "@/components/LiveContext";
 import { browserSupabase } from "@/lib/supabase/client";
 import { Wordmark } from "@/components/Wordmark";
 import { SlideView } from "@/components/SlideView";
@@ -298,7 +299,10 @@ export default function ParticipantPage() {
       </div>
       {page && room && nav ? (
         <section className="room-stage" aria-label="The presentation">
-          <SlideView slide={page.slide} theme={getTheme(room.themeId)} frame={page.frame} />
+          {/* The page shows the same results as the screen, once the presenter shows them. */}
+          <LiveContext.Provider value={phoneLive(view)}>
+            <SlideView slide={page.slide} theme={getTheme(room.themeId)} frame={page.frame} />
+          </LiveContext.Provider>
           <div className="row room-nav">
             <button className="small" disabled={!nav.back} onClick={() => nav.back && setViewing(nav.back)} aria-label="Previous page shown">← Back</button>
             <button className="small" disabled={!nav.forward} onClick={() => nav.forward && setViewing(nav.forward === currentId ? null : nav.forward)} aria-label="Next page shown">Forward →</button>
@@ -314,6 +318,7 @@ export default function ParticipantPage() {
               {view.reveal && view.reveal.blockId === view.poll?.blockId ? <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} /> : <PollCard view={view} send={send} />}
             </div>
           )}
+          {view.results && nav.atLive && page.slide.blocks.some((b) => b.id === view.results!.blockId) && <ResultsCard shown={view.results} />}
           {page.sources?.length ? <PageSources key={shownId} sources={page.sources} /> : null}
         </section>
       ) : (
@@ -339,6 +344,7 @@ export default function ParticipantPage() {
           <>
             {view.reveal && <RevealCard reveal={view.reveal} mine={readAnswers(view.code)[view.reveal.blockId]} />}
             {!(view.reveal && view.poll?.blockId === view.reveal.blockId) && <PollCard view={view} send={send} />}
+            {view.results && !page && <ResultsCard shown={view.results} />}
           </>
         )
       ) : tab === "materials" ? (
@@ -595,5 +601,45 @@ function QaCard({ view, send, about }: { view: ParticipantView; send: (a: { type
         </ul>
       </section>
     </>
+  );
+}
+
+/** What the page on a phone knows of the live session: the results on show, as on the screen. */
+function phoneLive(view: ParticipantView): LiveInfo {
+  const r = view.results;
+  return { results: r ? { [r.blockId]: r.results } : {}, activePoll: view.poll?.blockId ?? null, revealed: view.reveal ? [view.reveal.blockId] : [], shownResults: r ? [r.blockId] : [] };
+}
+
+/**
+ * A poll's results on the phone (product owner, December 2026): shown once the
+ * presenter puts them on the screen, and updating as answers come in. Written
+ * out as well as drawn, so they read on a small screen.
+ */
+function ResultsCard({ shown }: { shown: RoomResults }) {
+  const r = shown.results;
+  const rows: Array<{ label: string; n: number }> =
+    r.kind === "counts" ? r.labels.map((label, i) => ({ label, n: r.counts[i] ?? 0 }))
+    : r.kind === "ranking" ? r.labels.map((label, i) => ({ label, n: r.scores[i] ?? 0 })).sort((a, b) => b.n - a.n)
+    : r.kind === "words" ? r.words.slice(0, 12).map((w) => ({ label: w.word, n: w.count }))
+    : [];
+  const max = Math.max(1, ...rows.map((x) => x.n));
+  return (
+    <section className="card room-results" aria-live="polite" aria-label="Results">
+      <p className="small muted" style={{ margin: 0 }}>Results · {r.total} {r.total === 1 ? "response" : "responses"}{r.kind === "ranking" ? " · ranking points" : ""}{r.kind === "counts" && r.average !== undefined && r.total > 0 && r.labels.every((l) => /^\d+$/.test(l)) ? ` · average ${r.average}` : ""}</p>
+      <p className="b-poll-q" style={{ margin: 0 }}>{shown.question}</p>
+      {r.kind === "texts" ? (
+        r.items.length ? <ul className="room-texts">{r.items.slice(-12).reverse().map((t, i) => <li key={i}>{t}</li>)}</ul> : <p className="small muted" style={{ margin: 0 }}>Answers appear here as the presenter approves them.</p>
+      ) : (
+        <ul className="room-bars">
+          {rows.map((x, i) => (
+            <li key={i}>
+              <span className="room-bar-label">{x.label}</span>
+              <span className="room-bar"><span style={{ width: `${(x.n / max) * 100}%` }} /></span>
+              <span className="room-bar-n">{x.n}{r.kind === "counts" && r.total ? ` · ${Math.round((x.n / r.total) * 100)}%` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

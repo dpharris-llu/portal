@@ -15,6 +15,8 @@ export interface LiveInfo {
    * (product owner, December 2026). Present only while presenting.
    */
   shownResults?: string[];
+  /** The join badge in the corner of the page on screen, while the presenter has it switched on. */
+  joinBadge?: { code: string; url: string } | null;
   /** The video playing (its block id), started by the presenter. */
   playing?: string | null;
   /** Where this view is: the presenter's own screen, or the audience window. */

@@ -135,6 +135,9 @@ export const memoryStore: LiveStore = {
           if (room && a.page?.id) room.shown = withShown(room.shown, a.page.id);
           return { ok: true, value: undefined };
         }
+        case "results":
+          sess.resultsShown = a.blockId;
+          return { ok: true, value: undefined };
         case "reveal":
           sess.reveal = a.reveal;
           return { ok: true, value: undefined };

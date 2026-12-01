@@ -20,6 +20,7 @@ export const HostAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("approveUnflagged"), blockId: z.string() }),
   z.object({ type: z.literal("setLocked"), locked: z.boolean() }),
   z.object({ type: z.literal("setQa"), open: z.boolean() }),
+  z.object({ type: z.literal("results"), blockId: z.string().min(1).max(64).nullable() }),
   z.object({ type: z.literal("end") }),
   z.object({
     type: z.literal("materials"),

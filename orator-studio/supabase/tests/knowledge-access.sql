@@ -133,6 +133,11 @@ select public.live_join('ENG019', 'phone-000000001', 100) from eng019;
 select public.live_ask(id, 'phone-000000001', 'q19', 'Why rest?', false, 0) from eng019;
 select public.live_set_question_page(id, 'q19', '{"id":"s4","number":4,"headline":"Rest lowers burnout"}') from eng019;
 select 'question about page: ' || (q->'page'->>'number') || ' / ' || (q->>'text') from (select jsonb_array_elements(public.live_snapshot(id)->'questions') as q from eng019) x;
+-- 0028: the poll whose results are on screen is kept with the session, for phones.
+select public.live_set_results(id, 'p1') from eng019;
+select 'results shown: ' || (public.live_snapshot(id)->'session'->>'results_shown') from eng019;
+select public.live_set_results(id, null) from eng019;
+select 'results hidden: ' || coalesce(public.live_snapshot(id)->'session'->>'results_shown', 'none') from eng019;
 
 -- REQUESTS TO JOIN (0024): only the server reads or writes them
 reset role;

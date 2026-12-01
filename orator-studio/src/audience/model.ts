@@ -75,6 +75,20 @@ export interface Reveal {
   explanation: string;
 }
 
+/** A poll's results as the room sees them, once the presenter puts them on screen. */
+export interface RoomResults {
+  blockId: string;
+  question: string;
+  results: PollResults;
+}
+
+/** The results on show, if that poll exists. */
+function shownResults(s: Session): RoomResults | null {
+  const id = s.resultsShown;
+  const p = id ? s.polls[id] : null;
+  return id && p ? { blockId: id, question: p.spec.question, results: tally(p) } : null;
+}
+
 /** The page on the presenter's screen, as phones show it: its headline and where it falls. */
 export interface RoomPage {
   /** The page's id in the room copy, so devices can show it. */
@@ -109,6 +123,8 @@ export interface Session {
   materials?: SharedMaterial[];
   /** The page on screen, if one is showing. */
   page?: RoomPage | null;
+  /** The poll whose results are on the presenter's screen, shown on phones too. */
+  resultsShown?: string | null;
   /** Pages shown so far, in the order first shown (the room may go back to these). */
   shown?: string[];
 }
@@ -371,6 +387,7 @@ export interface RoomView {
   reveal?: Reveal | null;
   materials?: SharedMaterial[];
   page?: RoomPage | null;
+  results?: RoomResults | null;
 }
 
 export function roomView(s: Session): RoomView {
@@ -386,6 +403,7 @@ export function roomView(s: Session): RoomView {
     reveal: s.reveal ?? null,
     materials: s.materials ?? [],
     page: s.page ?? null,
+    results: shownResults(s),
   };
 }
 
@@ -427,6 +445,8 @@ export interface ParticipantView {
   materials?: SharedMaterial[];
   /** The page on the presenter's screen. */
   page?: RoomPage | null;
+  /** A poll's results, once the presenter shows them on screen. */
+  results?: RoomResults | null;
 }
 
 export function participantView(s: Session, device: string): ParticipantView {
@@ -444,6 +464,7 @@ export function participantView(s: Session, device: string): ParticipantView {
     reveal: s.reveal ?? null,
     materials: s.materials ?? [],
     page: s.page ?? null,
+    results: shownResults(s),
   };
 }
 
@@ -484,6 +505,7 @@ export function mergeRoom(prev: ParticipantView, room: RoomView, mine: ReadonlyS
     reveal: room.reveal ?? null,
     materials: room.materials ?? prev.materials ?? [],
     page: room.page ?? null,
+    results: room.results ?? null,
     poll,
     questions: room.questions
       .map((q) => ({ ...q, voted: before.get(q.id)?.voted ?? false, mine: mine.has(q.id) }))

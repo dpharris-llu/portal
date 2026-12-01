@@ -36,6 +36,8 @@ export function LivePanel({
   onReveal,
   shownResults = [],
   onShowResults,
+  joinBadge = false,
+  onJoinBadge,
   materialsShared,
   onShareMaterials,
 }: {
@@ -50,6 +52,9 @@ export function LivePanel({
   /** Polls whose results are on screen; toggled by the presenter (hidden until then). */
   shownResults?: string[];
   onShowResults?: (blockId: string, show: boolean) => void;
+  /** The join badge over the page on screen, for latecomers. */
+  joinBadge?: boolean;
+  onJoinBadge?: (on: boolean) => void;
   /** Materials sent to the phones (F-163); undefined when the deck isn't a presentation's pages. */
   materialsShared?: { count: number; skipped: number } | null;
   onShareMaterials?: () => Promise<void>;
@@ -186,6 +191,11 @@ export function LivePanel({
       {error && <p className="small error" role="alert">{error}</p>}
       <div className="row">
         <button onClick={() => dispatch({ type: "showJoin", code: creds.code, url })}>Show join screen</button>
+        {onJoinBadge && (
+          <button aria-pressed={joinBadge} title="A small QR code and the join code in the corner, over the page, so latecomers can join" onClick={() => onJoinBadge(!joinBadge)}>
+            {joinBadge ? "Hide join badge" : "Join badge"}
+          </button>
+        )}
         <button onClick={() => act({ type: "setLocked", locked: !view?.locked })} aria-pressed={Boolean(view?.locked)}>{view?.locked ? "Unlock room" : "Lock room"}</button>
         <button onClick={() => act({ type: "setQa", open: !view?.qaOpen })} aria-pressed={!view?.qaOpen}>{view?.qaOpen ? "Close questions" : "Open questions"}</button>
         <button className="danger" onClick={() => confirm("End the audience session? Phones will be disconnected.") && end()}>End</button>

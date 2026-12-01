@@ -146,6 +146,10 @@ The same applies to an Anthropic key: create a new one in the Claude Console, re
 
 Non-sensitive content only (spec sections 11 and 12). Nothing here is set up for patient or student data. A HIPAA agreement with the hosts, or a move to Azure, comes first.
 
+## Poll results on phones (0028)
+
+Run `supabase/migrations/0028_poll_results_shown.sql` once in the SQL Editor. When you click **Show results** while presenting, phones show the same results, updating as answers come in, and hide them again with **Hide results**; a phone that reloads or joins late sees them too. Before it's run, the screen still shows results and phones don't (the live panel says to run it). Safe to run twice.
+
 ## The Plan's removed items (0027)
 
 Run `supabase/migrations/0027_outline_removed.sql` once in the SQL Editor. Removing an item or a section from the Plan, or replacing the outline with a suggestion, no longer erases anything: they're marked removed (with their evidence links kept), the Plan offers Undo, and "Removed from the Plan" lists each step with Restore or Bring it back. Before it's run, removing and Suggest again report that the columns are missing. Safe to run twice.

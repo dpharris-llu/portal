@@ -153,3 +153,29 @@ describe("room broadcasts", () => {
     expect(mergeRoom(prev, roomView(s), mine)?.ended).toBe(true);
   });
 });
+
+import { mergeRoom as merge2, roomView as roomView2 } from "./model";
+describe("results on phones (0028)", () => {
+  it("shows phones a poll's results only once the presenter shows them, and keeps them live", () => {
+    const s = room();
+    openPoll(s, choice);
+    respond(s, "d0", "p1", { kind: "choice", option: 2 }, 5000);
+    expect(participantView(s, "d1").results).toBeNull();
+    s.resultsShown = "p1";
+    expect(participantView(s, "d1").results).toEqual({ blockId: "p1", question: "Best time?", results: { kind: "counts", labels: choice.options, counts: [0, 0, 1], total: 1 } });
+    respond(s, "d1", "p1", { kind: "choice", option: 0 }, 6000);
+    const prev = participantView(s, "d2");
+    const merged = merge2(prev, roomView2(s), new Set());
+    expect(merged?.results?.results.total).toBe(2);
+    s.resultsShown = null;
+    expect(merge2(prev, roomView2(s), new Set())?.results).toBeNull();
+  });
+  it("never shows phones unapproved short-text answers", () => {
+    const s = room();
+    openPoll(s, { blockId: "t1", kind: "text", question: "Caption this", options: [] });
+    respond(s, "d0", "t1", { kind: "text", text: "Pending one" }, 5000);
+    s.resultsShown = "t1";
+    const r = participantView(s, "d1").results!.results;
+    expect(r.kind === "texts" && r.items).toEqual([]);
+  });
+});

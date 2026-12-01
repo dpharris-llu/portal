@@ -9,6 +9,7 @@ import { getTheme } from "@/theme/llu";
 import { SlideView } from "@/components/SlideView";
 import { frameFor } from "@/layout/frame";
 import { JoinScreen } from "@/components/JoinScreen";
+import { JoinBadge } from "@/components/JoinBadge";
 import { LiveContext, type LiveInfo } from "@/components/LiveContext";
 
 export default function AudiencePage() {
@@ -44,7 +45,10 @@ export default function AudiencePage() {
         {view.kind === "join" ? (
           <JoinScreen code={view.code} url={view.url} theme={theme} />
         ) : slide ? (
-          <SlideView slide={slide} theme={theme} frame={deck ? frameFor(deck, slide.id) : undefined} />
+          <div className="with-join-badge">
+            <SlideView slide={slide} theme={theme} frame={deck ? frameFor(deck, slide.id) : undefined} />
+            {live.joinBadge && <JoinBadge code={live.joinBadge.code} url={live.joinBadge.url} />}
+          </div>
         ) : (
           <span className="sr-only">Waiting for the presenter</span>
         )}
