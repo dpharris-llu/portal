@@ -63,10 +63,12 @@ describe("PPTX import", () => {
     expect(s[5].importNotes).toEqual([
       "No title box in the original; the headline was taken from the largest text near the top. Confirm it.",
       "Not converted: SmartArt diagram. Recreate it or add an image of it.",
+      "A chart from the original: its numbers are a copy, and its spreadsheet isn't linked. Check them, and give the chart its source.",
     ]);
     expect(s[5].blocks.some((b) => b.type === "chart" && b.chart === "pie")).toBe(true);
     expect(res.report.unconverted).toEqual([{ slide: 6, what: "SmartArt diagram" }]);
-    expect(res.report.cleanSlides).toBe(5);
+    // A chart slide carries a note to check its copied numbers, so it is not counted clean.
+    expect(res.report.cleanSlides).toBe(4);
     expect(res.report.score).toBeGreaterThan(80);
     expect(res.report.score).toBeLessThan(100);
   });

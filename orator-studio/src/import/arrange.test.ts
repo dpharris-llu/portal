@@ -43,3 +43,17 @@ describe("arranging a designed slide", () => {
     expect(a.dropped).toEqual({ repeated: 3, icons: 1, backgrounds: 0 });
   });
 });
+
+describe("large pictures (a tester's deck, December 1, 2026)", () => {
+  const pic = (box: { x: number; y: number; w: number; h: number }): Item => ({ kind: "pic", box, key: "media/shot.png", block: { id: "p", type: "image", src: "asset:s", alt: "" } });
+  const title = (y: number): Item => ({ kind: "text", box: { x: 0.05, y, w: 0.9, h: 0.1 }, paras: [{ text: "Appendix: Report Accuracy page", level: 0 } as never], size: 30, bold: true, caps: false, ph: "title", filled: false });
+  it("keeps a large screenshot under the headline, and drops a background behind the words", () => {
+    const shot = arrange([title(0.03), pic({ x: 0.1, y: 0.18, w: 0.8, h: 0.78 })], { number: 21, count: 22, repeated: new Set(), titles: ["Appendix: Report Accuracy page"] });
+    expect(shot.blocks.map((b) => b.type)).toContain("image");
+    expect(shot.dropped.backgrounds).toBe(0);
+    const behind = arrange([pic({ x: 0.2, y: 0.2, w: 0.75, h: 0.7 }), title(0.4)], { number: 3, count: 9, repeated: new Set(), titles: ["Over a photo"] });
+    expect(behind.dropped.backgrounds).toBe(1);
+    const fullBleed = arrange([pic({ x: 0, y: 0, w: 1, h: 1 })], { number: 4, count: 9, repeated: new Set(), titles: ["Full bleed"] });
+    expect(fullBleed.dropped.backgrounds).toBe(1);
+  });
+});

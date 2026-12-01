@@ -80,6 +80,19 @@ export function contain(img: { width: number; height: number }, box: { x: number
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
 }
 
+/**
+ * Column widths for a table, in inches: in proportion to each column's
+ * longest text (capped, so one long cell doesn't starve the rest), never
+ * narrower than a short word. Without them PowerPoint can squeeze columns to
+ * a word a line.
+ */
+export function columnWidths(b: { header: string[]; rows: string[][] }, total: number): number[] {
+  const n = Math.max(b.header.length, ...b.rows.map((r) => r.length), 1);
+  const need = Array.from({ length: n }, (_, i) => Math.min(40, Math.max(6, ...[b.header[i] ?? "", ...b.rows.map((r) => r[i] ?? "")].map((t) => t.length))));
+  const sum = need.reduce((a, x) => a + x, 0);
+  return need.map((x) => Math.round(((total * x) / sum) * 100) / 100);
+}
+
 /** Number format for a chart's value labels. */
 const numFmt = (unit: ChartBlock["unit"]) => (unit === "percent" ? '0.#"%"' : unit === "currency" ? "$#,##0" : "#,##0.##");
 
@@ -88,7 +101,11 @@ function chartBlock(c: Ctx, b: ChartBlock, r: ReturnType<typeof inch>, px: numbe
   const sourceH = b.source ? 0.35 : 0;
   const box = { ...r, h: Math.max(0.5, r.h - sourceH) };
   const colors = chartSeriesColors(c.theme, Math.max(1, b.chart === "pie" ? b.labels.length : b.series.length)).map((x) => hex(x.color.hex));
-  const data = b.series.map((s) => ({ name: s.name, labels: b.labels, values: s.values }));
+  const across = b.chart === "hbar" || (b.chart === "stacked" && Boolean(b.horizontal));
+  // Bars across read in the order shown on screen: largest first unless the order is kept.
+  const order = b.labels.map((_, i) => i);
+  if (b.chart === "hbar" && !b.keepOrder && b.series.length === 1) order.sort((x, y) => (b.series[0].values[y] ?? 0) - (b.series[0].values[x] ?? 0));
+  const data = b.series.map((s) => ({ name: s.name, labels: order.map((i) => b.labels[i]), values: order.map((i) => s.values[i]) }));
   const type = b.chart === "pie" ? P.pie : b.chart === "line" || b.chart === "slope" ? P.line : P.bar;
   if (b.chart === "interval") c.notes.add("Estimates with confidence intervals are saved as bars of the estimates; the intervals are listed in the speaker notes.");
   if (b.chart === "interval") c.extraNotes.push(`${b.alt}\n${b.labels.map((l, i) => `${l}: ${b.series[0]?.values[i]} (${b.series[0]?.low?.[i] ?? "?"} to ${b.series[0]?.high?.[i] ?? "?"})`).join("\n")}`);
@@ -96,7 +113,9 @@ function chartBlock(c: Ctx, b: ChartBlock, r: ReturnType<typeof inch>, px: numbe
   c.s.addChart(type, data, {
     ...box,
     chartColors: colors,
-    barDir: b.chart === "hbar" ? "bar" : "col",
+    barDir: across ? "bar" : "col",
+    // PowerPoint draws bars across from the bottom up; this puts the first at the top, as on screen.
+    ...(across ? { catAxisOrientation: "maxMin" } : {}),
     barGrouping: b.chart === "stacked" ? "stacked" : "clustered",
     showValue: b.chart !== "pie",
     showPercent: b.chart === "pie",
@@ -224,12 +243,15 @@ function block(c: Ctx, b: Block, rect: Rect, px: number, repeats: boolean) {
     case "table": {
       const capH = b.caption ? (px * 1.4 * H) / SLIDE_H : 0;
       if (b.caption) text(c, b.caption, { ...r, h: capH }, px * 0.8, { italic: true });
-      const size = Math.max(7, pt(px * 0.8));
+      // Rows share the space the layout gave the table, and the type fits a row, so it never runs into what follows.
+      const rowH = Math.max(0.18, (r.h - capH) / (b.rows.length + 1));
+      // Cell margins are in inches: a little top and bottom (3 pt in all), the rest of the row is type at 1.3 line height.
+      const size = Math.max(7, Math.min(pt(px * 0.8), Math.floor((rowH * 72 - 3) / 1.3)));
       const rows: PptxGenJS.TableRow[] = [
         b.header.map((h) => ({ text: h, options: { bold: true, color: c.ink, border: [{ type: "none" }, { type: "none" }, { pt: 2, color: c.accent }, { type: "none" }] } })),
         ...b.rows.map((row) => row.map((cell, i) => ({ text: cell, options: { bold: i === 0, border: [{ type: "none" }, { type: "none" }, { pt: 0.5, color: c.dark ? "6B6F99" : "E3E6EA" }, { type: "none" }] } }))),
       ] as PptxGenJS.TableRow[];
-      c.s.addTable(rows, { x: r.x, y: r.y + capH, w: r.w, fontFace: c.body, fontSize: size, color: c.ink, valign: "middle", margin: 0.06, autoPage: false });
+      c.s.addTable(rows, { x: r.x, y: r.y + capH, w: r.w, colW: columnWidths(b, r.w), rowH, fontFace: c.body, fontSize: size, color: c.ink, valign: "middle", margin: [0.02, 0.06, 0.02, 0.06], autoPage: false });
       return;
     }
     case "chart":

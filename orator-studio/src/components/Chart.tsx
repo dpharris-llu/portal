@@ -87,6 +87,23 @@ export function plotOptions(b: ChartBlock, theme: Theme, size: { width: number; 
     case "stacked": {
       const totals = b.labels.map((label, i) => ({ label, total: b.series.reduce((n, s) => n + Math.max(0, s.values[i] ?? 0), 0) }));
       const max = Math.max(1, ...totals.map((t) => t.total));
+      // Across, in the order given: long labels read on the left, as in the original deck.
+      if (b.horizontal)
+        return {
+          ...common,
+          marginLeft: labelRoom(b.labels, font, 360),
+          marginRight: 90,
+          marginTop: 10,
+          marginBottom: 10,
+          y: { domain: b.labels, label: null, tickSize: 0, padding: 0.25 },
+          x: { axis: null, domain: [0, max * 1.1] },
+          marks: [
+            Plot.barX(rows, { y: "label", x: "value", fill: "series", className: "b-shape" }),
+            Plot.text(rows, Plot.stackX({ y: "label", x: "value", z: "series", text: (d: ChartRow) => (d.value > max * 0.08 ? T(d) : ""), fill: (d: ChartRow) => (light[d.s] ? theme.text : "white") })),
+            Plot.text(totals, { y: "label", x: "total", text: (d: { total: number }) => valueText(d.total, b.unit), dx: 10, textAnchor: "start", fontWeight: "bold" }),
+            Plot.ruleX([0], { stroke: theme.text }),
+          ],
+        };
       return {
         ...common,
         marginBottom: 50,

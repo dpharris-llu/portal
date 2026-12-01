@@ -40,6 +40,12 @@ export interface Arranged {
 
 export const textOf = (t: TextItem) => t.paras.map((p) => p.text).join("\n");
 const area = (r: Rect) => r.w * r.h;
+/** A picture behind the slide: nearly full-bleed, or large with text set on top of it. */
+function isBackground(box: Rect, items: Item[]): boolean {
+  if (area(box) > 0.8) return true;
+  if (area(box) <= 0.45) return false;
+  return items.some((o) => o.kind === "text" && inside(o.box, box));
+}
 const cx = (r: Rect) => r.x + r.w / 2;
 const cy = (r: Rect) => r.y + r.h / 2;
 const inside = (inner: Rect, outer: Rect) => cx(inner) >= outer.x && cx(inner) <= outer.x + outer.w && cy(inner) >= outer.y && cy(inner) <= outer.y + outer.h;
@@ -82,7 +88,8 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
     const k = keyOf(it);
     if (k && o.repeated.has(k)) return void dropped.repeated++, false;
     if (it.kind === "text" && it.box.y > 0.85 && /^\d{1,3}$/.test(textOf(it).trim())) return void dropped.repeated++, false;
-    if (it.kind === "pic" && area(it.box) > 0.45) return void dropped.backgrounds++, false;
+    // A background fills the slide, or lies under its words; a large screenshot beside or below the headline is content (a tester's appendix screenshots, December 1, 2026).
+    if (it.kind === "pic" && isBackground(it.box, items)) return void dropped.backgrounds++, false;
     if (it.kind === "pic" && area(it.box) < 0.012) return void dropped.icons++, false;
     return true;
   });

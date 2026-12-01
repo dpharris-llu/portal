@@ -64,6 +64,11 @@ export default function ImportPage() {
           rebuilt in OratorStudio&apos;s design: headlines, text, cards, numbers, quotes, polls, tables, images, charts and speaker notes. Footers, page numbers
           and logos repeated on every slide are left out. Hidden slides go to backup. The file is read in your browser.
         </p>
+        <p className="notice" style={{ margin: 0 }}>
+          <strong>What to expect:</strong> OratorStudio keeps your words, speaker notes, tables, charts and images, and rebuilds the design in its own look. Your
+          original layout, colours, icons and charts&apos; styling aren&apos;t kept, and Save as PowerPoint makes a new deck in OratorStudio&apos;s look, not your
+          original file. Your original file is unchanged: keep it if you need its design.
+        </p>
         <label>
           PPTX file
           <input

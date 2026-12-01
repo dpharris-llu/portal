@@ -36,7 +36,7 @@ export function SavePptxButton({ deck, className = "" }: { deck: Deck; className
           ) : (
             <>
               <strong>Saved {report!.pages} pages as PowerPoint</strong>
-              <span className="small muted">Look in your Downloads. Text, tables and charts can be edited; speaker notes are included.</span>
+              <span className="small muted">Look in your Downloads. Text, tables and charts can be edited; speaker notes are included. It&apos;s a new deck in OratorStudio&apos;s look: an imported presentation&apos;s original design isn&apos;t restored.</span>
               {report!.notes.length > 0 && <ul className="small">{report!.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
             </>
           )}

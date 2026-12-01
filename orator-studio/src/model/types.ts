@@ -111,6 +111,8 @@ export interface ChartBlock extends BlockBase {
   shadow?: boolean;
   /** Rounded ends on bars (the tops of vertical bars, the ends of horizontal ones); stacked bars stay square. */
   rounded?: boolean;
+  /** Stacked bars run across instead of up (long category labels; imported horizontal stacked charts). */
+  horizontal?: boolean;
   /** Horizontal bars in the given order instead of largest first (poll results: A, B, C). */
   keepOrder?: boolean;
   /** Text alternative describing what the chart shows. */

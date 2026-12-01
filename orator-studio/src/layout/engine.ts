@@ -154,6 +154,8 @@ function splitVertical(area: Rect, weights: number[], gap: number): Rect[] {
 function weightOf(b: Block): number {
   if (b.type === "cards") return 4 + Math.ceil(b.cards.length / cardColumns(b.cards.length));
   if (b.type === "timeline") return 5;
+  // A table needs room by its rows: eleven rows can't share the space of three.
+  if (b.type === "table") return Math.max(2, (b.rows.length + 1 + (b.caption ? 1 : 0)) * 0.55);
   if (isVisual(b)) return 3;
   const { chars, lines } = textLength(b);
   return Math.max(1, Math.min(4, chars / 120 + lines * 0.4));
@@ -205,7 +207,8 @@ export function layoutSlide(slide: Slide, theme: Theme): SlideLayout {
     case "stack": {
       // With cards: one picture, chart or number goes in a column on the right; the rest runs down the left.
       // With cards: up to two pictures, charts or numbers go in a column on the right; the rest runs down the left.
-      const side = blocks.some((b) => b.type === "cards" || b.type === "timeline") ? blocks.filter((b) => isVisual(b) && b.type !== "cards" && b.type !== "timeline") : [];
+      // A table never goes in the side column: a third of the width turns its cells into one word a line (a tester's deck, December 1, 2026).
+      const side = blocks.some((b) => b.type === "cards" || b.type === "timeline") ? blocks.filter((b) => isVisual(b) && b.type !== "cards" && b.type !== "timeline" && b.type !== "table") : [];
       if (side.length >= 1 && side.length <= 2) {
         const sideW = body.w * (side.some((b) => b.type === "chart") ? 0.42 : 0.32);
         const main = blocks.filter((b) => !side.includes(b));

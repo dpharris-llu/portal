@@ -291,6 +291,11 @@ export function BlockEditor({
                 {CHART_KINDS.map((k) => <option key={k.id} value={k.id}>{k.name}</option>)}
               </select>
             </label>
+            {block.chart === "stacked" && (
+              <label className="inline small" title="Bars across, labels on the left: easier to read when labels are long">
+                <input type="checkbox" checked={Boolean(block.horizontal)} onChange={(e) => set({ horizontal: e.target.checked || undefined })} /> Across
+              </label>
+            )}
             <label className="small">
               Values as{" "}
               <select aria-label="Unit" value={block.unit ?? "number"} onChange={(e) => set({ unit: e.target.value as ChartBlock["unit"] })} style={{ width: "auto" }}>

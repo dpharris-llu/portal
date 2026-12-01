@@ -69,3 +69,13 @@ describe("save as PowerPoint", () => {
     expect(assetsOf(d)).toHaveProperty("images");
   });
 });
+
+describe("Save as PowerPoint: tables and bars across (a tester's deck)", () => {
+  it("gives table columns widths by their text", async () => {
+    const { columnWidths } = await import("./pptx");
+    const w = columnWidths({ header: ["Reason on the last withdrawal form", "Students", "Share"], rows: [["Left without a word: no withdrawal form", "436", "46%"]] }, 6);
+    expect(w.reduce((a, x) => a + x, 0)).toBeCloseTo(6, 1);
+    expect(w[0]).toBeGreaterThan(w[1] * 3);
+    expect(Math.min(...w)).toBeGreaterThan(0.5);
+  });
+});

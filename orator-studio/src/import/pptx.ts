@@ -203,15 +203,20 @@ function chartFrom(pkg: Package, chartPath: string, fileName: string): ChartBloc
   }));
   const labels = cache(child(kids(chart, "c:ser")[0], "c:cat"));
   const stacked = /stacked/i.test(child(bar, "c:grouping")?.attrs.val ?? "");
-  const kind = pie ? "pie" : bar ? (stacked && kids(bar, "c:ser").length > 1 ? "stacked" : child(bar, "c:barDir")?.attrs.val === "bar" ? "hbar" : "bar") : "line";
+  const across = child(bar, "c:barDir")?.attrs.val === "bar";
+  const kind = pie ? "pie" : bar ? (stacked && kids(bar, "c:ser").length > 1 ? "stacked" : across ? "hbar" : "bar") : "line";
   return {
     id: newId("b"),
     type: "chart",
     chart: kind,
     labels: labels.length ? labels : (series[0]?.values ?? []).map((_, i) => String(i + 1)),
     series: pie ? series.slice(0, 1) : series,
+    // Horizontal stacked bars stay horizontal; horizontal bars keep the deck's order.
+    ...(kind === "stacked" && across ? { horizontal: true } : {}),
+    ...(kind === "hbar" ? { keepOrder: true } : {}),
     alt: "",
-    source: `Imported from ${fileName}; original spreadsheet not linked`,
+    // Where it came from, shown under the chart; that its spreadsheet isn't linked is a note for the author (the import report), not for the room.
+    source: `Imported from ${fileName}`,
   };
 }
 
@@ -396,6 +401,7 @@ export function importPptx(bytes: Uint8Array, fileName = "presentation.pptx"): I
     const notes: string[] = ctx.unconverted.map((u) => `Not converted: ${u}. Recreate it or add an image of it.`);
     if (a.claimSource === "inferred") notes.unshift("No title box in the original; the headline was taken from the largest text near the top. Confirm it.");
     if (a.claimSource === "none") notes.unshift("No headline found in the original. Write one for this page.");
+    if (a.blocks.some((b) => b.type === "chart")) notes.push("A chart from the original: its numbers are a copy, and its spreadsheet isn't linked. Check them, and give the chart its source.");
 
     const slide: Slide = {
       id: newId("s"),
