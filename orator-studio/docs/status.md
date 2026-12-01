@@ -26,6 +26,7 @@ Last updated: November 28, 2026. The product spec ([`product-spec.md`](product-s
 
 ## Decisions and why
 
+- **Meme maker with the room's captions** (product owner, December 1, 2026, after the image search was rewound). Not a search: the humour comes from the presenter or the room. An image block can carry the author's own top and bottom caption; a short-text poll can carry a picture, making it a caption contest whose approved captions take turns over it. Built on the existing text poll and its moderation, so no migration; the poll tells phones it's a caption (`caption: true` in the poll spec). Saved to PowerPoint with the captions as editable text.
 - **Find an image (comics and memes): tried and rewound** (product owner, December 1, 2026). Two rounds on the live site: xkcd and Openverse search with credits, then Claude-suggested comics checked on xkcd. The verdict: "still not interesting". Taken out the same day; what was tried, the feedback and what we learned are in [journey-find-an-image.md](journey-find-an-image.md), with how to bring it back.
 
 - **One core, three uses** (product owner, November 29, 2026): the core (Body of Knowledge, Find evidence, checked facts, assertions, outlines, tags) serves a lecture now, then a paper, then a research plan. The lecture tool is finished for its first users first; meanwhile the core stays general. Spec: the revision note before section 1, and section 13, "One core, three uses".

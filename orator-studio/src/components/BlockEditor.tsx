@@ -5,7 +5,7 @@ import { LiveDataPanel } from "@/live/LiveDataPanel";
 import { canBeLive } from "@/live/client";
 import type { TimelineDate, TimelineUnit } from "@/model/types";
 import { useEffect, useState } from "react";
-import type { Binding, Block, ChartBlock, ChartKind, DataSource, PollBlock } from "@/model/types";
+import type { Binding, Block, ChartBlock, ChartKind, DataSource, MemeCaption, PollBlock } from "@/model/types";
 import { ChooseFromLibrary } from "@/library/ChooseFromLibrary";
 import { CHART_KINDS, chartDataText, chartKind, chartProblems, parseChartData } from "@/charts/spec";
 import { provenanceLines } from "@/documents/build";
@@ -100,6 +100,7 @@ export function BlockEditor({
           )}
           <input aria-label="Alt text" placeholder="Alt text (required)" value={block.alt} onChange={(e) => set({ alt: e.target.value })} />
           <input aria-label="Attribution" placeholder="Attribution / rights" value={block.attribution ?? ""} onChange={(e) => set({ attribution: e.target.value })} />
+          <MemeFields value={block.meme} onChange={(meme) => set({ meme })} />
         </>
       )}
       {block.type === "link" && (
@@ -273,6 +274,7 @@ export function BlockEditor({
               onChange={(e) => set({ options: e.target.value.split("\n") })}
             />
           )}
+          {block.poll === "text" && <CaptionContestFields block={block} onChange={(image) => set({ image })} />}
           {block.poll === "rating" && (
             <label className="inline">
               Scale 1 to
@@ -434,5 +436,58 @@ function DateParts({ n, unit, date, fallback, onChange }: { n: number; unit: Tim
       {has("year") && <input aria-label={`Event ${n} year`} type="number" placeholder={unit === "day" || unit === "datetime" ? "Year (optional)" : fallback || "Year"} value={d.year ?? ""} onChange={(e) => set({ year: num(e.target.value, 1, 9999) })} style={{ width: unit === "day" || unit === "datetime" ? 118 : 78 }} />}
       {has("time") && <input aria-label={`Event ${n} time`} type="time" value={d.hour !== undefined ? `${String(d.hour).padStart(2, "0")}:${String(d.minute ?? 0).padStart(2, "0")}` : ""} onChange={(e) => { const [h, m] = e.target.value.split(":"); set(e.target.value ? { hour: Number(h), minute: Number(m) } : { hour: undefined, minute: undefined }); }} style={{ width: 108 }} />}
     </span>
+  );
+}
+
+/**
+ * Meme maker: the author's caption over a picture, a line along the top and
+ * one along the bottom. Empty lines leave the picture as it is.
+ */
+function MemeFields({ value, onChange, room }: { value?: MemeCaption; onChange: (m: MemeCaption | undefined) => void; room?: boolean }) {
+  const [open, setOpen] = useState(Boolean(value?.top || value?.bottom));
+  const put = (patch: MemeCaption) => {
+    const m = { ...value, ...patch };
+    onChange(m.top || m.bottom ? m : undefined);
+  };
+  if (!open && !room) return <button className="small ghost" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)}>Caption it (meme)</button>;
+  return (
+    <fieldset className="stack meme-fields" style={{ gap: 6 }}>
+      <legend className="small">{room ? "Your own caption (optional)" : "Caption it (meme)"}</legend>
+      <input aria-label="Top line" placeholder={room ? "Top line: the setup, e.g. “When reviewer 2 asks for one more analysis”" : "Top line"} value={value?.top ?? ""} maxLength={120} onChange={(e) => put({ top: e.target.value })} />
+      <input aria-label="Bottom line" placeholder={room ? "Bottom line: shown until the room's captions arrive" : "Bottom line"} value={value?.bottom ?? ""} maxLength={120} onChange={(e) => put({ bottom: e.target.value })} />
+      <p className="muted small" style={{ margin: 0 }}>
+        {room
+          ? "The room's captions take the bottom line; your top line stays as the setup."
+          : "Bold white capitals over the picture. Use a picture you may use (your own, the Library, or openly licensed) and keep its credit."}
+      </p>
+    </fieldset>
+  );
+}
+
+/** Caption contest: a picture on a short-text poll; the room writes its captions. */
+function CaptionContestFields({ block, onChange }: { block: PollBlock; onChange: (image: PollBlock["image"]) => void }) {
+  const img = block.image;
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <div className="row small" style={{ alignItems: "center" }}>
+        <ChooseFromLibrary
+          kinds={["image"]}
+          label={img?.src ? "Choose another picture" : "Make it a caption contest: choose a picture"}
+          onChoose={(item) => onChange({ ...img, src: `library:${item.id}`, alt: item.alt || img?.alt || item.title, attribution: item.credit || img?.attribution })}
+        />
+        {img?.src && <button className="small ghost" onClick={() => onChange(undefined)}>Remove the picture</button>}
+      </div>
+      {!img?.src?.startsWith("library:") && (
+        <input aria-label="Picture link" placeholder="…or a link to a picture (https://…)" value={img?.src ?? ""} onChange={(e) => onChange(e.target.value ? { alt: "", ...img, src: e.target.value } : undefined)} />
+      )}
+      {img?.src && (
+        <>
+          <input aria-label="Picture alt text" placeholder="Alt text (required)" value={img.alt} onChange={(e) => onChange({ ...img, alt: e.target.value })} />
+          <input aria-label="Picture attribution" placeholder="Attribution / rights" value={img.attribution ?? ""} onChange={(e) => onChange({ ...img, attribution: e.target.value })} />
+          <MemeFields room value={img.meme} onChange={(meme) => onChange({ ...img, meme })} />
+          <p className="muted small" style={{ margin: 0 }}>The room writes captions on their phones; you approve each one, and approved captions take turns over the picture.</p>
+        </>
+      )}
+    </div>
   );
 }

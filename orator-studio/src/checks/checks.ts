@@ -29,6 +29,8 @@ function blockIssues(slideId: Id, b: Block, deck?: Deck): Issue[] {
   }
   if (b.type === "poll") {
     if (!b.question.trim()) out.push({ slideId, blockId: b.id, severity: "warning", message: "Poll has no question." });
+    if (b.poll === "text" && b.image?.src && !b.image.alt.trim()) out.push({ slideId, blockId: b.id, severity: "error", message: "The caption contest's picture has no alt text." });
+    if (b.poll === "text" && b.image?.src && !b.image.attribution?.trim()) out.push({ slideId, blockId: b.id, severity: "info", message: "The caption contest's picture has no attribution." });
     if ((b.poll === "choice" || b.poll === "ranking") && b.options.filter((o) => o.trim()).length < 2) {
       out.push({ slideId, blockId: b.id, severity: "warning", message: "Poll needs at least two options." });
     }

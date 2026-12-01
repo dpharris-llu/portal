@@ -9,6 +9,7 @@ export const PollSpecSchema = z.object({
   question: z.string().max(300),
   options: z.array(z.string().max(120)).max(12),
   scale: z.number().int().min(2).max(10).optional(),
+  caption: z.boolean().optional(),
 });
 
 export const HostAction = z.discriminatedUnion("type", [

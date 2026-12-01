@@ -457,11 +457,11 @@ function PollCard({ view, send }: { view: ParticipantView; send: (a: { type: str
       {(poll.kind === "text" || poll.kind === "wordcloud") && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (text.trim()) submit({ kind: "text", text }); }}>
           <label>
-            {poll.kind === "wordcloud" ? "One word or short phrase" : "Your answer"}
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={poll.kind === "wordcloud" ? 40 : 280} />
+            {poll.kind === "wordcloud" ? "One word or short phrase" : poll.caption ? "Your caption for the picture" : "Your answer"}
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={poll.kind === "wordcloud" ? 40 : poll.caption ? 120 : 280} />
           </label>
           <button className="primary" disabled={!text.trim() || busy}>Submit</button>
-          <p className="small muted">The presenter reviews answers before they appear on screen.</p>
+          <p className="small muted">{poll.caption ? "Short and funny works best. The presenter reviews captions before they appear on the picture." : "The presenter reviews answers before they appear on screen."}</p>
         </form>
       )}
     </section>

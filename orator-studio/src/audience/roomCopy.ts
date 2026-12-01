@@ -85,7 +85,11 @@ export async function buildRoomCopy(deck: Deck, themeId: string, allowSave = fal
   const cited = await pageSources(deck).catch((e) => { console.error("[room] sources for the room couldn't be gathered:", e); return {} as Record<string, RoomSource[]>; });
   for (const id of order) {
     const s: Slide = roomSlide(deck.slides[id]);
-    const blocks = await Promise.all(s.blocks.map(async (b) => (b.type === "image" ? { ...b, src: await link(b.src) } : b)));
+    const blocks = await Promise.all(
+      s.blocks.map(async (b) =>
+        b.type === "image" ? { ...b, src: await link(b.src) } : b.type === "poll" && b.image?.src ? { ...b, image: { ...b.image, src: await link(b.image.src) } } : b,
+      ),
+    );
     pages[id] = { slide: { ...s, blocks }, frame: frameFor(deck, id), ...(cited[id]?.length ? { sources: cited[id] } : {}) };
   }
   return { title: deck.meta.title, themeId, order, backup: deck.backup.filter((id) => deck.slides[id]), pages, allowSave };

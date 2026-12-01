@@ -996,3 +996,17 @@ span.working.moving { display: inline-flex; }
 .seg { display: inline-flex; gap: 4px; }
 /* Evidence for the whole outline (EvidenceRun) */
 .run-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+
+/* Meme maker and caption contest: the caption sits on the picture itself. */
+.b-meme .meme-area { flex: 1; min-height: 6em; container-type: size; display: grid; place-items: center; }
+.b-meme .meme-frame { position: relative; width: min(100cqw, calc(100cqh * var(--r))); height: min(100cqh, calc(100cqw / var(--r))); container-type: inline-size; overflow: hidden; }
+.b-meme .meme-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.meme-line { position: absolute; left: 4%; right: 4%; margin: 0; text-align: center; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere;
+  font-family: Impact, "Anton", "Arial Black", "Helvetica Neue", Arial, sans-serif; font-weight: 900; letter-spacing: 0.01em; color: #fff;
+  -webkit-text-stroke: 0.06em #000; paint-order: stroke fill; text-shadow: 0 0 0.08em #000, 0.04em 0.04em 0 #000; }
+.meme-line.top { top: 3%; }
+.meme-line.bottom { bottom: 3%; animation: meme-in 0.4s ease-out; }
+@keyframes meme-in { from { opacity: 0; transform: translateY(0.3em); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .meme-line.bottom { animation: none; } }
+.b-poll-meme { flex: 1 1 auto; min-height: 50%; display: flex; }
+.b-poll-meme > .b-meme { flex: 1; min-width: 0; }

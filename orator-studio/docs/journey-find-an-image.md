@@ -84,7 +84,14 @@ interesting. Let's rewind, but document this journey."
    projector-quality storage, and credit and licence carried from the Library
    to the page and the PowerPoint caption.
 
-## Ideas not tried
+## What came next
+
+The same day, the meme maker and the room's own captions were built (see
+status.md, "Meme maker with the room's captions"): an image block takes the
+author's top and bottom caption, and a short-text poll with a picture is a
+caption contest, its approved captions shown over the picture.
+
+## Ideas not tried (at the time)
 
 - **A meme maker:** the presenter's caption over their own photo, an LLU
   library image, or an openly licensed one. The joke is theirs; the image is

@@ -8,6 +8,8 @@ import { LinkView, VideoView } from "./MediaBlocks";
 import { useAssetUrl } from "@/lib/assets";
 import { cardColumns } from "@/layout/engine";
 import { TimelineView } from "./TimelineView";
+import { Meme, hasMeme } from "./Meme";
+import { useEffect, useState } from "react";
 
 /** Live data shows where it's from and when: "Live · Loma Linda weather · 2:05 PM", or "as of" when the last refresh failed. */
 function LiveNote({ block }: { block: Block }) {
@@ -107,7 +109,49 @@ function BlockBody({ block, theme }: { block: Block; theme: Theme }) {
  * options; while live, counts render as a chart block, and approved free text
  * as a list or word cloud.
  */
+/**
+ * Caption contest: the room captions the picture from their phones. Approved
+ * captions take turns along the bottom (the newest first, then every few
+ * seconds the next; held still for people who prefer less motion), under the
+ * author's own top line if they wrote one. Before any arrive, the author's
+ * caption shows, or the picture alone.
+ */
+function CaptionContest({ block, theme }: { block: PollBlock & { image: NonNullable<PollBlock["image"]> }; theme: Theme }) {
+  const live = useLive();
+  const r = live.results[block.id];
+  const open = live.activePoll === block.id;
+  const items = r?.kind === "texts" ? r.items : [];
+  const [i, setI] = useState(0);
+  useEffect(() => setI(Math.max(0, items.length - 1)), [items.length]);
+  useEffect(() => {
+    if (items.length < 2) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((n) => (n + 1) % items.length), 6000);
+    return () => clearInterval(t);
+  }, [items.length]);
+  const own = block.image.meme;
+  const caption = items.length ? { top: own?.top, bottom: items[i % items.length] } : own;
+  const accent = primary(theme).hex;
+  return (
+    <div className="b-poll">
+      {block.question && <p className="b-poll-q">{block.question}</p>}
+      <div className="b-poll-meme">
+        <Meme src={block.image.src} alt={block.image.alt} attribution={block.image.attribution} caption={caption} />
+      </div>
+      <p className="b-poll-status">
+        {items.length ? <span style={{ color: accent }}>Caption {(i % items.length) + 1} of {items.length} from the room</span> : open ? "Caption contest open" : "Caption contest"}
+        {open && live.join ? ` · join at ${live.join.host}/join, code ${live.join.code}` : ""}
+      </p>
+    </div>
+  );
+}
+
 function PollView({ block, theme }: { block: PollBlock; theme: Theme }) {
+  if (block.poll === "text" && block.image?.src) return <CaptionContest block={block as PollBlock & { image: NonNullable<PollBlock["image"]> }} theme={theme} />;
+  return <ChoicePollView block={block} theme={theme} />;
+}
+
+function ChoicePollView({ block, theme }: { block: PollBlock; theme: Theme }) {
   const live = useLive();
   const r = live.results[block.id];
   const open = live.activePoll === block.id;
@@ -219,6 +263,11 @@ function wrapLabel(label: string, groupW: number): string[] {
 }
 
 function ImageView({ block }: { block: ImageBlock }) {
+  if (hasMeme(block.meme)) return <Meme src={block.src} alt={block.alt} attribution={block.attribution} caption={block.meme} />;
+  return <PlainImage block={block} />;
+}
+
+function PlainImage({ block }: { block: ImageBlock }) {
   const { url, missing } = useAssetUrl(block.src);
   if (!block.src) return <div className="b-empty">Image: add a URL</div>;
   if (missing) return <div className="b-empty">Image not on this device</div>;

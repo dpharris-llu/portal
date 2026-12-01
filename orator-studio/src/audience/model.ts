@@ -16,6 +16,8 @@ export interface PollSpec {
   options: string[];
   /** Rating polls: highest value (lowest is 1). */
   scale?: number;
+  /** Short-text polls on a picture: the room writes captions (caption contest). */
+  caption?: boolean;
 }
 
 export type Moderation = "pending" | "approved" | "rejected";
@@ -179,6 +181,7 @@ export function cleanSpec(spec: PollSpec): PollSpec {
     question: spec.question.slice(0, 300),
     options: spec.kind === "choice" || spec.kind === "ranking" ? spec.options.map((o) => o.slice(0, 120)).slice(0, 12) : [],
     ...(spec.kind === "rating" ? { scale: Math.max(2, Math.min(10, spec.scale ?? 5)) } : {}),
+    ...(spec.kind === "text" && spec.caption ? { caption: true } : {}),
   };
 }
 

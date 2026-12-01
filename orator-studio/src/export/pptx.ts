@@ -13,7 +13,7 @@
  * Node) as well as in the browser.
  */
 import type PptxGenJS from "pptxgenjs";
-import type { Block, CardsBlock, ChartBlock, Deck, ImageBlock, PollBlock, Rect, Slide, TimelineBlock } from "@/model/types";
+import type { Block, CardsBlock, ChartBlock, Deck, ImageBlock, MemeCaption, PollBlock, Rect, Slide, TimelineBlock } from "@/model/types";
 import type { Theme } from "@/theme/types";
 import { layoutSlide, SLIDE_W, SLIDE_H, cardColumns } from "@/layout/engine";
 import { frameFor, type Frame } from "@/layout/frame";
@@ -161,7 +161,18 @@ function text(c: Ctx, t: string | PptxGenJS.TextProps[], r: { x: number; y: numb
 
 const LETTERS = "ABCDEFGHIJKLMNOP";
 
+/** Caption contest: the question, the picture with the author's own caption, and a line saying the room captions it live. */
+function captionContest(c: Ctx, b: PollBlock & { image: NonNullable<PollBlock["image"]> }, r: ReturnType<typeof inch>, px: number, repeats: boolean) {
+  const qH = b.question && !repeats ? Math.min(r.h * 0.2, (px * 1.5 * H) / SLIDE_H) : 0;
+  const noteH = Math.min(0.35, r.h * 0.1);
+  if (qH) text(c, b.question, { ...r, h: qH }, px, { bold: true, valign: "middle" });
+  imageBlock(c, { id: b.id, type: "image", src: b.image.src, alt: b.image.alt, attribution: b.image.attribution }, { x: r.x, y: r.y + qH, w: r.w, h: r.h - qH - noteH }, px, b.image.meme);
+  text(c, "Caption contest: write yours on your phone", { x: r.x, y: r.y + r.h - noteH, w: r.w, h: noteH }, 0, { italic: true, fontSize: Math.max(8, pt(px * 0.6)), color: c.accent, valign: "middle" });
+  c.notes.add("Caption contests show the picture with your own caption; the room's captions appear only when you present from OratorStudio.");
+}
+
 function pollBlock(c: Ctx, b: PollBlock, r: ReturnType<typeof inch>, px: number, repeats: boolean) {
+  if (b.poll === "text" && b.image?.src) return captionContest(c, b as PollBlock & { image: NonNullable<PollBlock["image"]> }, r, px, repeats);
   const runs: PptxGenJS.TextProps[] = [];
   if (!repeats) runs.push({ text: b.question, options: { bold: true, breakLine: true, paraSpaceAfter: 8 } });
   if (b.poll === "choice" || b.poll === "ranking") b.options.forEach((o, i) => runs.push({ text: `${LETTERS[i] ?? i + 1}.  ${o}`, options: { breakLine: true, paraSpaceAfter: 4 } }));
@@ -227,12 +238,28 @@ function timelineBlock(c: Ctx, b: TimelineBlock, r: ReturnType<typeof inch>, px:
   });
 }
 
-function imageBlock(c: Ctx, b: ImageBlock, r: ReturnType<typeof inch>, px: number) {
+/** A meme's caption over the picture: white capitals with a black outline, top and bottom, as editable text. */
+function memeLines(c: Ctx, m: MemeCaption | undefined, at: { x: number; y: number; w: number; h: number }) {
+  const lines = [["top", m?.top?.trim()], ["bottom", m?.bottom?.trim()]] as const;
+  for (const [where, line] of lines) {
+    if (!line) continue;
+    const size = Math.max(10, Math.round(at.w * 72 * (line.length <= 24 ? 0.09 : line.length <= 48 ? 0.07 : 0.055) * 0.75));
+    const h = Math.min(at.h * 0.4, ((size * 1.15 * Math.ceil((line.length * size * 0.55) / (at.w * 0.92 * 72))) / 72) + 0.1);
+    text(c, line.toUpperCase(), { x: at.x + at.w * 0.04, y: where === "top" ? at.y + at.h * 0.03 : at.y + at.h * 0.97 - h, w: at.w * 0.92, h }, 0, {
+      fontFace: "Impact", fontSize: size, bold: true, color: "FFFFFF", outline: { size: Math.max(0.75, size / 18), color: "000000" }, align: "center", valign: where === "top" ? "top" : "bottom", fit: "shrink",
+    });
+  }
+}
+
+function imageBlock(c: Ctx, b: ImageBlock, r: ReturnType<typeof inch>, px: number, caption: MemeCaption | undefined = b.meme) {
   const img = c.input.images?.[b.src];
   const capH = b.attribution ? 0.3 : 0;
   const box = { ...r, h: Math.max(0.3, r.h - capH) };
-  if (img) c.s.addImage({ data: img.data, ...contain(img, box), altText: b.alt });
-  else {
+  if (img) {
+    const at = contain(img, box);
+    c.s.addImage({ data: img.data, ...at, altText: b.alt });
+    memeLines(c, caption, at);
+  } else {
     c.s.addShape(c.p.ShapeType.rect, { ...box, fill: { color: "F3F4F6" }, line: { color: "D1D5DB", width: 0.75, dashType: "dash" } });
     text(c, `Image not included${b.alt ? `: ${b.alt}` : ""}`, box, px * 0.6, { align: "center", valign: "middle", color: "6B7280" });
     c.notes.add("Some images couldn't be fetched and are marked on their pages; add them in PowerPoint.");
@@ -404,6 +431,7 @@ export function assetsOf(deck: Deck): { images: string[]; links: string[] } {
     if (!s) continue;
     for (const b of [...s.blocks, ...(s.freeform?.blocks ?? [])]) {
       if (b.type === "image" && b.src) images.add(b.src);
+      if (b.type === "poll" && b.image?.src) images.add(b.image.src);
       if (b.type === "link" && b.qr !== false && b.url) links.add(b.url);
     }
   }

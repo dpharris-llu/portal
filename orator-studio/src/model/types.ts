@@ -49,6 +49,14 @@ export interface ImageBlock extends BlockBase {
   src: string;
   alt: string;
   attribution?: string;
+  /** Meme maker: the author's own caption over the picture, top and bottom. */
+  meme?: MemeCaption;
+}
+
+/** A meme's caption: a line over the top of the picture and one along the bottom. */
+export interface MemeCaption {
+  top?: string;
+  bottom?: string;
 }
 
 export interface TableBlock extends BlockBase {
@@ -144,6 +152,12 @@ export interface PollBlock extends BlockBase {
    * answer, which is revealed on the presenter's screen.
    */
   check?: { correct: number; explanation: string; cites: string[]; approved: boolean };
+  /**
+   * Caption contest (short-text polls): a picture the room captions from their
+   * phones. Approved captions appear over it, meme-style; until then, the
+   * author's own caption (if any) does.
+   */
+  image?: { src: string; alt: string; attribution?: string; meme?: MemeCaption };
 }
 
 /** One number, large, with what it measures (the "big number" form). The value is the author's or a confirmed figure's, never invented. */

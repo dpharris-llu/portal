@@ -22,6 +22,7 @@ export function pollSpec(b: PollBlock): PollSpec {
     question: b.question,
     options: b.options.map((o) => o.trim()).filter(Boolean),
     ...(b.poll === "rating" ? { scale: b.scale ?? 5 } : {}),
+    ...(b.poll === "text" && b.image?.src ? { caption: true } : {}),
   };
 }
 
