@@ -63,7 +63,7 @@ kbd{font:600 13px Archivo,sans-serif;background:#1c3125;border:1px solid var(--e
   <div class="card" id="card"><div>
     <h2 id="cTitle">Gridiron Dash</h2>
     <div class="big" id="cBig" hidden></div>
-    <p id="cText">Run the ball past the Ravens defense. Juke to slip through a tackle.</p>
+    <p id="cText">Run the ball past the Ravens defense. Your blockers will take on defenders; stay behind them, and juke to slip a tackle.</p>
     <button id="cBtn">Snap the ball</button>
   </div></div>
 </div>
@@ -86,6 +86,10 @@ function poseAt(pose,t){
     const p=t*9,s=Math.sin(p),c=Math.cos(p),s2=-s,c2=-c;
     return{lean:.28,bob:-Math.abs(Math.cos(p))*3.5,fT:.75*s,fS:.75*s-(.25+1.3*Math.max(0,c)),bT:.75*s2,bS:.75*s2-(.25+1.3*Math.max(0,c2)),
       fU:.35,fF:2.0,bU:-.9*s,bF:-.9*s+1.4,ball:true}}
+  if(pose==='sprint'){const P=poseAt('run',t),s=Math.sin(t*9);P.fU=.9*s;P.fF=.9*s+1.4;P.ball=false;return P}
+  if(pose==='block'){const p=t*11,s=Math.sin(p),c=Math.cos(p);
+    return{lean:.75,bob:2-Math.abs(c)*1.5,fT:.35+.3*s,fS:-.35+.25*s-.4*Math.max(0,c),bT:.35-.3*s,bS:-.35-.25*s-.4*Math.max(0,-c),
+      fU:1.45+.08*s,fF:1.65,bU:1.3-.08*s,bF:1.55,ball:false}}
   if(pose==='stance'){const b=Math.sin(t*3);
     return{lean:.55,bob:6+b*.6,fT:.75,fS:-.35,bT:.25,bS:-.75,fU:.7,fF:1.3,bU:.4,bF:.9,ball:false}}
   if(pose==='dive')return{lean:1.25,bob:-8,fT:-.5,fS:-.9,bT:-.8,bS:-1.25,fU:2.3,fF:2.5,bU:2.0,bF:2.3,ball:true};
@@ -146,7 +150,7 @@ function football(c,x,y,ang,r){c.save();c.translate(x,y);c.rotate(ang);c.fillSty
 const FW=53.3,TOP=9.2,JUKE_CD=2.2;
 const $=id=>document.getElementById(id);
 const cv=$('cv'),stage=$('stage'),ctx=cv.getContext('2d');
-const G={state:'ready',score:0,best:0,drive:1,down:1,los:35,fd:45,timer:0,p:null,defs:[],trail:[],pops:[],cam:{x:20,y:0},t:0};
+const G={state:'ready',score:0,best:0,drive:1,down:1,los:35,fd:45,timer:0,p:null,defs:[],blk:[],trail:[],pops:[],cam:{x:20,y:0},t:0};
 try{G.best=+localStorage.getItem('gridiron-best')||0}catch(e){}
 const keys=new Set(),stick={on:false,ox:0,oy:0,x:0,y:0};
 
@@ -160,13 +164,15 @@ function setupPlay(){
   G.defs=Array.from({length:n},(_,i)=>{
     const row=i%3,x=Math.min(117,G.los+4+row*6+Math.random()*7),z=4+((i*37)%n)/n*(FW-8)+Math.random()*3;
     return ent({x,z,face:-1,pose:'stance',num:20+Math.floor(Math.random()*40),speed:spd+Math.random()*.8,delay:.2+Math.random()*.45,state:'run',t:0,diveCd:0})});
+  const nb=Math.min(5,2+Math.ceil(G.drive/2));
+  G.blk=Array.from({length:nb},(_,i)=>ent({x:G.los+1.6,z:Math.min(FW-2,Math.max(2,FW/2+(i-(nb-1)/2)*3.2)),face:1,num:[64,72,55,77,68][i],speed:8.6,state:'free',t:0,target:null}));
   G.trail=[];G.pops=[];G.state='ready';
   G.cam.x=G.p.x-viewYards()*.33;
   showCard(G.down===1&&G.los===35?`Drive ${G.drive}`:downText(),
-    G.los===35&&G.down===1?`${G.defs.length} defenders between you and the end zone. First down at ${spotText(G.fd)}.`:`Ball on ${spotText(G.los)}. First down at ${G.fd>=110?'the goal line':spotText(G.fd)}.`,'Snap the ball');
+    G.los===35&&G.down===1?`${G.blk.length} blockers vs ${G.defs.length} defenders. First down at ${spotText(G.fd)}.`:`Ball on ${spotText(G.los)}. First down at ${G.fd>=110?'the goal line':spotText(G.fd)}.`,'Snap the ball');
   hud();
 }
-function snap(){if(G.state!=='ready')return;G.state='play';$('card').hidden=true;for(const d of G.defs)setPose(d,'run')}
+function snap(){if(G.state!=='ready')return;G.state='play';$('card').hidden=true;for(const d of G.defs)setPose(d,'sprint')}
 function newGame(){G.score=0;G.drive=1;G.down=1;G.los=35;G.fd=45;setupPlay()}
 
 const ord=n=>['1st','2nd','3rd','4th'][n-1];
@@ -217,12 +223,15 @@ function update(dt){
     if(Math.abs(p.vx)>.6)p.face=Math.sign(p.vx);
     const sp=Math.hypot(p.vx,p.vz);setPose(p,sp>1.2?'run':'idle');tickPose(p,dt,sp>1.2?sp/9:1);
     if(p.x>=110){touchdown();return}
+    updBlockers(dt);
     for(const d of G.defs){updDef(d,dt);if(G.state!=='play')break}
   }else{
     if(G.state==='dead'){p.down=Math.min(1,p.down+dt/.35);p.x+=p.vx*dt*(1-p.down);p.rot=p.face*1.35*ease(p.down);setPose(p,'dive');tickPose(p,dt)}
     else tickPose(p,dt);
     for(const d of G.defs){if(d.state==='down'){d.t-=dt;if(d.t<=0)d.state='run'}
+      if(d.state==='blocked')d.state='run';
       if(d.state!=='down'){d.rot*=.8;setPose(d,G.state==='ready'?'stance':'idle')}tickPose(d,dt)}
+    for(const b of G.blk){b.state='free';b.target=null;setPose(b,G.state==='ready'?'stance':G.state==='td'?'celebrate':'idle');tickPose(b,dt)}
     if(G.state==='dead'||G.state==='td'){if((G.timer-=dt)<=0){
       if(G.over){const o=G.over;G.over=null;G.state='over';
         showCard(o.title,`${o.text} You scored ${G.score} point${G.score===1?'':'s'} on ${G.drive-1} touchdown${G.drive===2?'':'s'}. Best: ${G.best}.`,'Play again',G.score)}
@@ -232,9 +241,50 @@ function update(dt){
   for(const q of G.pops)q.t-=dt;G.pops=G.pops.filter(q=>q.t>0);
   const j=$('juke');j.style.setProperty('--r',1-p.cd/JUKE_CD);j.dataset.cd=p.cd>0?1:0;
 }
+function updBlockers(dt){
+  const p=G.p,taken=new Set(G.blk.filter(b=>b.target).map(b=>b.target));
+  for(const b of G.blk){
+    if(b.state==='engaged'){
+      const d=b.target;b.t-=dt;
+      // the defender keeps driving toward the runner, slowly
+      let ux=p.x-d.x,uz=p.z-d.z;const m=Math.hypot(ux,uz)||1;ux/=m;uz/=m;
+      d.x+=ux*1.3*dt;d.z+=uz*1.3*dt;d.vx=d.vz=0;d.face=ux<0?-1:1;
+      b.x=d.x+ux*.95;b.z=d.z+uz*.95;b.face=-d.face;b.vx=b.vz=0;
+      setPose(b,'block');tickPose(b,dt);
+      if(b.t<=0||m>16){
+        b.state='recover';b.t=.7;b.target=null;
+        if(m<16&&Math.random()<.3){d.state='down';d.t=1.5;d.rot=0;d.vx=-d.face*2;G.pops.push({x:d.x,z:d.z,text:'Pancake!',t:1.1})}
+        else{d.state='run';d.diveCd=.5}
+      }
+      continue}
+    if(b.state==='recover'){b.t-=dt;b.vx*=.9;b.vz*=.9;if(b.t<=0)b.state='free'}
+    else{
+      if(b.target&&(b.target.state!=='run'||b.target.blockedBy)){taken.delete(b.target);b.target=null}
+      if(!b.target){let best=null,bc=1e9;
+        for(const d of G.defs){if(d.state!=='run'||d.blockedBy||taken.has(d))continue;
+          const dr=Math.hypot(d.x-p.x,d.z-p.z);if(dr>20)continue;
+          const c=Math.hypot(d.x-b.x,d.z-b.z)+.7*dr;if(c<bc){bc=c;best=d}}
+        if(best){b.target=best;taken.add(best)}}
+      let gx,gz;
+      if(b.target){const d=b.target;let ux=p.x-d.x,uz=p.z-d.z;const m=Math.hypot(ux,uz)||1;gx=d.x+ux/m*.9;gz=d.z+uz/m*.9}
+      else{gx=p.x+3.5;gz=p.z+(G.blk.indexOf(b)-(G.blk.length-1)/2)*3}
+      let tx=gx-b.x,tz=gz-b.z;const m=Math.hypot(tx,tz);
+      const sp=m<.5?0:Math.min(b.speed,m*4);tx=m?tx/m:0;tz=m?tz/m:0;
+      for(const o of [p,...G.blk]){if(o===b)continue;const ox=b.x-o.x,oz=b.z-o.z,q=Math.hypot(ox,oz);if(q<1.3&&q>0){tx+=ox/q*.6;tz+=oz/q*.6}}
+      b.vx=approach(b.vx,tx*sp,25*dt);b.vz=approach(b.vz,tz*sp,25*dt);
+      const d=b.target;
+      if(d&&Math.hypot(d.x-b.x,d.z-b.z)<1.15&&d.state==='run'&&!d.blockedBy){
+        b.state='engaged';b.t=Math.max(.7,1+Math.random()*1.3-G.drive*.06);d.state='blocked';d.blockedBy=b;setPose(d,'block')}
+    }
+    b.x+=b.vx*dt;b.z=Math.min(FW-.5,Math.max(.5,b.z+b.vz*dt));
+    if(b.state!=='engaged'){if(Math.abs(b.vx)>.4)b.face=Math.sign(b.vx);const sp=Math.hypot(b.vx,b.vz);setPose(b,sp>1?'sprint':'idle');tickPose(b,dt,sp>1?sp/9:1)}
+  }
+  for(const d of G.defs)if(d.blockedBy&&d.state!=='blocked')d.blockedBy=null;
+}
 function updDef(d,dt){
   const p=G.p;
   if(d.delay>0){d.delay-=dt;tickPose(d,dt);return}
+  if(d.state==='blocked'){setPose(d,'block');tickPose(d,dt);return}
   d.diveCd=Math.max(0,d.diveCd-dt);
   const dx=p.x-d.x,dz=p.z-d.z,dist=Math.hypot(dx,dz);
   if(d.state==='run'){
@@ -245,7 +295,7 @@ function updDef(d,dt){
     if(dist<2.5&&d.diveCd<=0&&Math.random()<dt*4){
       const ax=p.x+p.vx*.18-d.x,az=p.z+p.vz*.18-d.z,am=Math.hypot(ax,az)||1;
       d.state='dive';d.t=.36;d.vx=ax/am*12.5;d.vz=az/am*12.5}
-    setPose(d,'run');tickPose(d,dt,Math.hypot(d.vx,d.vz)/9);
+    setPose(d,'sprint');tickPose(d,dt,Math.hypot(d.vx,d.vz)/9);
   }else if(d.state==='dive'){
     d.t-=dt;setPose(d,'dive');tickPose(d,dt);d.rot=Math.sign(d.vx||-1)*.5;
     if(d.t<=0){d.state='down';d.t=.9;d.vx*=.2;d.vz*=.2}
@@ -305,7 +355,7 @@ function render(dt){
     if(G.fd<110){ctx.strokeStyle='#ffd400';ctx.beginPath();ctx.moveTo(SX(G.fd),top);ctx.lineTo(SX(G.fd),bot);ctx.stroke()}}
   // players, far to near
   for(const t of G.trail)drawPlayer(ctx,{x:SX(t.x),groundY:SY(t.z),scale:sc,face:t.face,p:t.P,team:TEAMS.comets,number:p.num,alpha:t.a,ghost:true,ball:true});
-  const all=[...G.defs.map(d=>({e:d,team:TEAMS.ravens,ball:false})),{e:p,team:TEAMS.comets,ball:true}].sort((a,b)=>a.e.z-b.e.z);
+  const all=[...G.defs.map(d=>({e:d,team:TEAMS.ravens,ball:false})),...G.blk.map(b=>({e:b,team:TEAMS.comets,ball:false})),{e:p,team:TEAMS.comets,ball:true}].sort((a,b)=>a.e.z-b.e.z);
   for(const {e,team,ball} of all){if(!e.cur)tickPose(e,0);const X=SX(e.x);if(X<-120||X>W+120)continue;
     drawPlayer(ctx,{x:X,groundY:SY(e.z),scale:sc,face:e.face,p:e.cur,team,number:e.num,rot:e.rot,ball,alpha:e===p&&p.inv>0&&p.juke<=0?.75:1})}
   ctx.font=`400 ${Math.round(Math.max(15,ppy*.55))}px Graduate, serif`;ctx.lineWidth=4;ctx.strokeStyle='#000a';
