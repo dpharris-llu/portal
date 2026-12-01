@@ -104,7 +104,19 @@ export default function KnowledgePage() {
           {sources === null ? (
             <p className="small muted">Loading…</p>
           ) : shown.length === 0 ? (
-            <p className="small muted">{sources.length ? "Nothing matches." : "Nothing kept yet. Add to it in Discover."}</p>
+            sources.length ? (
+              <p className="small muted">Nothing matches.</p>
+            ) : (
+              // An empty Body of Knowledge: a researcher's best first step is their own work.
+              <div className="notice stack" style={{ gap: 8, margin: 0 }}>
+                <strong>Start with your own work</strong>
+                <span className="small">Bring in your publications by name or ORCID iD, your papers and files, or your Zotero or EndNote library. They&apos;re read for you, and you confirm what to keep: every talk can then cite your own work.</span>
+                <span className="row" style={{ gap: 8 }}>
+                  <Link href="/discover/ingest" className="button small primary">Bring in your body of work</Link>
+                  <Link href="/discover" className="button small">Or find evidence</Link>
+                </span>
+              </div>
+            )
           ) : (
             <div className="list-card">
               {shown.map((s) => (

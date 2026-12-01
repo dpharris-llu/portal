@@ -48,6 +48,13 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M9 12h7M9 16h7M9 8h3" />
     </>
   ),
+  // Your body of work: your own papers.
+  work: (
+    <>
+      <path d="M6 3h9l5 5v13H6z" />
+      <path d="M9 12h7M9 16h7M9 8h3" />
+    </>
+  ),
   thought: (
     <>
       <path d="M9 18h6M10 21h4" />

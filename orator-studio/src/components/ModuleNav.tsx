@@ -23,9 +23,10 @@ export const MODULES: { key: ModuleKey; name: string; href: string; job: string 
   { key: "engage", name: "Engage", href: "/engage", job: "Present your talk with the room taking part" },
   { key: "curate", name: "Curate", href: "/curate", job: "Discover sources, keep your Body of Knowledge, and gather your Library" },
 ];
-/** The three parts of Curate, each its own page. */
+/** The parts of Curate, each its own page. Your body of work has its own door (it had been a link inside Discover). */
 export const CURATE_PARTS: { key: string; name: string; href: string; job: string }[] = [
-  { key: "discover", name: "Discover", href: "/discover", job: "Find evidence in trusted databases, add your own, or bring in your body of work" },
+  { key: "discover", name: "Discover", href: "/discover", job: "Find evidence in trusted databases, or add your own files, web pages, figures and knowledge" },
+  { key: "work", name: "Your body of work", href: "/discover/ingest", job: "Bring in your own publications (by name or ORCID iD), papers and files, and your reference library, ready to cite in every talk" },
   { key: "knowledge", name: "Body of Knowledge", href: "/knowledge", job: "Your sources and the facts drawn from them, checked and kept for every talk" },
   { key: "library", name: "Library", href: "/library", job: "Images, files, links and videos to show" },
   { key: "live", name: "Live data", href: "/curate/live", job: "Feeds a page can show and keep current, such as a weather forecast" },
