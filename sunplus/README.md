@@ -26,15 +26,13 @@ npx serve out
 
 ## What to try
 
-The bar at the top of every screen controls the demo:
-
-| Control | What it shows |
+| Where | What it shows |
 |---|---|
-| **Site** | Three fictional installations: a 320-bed teaching hospital in Manila (PHP, PhilHealth/DOH), a 90-bed district hospital in Kisii, Kenya (KES, DHIS2) and a 12-bed clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer modules). It is the same product at three sizes. |
-| **Role** | Twelve roles. Opening a screen outside your role shows "Access denied", and the attempt is written to the audit trail. |
-| **Language** | English, French, Spanish, Portuguese, Filipino and Kiswahili, plus an Arabic preview that shows the layout mirroring right-to-left. Coverage per language is under **Settings → Languages**. |
-| **Show amounts in** | Each transaction's own currency, or everything converted to the site's base currency. |
-| **Hospital server / Internet** pills | Click either to simulate losing that link. Work continues. Changes queue in the outbox (**Sync & offline**) and sync when the link returns. |
+| **Search box** (or press `/` or Ctrl+K anywhere) | Find any patient by name, MRN, phone or ID, or jump to any screen. Recently opened patients appear as chips in the header and at the top of search. |
+| **Connection indicator** (top right) | One status for the hospital server, the internet and the outbox. Open it to switch either link off: work continues, and changes queue and sync when the link returns. |
+| **User menu** (your name, top right) | Language (six languages plus an Arabic right-to-left preview), currency display, Day/Night theme, table density. Under **Demo controls**: the site and the role. |
+| **Site** (demo controls) | Three fictional installations: a 320-bed teaching hospital in Manila (PHP, PhilHealth/DOH), a 90-bed district hospital in Kisii, Kenya (KES, DHIS2), and a 12-bed clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer modules). |
+| **Role** (demo controls) | Twelve roles. Each sees its own workspace: its everyday screens pinned under "Your work", and only the areas its role allows. On a phone, its top screens sit in the bottom bar. |
 
 The dashboard lists a short guided tour.
 

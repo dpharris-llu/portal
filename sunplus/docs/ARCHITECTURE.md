@@ -54,7 +54,7 @@ Solid lines must work for the hospital to operate. Dotted lines may be down for 
 1. **The hospital loses the internet.** Nothing clinical or financial stops: the server is on the LAN. Only outbound items queue: claims, DHIS2 submissions, telemedicine referrals, SMS and backups.
 2. **A device loses the hospital server.** Examples are a tablet at an outreach camp, a ward PC whose network switch has failed, or a server restart. The device keeps a local replica of the data it needs (the patient list, the day's worklist, reference data) and an **outbox** of changes. When it reconnects, the outbox syncs.
 
-The prototype shows both tiers. The two pills at the top of every screen simulate losing the hospital server and losing the internet. The **Sync & offline** screen shows the outbox and the merge rules.
+The prototype shows both tiers. The connection indicator at the top right of every screen opens two switches that simulate losing the hospital server and losing the internet. The **Sync & offline** screen shows the outbox and the merge rules.
 
 ### Sync and merge rules
 

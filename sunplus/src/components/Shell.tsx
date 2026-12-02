@@ -88,13 +88,19 @@ export function Shell({ children }: { children: ReactNode }) {
   }, []);
 
   // Workspace: only what the role can open, in this site's modules.
-  const groups = NAV.filter((g) => app.site.modules.includes(g.module))
+  const allowedGroups = NAV.filter((g) => app.site.modules.includes(g.module))
     .map((g) => ({ ...g, items: g.items.filter((it) => can(app.role, it.area)) }))
     .filter((g) => g.items.length);
   const byHref = new Map(allItems().map((it) => [it.href, it]));
   const favourites = (ROLE_FAVOURITES[app.role] ?? [])
     .map((h) => byHref.get(h))
-    .filter((it): it is NavItem => !!it && groups.some((g) => g.items.includes(it)));
+    .filter((it): it is NavItem => !!it && allowedGroups.some((g) => g.items.includes(it)));
+  // Pinned screens appear once, under "Your work", not again in their group.
+  const groups = allowedGroups
+    .map((g) => ({ ...g, items: g.items.filter((it) => !favourites.includes(it)) }))
+    .filter((g) => g.items.length);
+  // Phone bar: search already covers patient search.
+  const barItems = favourites.filter((it) => it.href !== "/patients/").slice(0, 3);
 
   const recent = app.recent
     .filter((r) => r.siteId === app.siteId)
@@ -157,7 +163,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
           <button className="searchbox" onClick={() => setPalette(true)} aria-label={t("shell.search")}>
             <Icon name="search" />
-            <span className="grow">{t("shell.searchPlaceholder")}</span>
+            <span className="grow ellipsis">{t("shell.searchPlaceholder")}</span>
             <kbd>/</kbd>
           </button>
 
@@ -273,7 +279,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* Phone: the role's everyday screens one tap away. */}
       <nav className="bottombar" aria-label={t("shell.yourWork")}>
-        {favourites.slice(0, 3).map((it) => (
+        {barItems.map((it) => (
           <Link key={it.href} href={it.href} className={isActive(path, it.href) ? "active" : ""}>
             <Icon name={it.icon} size={22} />
             <span>{t(it.key)}</span>
