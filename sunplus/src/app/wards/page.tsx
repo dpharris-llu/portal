@@ -1,14 +1,35 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/store";
 import { Badge, Bar, Button, Card, Field, Grid, Screen, Stat, Tabs } from "@/components/ui";
 import { chartHref, useAllPatients } from "@/data/hooks";
 import { doctors, fullName } from "@/data/people";
 import { ICD10, icdLabel, localPrice } from "@/data/reference";
-import { TODAY } from "@/data/rng";
-import { useBeds, wards, type AdtEvent, type Bed } from "@/data/inpatient";
+import { TODAY, rng } from "@/data/rng";
+import { baselineVitals, news2, useBeds, wards, type AdtEvent, type Bed } from "@/data/inpatient";
+import type { Patient } from "@/data/people";
+import { Icon } from "@/components/icons";
+
+type Filter = "all" | Bed["status"];
+
+interface BedInfo {
+  p?: Patient;
+  los: number;
+  news: number;
+  isolation: boolean;
+  dischargeToday: boolean;
+  attention: boolean;
+}
+
+/** Days since admission, counted against the prototype's fixed "today". */
+function daysIn(admittedAt?: string): number {
+  return admittedAt ? Math.max(1, Math.round((Date.parse(`${TODAY}T12:00:00Z`) - Date.parse(admittedAt)) / 86400000)) : 0;
+}
+
+// Blocked beds get a hatched pattern so status never depends on colour alone.
+const HATCH: CSSProperties = { backgroundImage: "repeating-linear-gradient(135deg, transparent 0 6px, var(--border) 6px 8px)" };
 
 /** Bed board and admission / transfer / discharge (ADT). */
 export default function WardsPage() {
@@ -20,6 +41,9 @@ export default function WardsPage() {
   const [wardId, setWardId] = useState(ws[0].id);
   const ward = ws.find((w) => w.id === wardId) ?? ws[0];
   const [sel, setSel] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [attentionOnly, setAttentionOnly] = useState(false);
   const bed = beds.find((b) => b.id === sel && b.wardId === ward.id);
 
   const count = (bs: Bed[], s: Bed["status"]) => bs.filter((b) => b.status === s).length;
@@ -32,6 +56,50 @@ export default function WardsPage() {
 
   const record = (e: Omit<AdtEvent, "siteId" | "at">, summary: string) => {
     app.save<AdtEvent>("adt", { ...e, siteId: app.siteId, at: new Date().toISOString() }, { kind: "ADT", summary });
+  };
+
+  // Flags shown on each occupied bed: early-warning score, isolation, planned discharge.
+  const info = useMemo(() => {
+    const m = new Map<string, BedInfo>();
+    for (const b of wardBeds) {
+      const p = b.patientId ? allPatients.find((x) => x.id === b.patientId) : undefined;
+      const vs = b.patientId ? baselineVitals(b.patientId) : [];
+      const news = vs.length ? news2(vs[vs.length - 1]).score : 0;
+      const los = daysIn(b.admittedAt);
+      const isolation = b.dx === "A15.0";
+      const dischargeToday = !!p && los >= 2 && rng(`dc-${b.id}`)() < 0.15;
+      m.set(b.id, { p, los, news, isolation, dischargeToday, attention: b.status === "occupied" && (news >= 5 || isolation || dischargeToday) });
+    }
+    return m;
+  }, [wardBeds, allPatients]);
+
+  const norm = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const shown = wardBeds.filter((b) => {
+    const i = info.get(b.id)!;
+    if (filter !== "all" && b.status !== filter) return false;
+    if (attentionOnly && !i.attention) return false;
+    const n = norm(q.trim());
+    if (n && !norm(`${b.label} ${i.p ? fullName(i.p) : ""} ${i.p?.mrn ?? ""}`).includes(n)) return false;
+    return true;
+  });
+  const attentionN = wardBeds.filter((b) => info.get(b.id)!.attention).length;
+
+  // Discharge with a short window to undo a mistaken tap.
+  const discharge = (b: Bed) => {
+    const name = pName(b.patientId);
+    record({ action: "discharge", bedId: b.id, patientId: b.patientId }, `${t("ward.discharge")}: ${name} (${b.label})`);
+    const snapshot = { ...b };
+    app.toast(t("wardx.discharged", { name, bed: b.label }), "ok", {
+      label: t("c.undo"),
+      run: () => {
+        // Re-admit with the original admission time; recorded as a correction, never deleted.
+        app.save<AdtEvent>(
+          "adt",
+          { action: "admit", bedId: snapshot.id, patientId: snapshot.patientId, dx: snapshot.dx, doctor: snapshot.doctor, siteId: app.siteId, at: snapshot.admittedAt ?? new Date().toISOString() },
+          { kind: "ADT correction", summary: t("wardx.undone", { name, bed: snapshot.label }) },
+        );
+      },
+    }, 8000);
   };
 
   return (
@@ -67,25 +135,62 @@ export default function WardsPage() {
           <div style={{ marginBlockEnd: 12 }}>
             <Bar value={count(wardBeds, "occupied")} max={wardBeds.length} tone={count(wardBeds, "occupied") / wardBeds.length > 0.9 ? "bad" : undefined} />
           </div>
-          <div className="board">
-            {wardBeds.map((b) => (
-              <button
-                key={b.id}
-                className={`bed ${b.status === "occupied" ? "" : b.status}`}
-                onClick={() => setSel(b.id)}
-                style={sel === b.id ? { outline: "2px solid var(--brand)", outlineOffset: 1 } : undefined}
-              >
-                <b>{b.label}</b>
-                {b.status === "occupied" ? (
-                  <>
-                    <span>{pName(b.patientId)}</span>
-                    <div className="muted">{b.dx ? icdLabel(b.dx, app.lang) : ""}</div>
-                  </>
-                ) : (
-                  <span className="muted">{t(`ward.st.${b.status}`)}</span>
-                )}
+          <div className="stack" style={{ gap: 8, marginBlockEnd: 12 }}>
+            <input className="input" type="search" placeholder={t("wardx.search")} aria-label={t("wardx.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+            <div className="row" role="group" aria-label={t("c.filter")}>
+              {(["all", "occupied", "free", "clean", "blocked"] as const).map((f) => (
+                <button key={f} className={`btn small ${filter === f ? "primary" : ""}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                  {f === "all" ? t("c.all") : t(`ward.st.${f}`)} · {f === "all" ? wardBeds.length : count(wardBeds, f)}
+                </button>
+              ))}
+              <button className={`btn small ${attentionOnly ? "primary" : ""}`} aria-pressed={attentionOnly} onClick={() => setAttentionOnly((x) => !x)}>
+                <Icon name="alert" size={14} /> {t("wardx.attention")} · {attentionN}
               </button>
-            ))}
+            </div>
+          </div>
+          {shown.length === 0 ? <p className="muted">{t("wardx.noMatch")}</p> : null}
+          <div className="board" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))" }}>
+            {shown.map((b) => {
+              const i = info.get(b.id)!;
+              const label = t(`ward.st.${b.status}`);
+              return (
+                <button
+                  key={b.id}
+                  className={`bed ${b.status === "occupied" ? "" : b.status}`}
+                  onClick={() => setSel(b.id)}
+                  aria-pressed={sel === b.id}
+                  aria-label={`${b.label}, ${label}${i.p ? `, ${fullName(i.p)}` : ""}`}
+                  style={{
+                    minHeight: 92, display: "flex", flexDirection: "column", gap: 2, color: "var(--text)",
+                    ...(b.status === "blocked" ? HATCH : {}),
+                    ...(sel === b.id ? { outline: "2px solid var(--brand)", outlineOffset: 1 } : {}),
+                    ...(b.status === "occupied" && i.news >= 7 ? { borderColor: "var(--bad)", borderWidth: 2 } : {}),
+                  }}
+                >
+                  <span className="spread" style={{ width: "100%" }}>
+                    <b style={{ display: "inline" }}>{b.label}</b>
+                    <span className="small muted">{b.status === "occupied" ? t("wardx.day", { n: i.los }) : label}</span>
+                  </span>
+                  {b.status === "occupied" && i.p ? (
+                    <>
+                      <span style={{ fontWeight: 600 }}>{fullName(i.p)}</span>
+                      <span className="small muted">{i.p.sex === "F" ? t("c.female") : t("c.male")} · {t("c.years", { n: i.p.age })}</span>
+                      <span className="small muted" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>{b.dx ? icdLabel(b.dx, app.lang) : ""}</span>
+                      <span className="row" style={{ gap: 4, marginBlockStart: 2 }}>
+                        {i.news >= 5 ? <Badge tone={i.news >= 7 ? "bad" : "warn"}><Icon name="alert" size={11} /> NEWS2 {i.news}</Badge> : null}
+                        {i.p.allergies.length ? <Badge tone="bad">⚠ {t("wardx.allergy")}</Badge> : null}
+                        {i.isolation ? <Badge tone="info"><Icon name="shield" size={11} /> {t("wardx.isolation")}</Badge> : null}
+                        {i.dischargeToday ? <Badge tone="ok"><Icon name="check" size={11} /> {t("wardx.dischargeToday")}</Badge> : null}
+                      </span>
+                    </>
+                  ) : b.status === "clean" ? (
+                    <span className="small" style={{ color: "var(--warn)" }}><Icon name="clock" size={12} /> {label}</span>
+                  ) : b.status === "free" ? (
+                    <span className="small" style={{ color: "var(--ok)" }}>+ {t("ward.admit")}</span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         </Card>
 
@@ -95,6 +200,7 @@ export default function WardsPage() {
           beds={beds}
           pName={pName}
           record={record}
+          onDischarge={discharge}
           occupiedIds={new Set(beds.filter((b) => b.patientId).map((b) => b.patientId!))}
         />
       </Grid>
@@ -102,11 +208,12 @@ export default function WardsPage() {
   );
 }
 
-function BedPanel({ bed, beds, pName, record, occupiedIds }: {
+function BedPanel({ bed, beds, pName, record, onDischarge, occupiedIds }: {
   bed?: Bed;
   beds: Bed[];
   pName: (id?: string) => string;
   record: (e: Omit<AdtEvent, "siteId" | "at">, summary: string) => void;
+  onDischarge: (b: Bed) => void;
   occupiedIds: Set<string>;
 }) {
   const app = useApp();
@@ -162,7 +269,7 @@ function BedPanel({ bed, beds, pName, record, occupiedIds }: {
               <Button disabled={!toBed} onClick={() => record({ action: "transfer", bedId: bed.id, toBedId: toBed, patientId: bed.patientId }, `${t("ward.transfer")}: ${pName(bed.patientId)} ${bed.label} → ${beds.find((b) => b.id === toBed)?.label}`)}>
                 {t("ward.transfer")}
               </Button>
-              <Button variant="danger" onClick={() => record({ action: "discharge", bedId: bed.id, patientId: bed.patientId }, `${t("ward.discharge")}: ${pName(bed.patientId)} (${bed.label})`)}>
+              <Button variant="danger" onClick={() => onDischarge(bed)}>
                 {t("ward.discharge")}
               </Button>
             </div>
