@@ -75,6 +75,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .rhead h2{font:400 clamp(24px,4vw,32px)/1.05 Graduate,serif;color:var(--gold);margin:0}
 .rhead .tabs{margin:0}.rhead .x{margin-left:auto;min-height:38px;padding:0 16px}
 .roster .bk{width:min(1200px,100%)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;margin-right:7px;vertical-align:-1px}
+.mini{min-height:34px;padding:0 12px;font:700 14px Archivo,sans-serif;border-radius:8px}
+.rtab .you{font:700 11px Archivo,sans-serif;background:#1f3c8f;color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px}
+.rtab .next{font-weight:700;color:var(--gold)}.rtab .dim{color:var(--dim)}.rtab .pay{color:#bfe3c8}
+.rtab.lg td{padding:6px 8px;font-size:15px}.rtab.lg th{padding:4px 8px}
+.dr{display:grid;grid-template-columns:110px minmax(0,1fr) 150px;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #ffffff10}
+.dr .dl{font:400 14px Graduate,serif;color:var(--gold)}.dr .dk{font:600 12px Archivo,sans-serif;color:var(--dim);white-space:nowrap}
+.dr select{font:500 14px Archivo,sans-serif;background:#163626;color:var(--ink);border:1px solid #2d5a40;border-radius:7px;min-height:34px;padding:0 6px;width:100%}
+@media(max-width:600px){.dr{grid-template-columns:80px minmax(0,1fr)}.dr .dk{display:none}}
 .rnote{color:var(--dim);font-size:14px;margin:0 0 8px}
 .rgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
 .rgrid h3{font:400 18px Graduate,serif;margin:4px 0;color:var(--ink)}
@@ -106,34 +115,39 @@ kbd{font:600 13px Archivo,sans-serif;background:#1c3125;border:1px solid var(--e
   <button class="snd" id="snd" aria-pressed="true">Sound on</button>
   <button class="juke" id="juke" aria-label="Juke"><span>JUKE</span></button>
   <div class="book" id="book" hidden><div class="bk">
-    <div class="bh"><h2 id="bDown">1st &amp; 10</h2><span id="bSpot"></span><button class="rbtn" id="rosterBtn">Rosters</button></div>
+    <div class="bh"><h2 id="bDown">1st &amp; 10</h2><span id="bSpot"></span><button class="rbtn" id="rosterBtn">Front office</button></div>
     <p class="last" id="bLast"></p>
     <div class="tabs" id="tabs" role="group" aria-label="Formation"></div>
     <div class="plays" id="plays"></div>
   </div></div>
   <div class="book roster" id="roster" hidden><div class="bk">
-    <div class="rhead"><h2>Rosters</h2><div class="tabs" id="rTeams" role="group" aria-label="Team"></div><button class="x" id="rClose">Playbook</button></div>
-    <p class="rnote" id="rNote"></p>
-    <div class="rgrid" id="rBody"></div>
+    <div class="rhead"><h2>Front office</h2><div class="tabs" id="foTabs" role="group" aria-label="Section"></div><button class="x" id="rClose">Playbook</button></div>
+    <div id="foBody"></div>
   </div></div>
   <div class="card" id="card" hidden><div>
     <h2 id="cTitle">Gridiron Dash</h2>
     <div class="big" id="cBig" hidden></div>
-    <p id="cText">Run the ball past the Ravens defense. Your blockers will take on defenders; stay behind them, and juke to slip a tackle.</p>
+    <p id="cText">Move the ball against the defense. Your blockers will take on defenders; stay behind them, and juke to slip a tackle.</p>
     <button id="cBtn">Snap the ball</button>
   </div></div>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <marker id="ah" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#e8efe9"/></marker>
   <marker id="ahh" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#ffc83d"/></marker></defs></svg>
-<p class="keys">Switch formation with <kbd>←</kbd><kbd>→</kbd>, call a play with <kbd>1</kbd>–<kbd>6</kbd> or a click, see rosters with <kbd>R</kbd>. On Freelance, steer with <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and juke with <kbd>Space</kbd>. Mute with <kbd>M</kbd>.</p>
+<p class="keys">Switch formation with <kbd>←</kbd><kbd>→</kbd>, call a play with <kbd>1</kbd>–<kbd>6</kbd> or a click, open the front office with <kbd>R</kbd>. On Freelance, steer with <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and juke with <kbd>Space</kbd>. Mute with <kbd>M</kbd>.</p>
 
 <script>
 {
 // ---------- sprite ----------
 const TEAMS={
   comets:{name:'Comets',jersey:'#1f3c8f',pants:'#e9e4d6',helmet:'#1f3c8f',trim:'#ff7a1a',num:'#ffffff'},
-  ravens:{name:'Ravens',jersey:'#2b2533',pants:'#6b4fa0',helmet:'#2b2533',trim:'#b79cff',num:'#d9ccff'}};
+  ravens:{name:'Ravens',jersey:'#2b2533',pants:'#6b4fa0',helmet:'#2b2533',trim:'#b79cff',num:'#d9ccff'},
+  foxes:{name:'Foxes',jersey:'#c2410c',pants:'#f5efe0',helmet:'#c2410c',trim:'#1c1917',num:'#ffffff'},
+  sharks:{name:'Sharks',jersey:'#0e7490',pants:'#d6d3d1',helmet:'#164e63',trim:'#e2e8f0',num:'#ffffff'},
+  bison:{name:'Bison',jersey:'#6b3e1f',pants:'#e7c98f',helmet:'#4a2a14',trim:'#f2d27a',num:'#f2d27a'},
+  owls:{name:'Owls',jersey:'#efeee8',pants:'#3b3f46',helmet:'#3b3f46',trim:'#d4a017',num:'#1e293b'},
+  mustangs:{name:'Mustangs',jersey:'#9f1239',pants:'#f8fafc',helmet:'#9f1239',trim:'#fbbf24',num:'#ffffff'},
+  thunder:{name:'Thunder',jersey:'#facc15',pants:'#1f2937',helmet:'#1f2937',trim:'#1f2937',num:'#111827'}};
 const L={thigh:20,shin:20,upper:15,fore:14,torso:30,hipH:42};
 const lerp=(a,b,u)=>a+(b-a)*u;
 const ease=u=>u<.5?2*u*u:1-((-2*u+2)**2)/2;
@@ -316,19 +330,6 @@ function seeded(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t
 function hashStr(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 // Overall is scaled so an average starter is about 68 at every position.
 function overall(pos,r){const w=POS[pos].o;let s=0,m=0,n=0;for(const k in w){s+=r[k]*w[k];m+=POS[pos].r[k][0]*w[k];n+=w[k]}return clamp(Math.round(68+(s-m)/n*1.5),25,99)}
-function makeTeam(key){const T=TEAMS[key],rng=seeded(hashStr(key)),gauss=()=>(rng()+rng()+rng()-1.5)*2,pick=a=>a[Math.floor(rng()*a.length)];
-  const used=new Set();T.players=[];
-  for(const [pos,n] of Object.entries(ROSTER_SIZE))for(let i=0;i<n;i++){
-    const r={},tier=gauss()*.6;  // a player is a bit better or worse across the board, plus his own strengths
-    for(const [k,[m,s]] of Object.entries(POS[pos].r))r[k]=Math.round(Math.max(20,Math.min(99,m+s*(tier+gauss()*.8))));
-    const rg=NUMS[pos];let num=0;
-    for(let t=0;t<300&&(!num||used.has(num));t++){const j=Math.floor(rng()*rg.length/2)*2;num=rg[j]+Math.floor(rng()*(rg[j+1]-rg[j]+1))}
-    used.add(num);T.players.push({id:`${key}-${T.players.length}`,first:pick(FIRST),last:pick(LAST),pos,num,r,ovr:overall(pos,r)})}
-  depthChart(T);return T}
-// Starters: the best player at each position, until there's a depth chart to set.
-function depthChart(T){const by=p=>T.players.filter(x=>x.pos===p).sort((a,b)=>b.ovr-a.ovr),ol=by('OL'),wr=by('WR'),te=by('TE');
-  T.slot={QB:by('QB')[0],RB:by('RB')[0],FB:by('FB')[0],TE:te[0],T2:te[1],X:wr[0],Z:wr[1],S:wr[2],LT:ol[0],RT:ol[1],LG:ol[2],RG:ol[3],C:ol[4]};
-  T.dslot={DL:by('DL'),LB:by('LB'),CB:by('CB'),FS:by('S')}}
 const rt=(e,k)=>e&&e.pl&&e.pl.r[k]!=null?e.pl.r[k]:50;   // a player's rating, 50 if he doesn't have it
 const spdOf=pl=>5.6+pl.r.spd*.04;                        // 80 speed = 8.8 yards a second
 const agiK=e=>.7+rt(e,'agi')*.006;                       // acceleration for ball carriers and receivers
@@ -337,7 +338,76 @@ const blkPow=e=>e.pl&&e.pl.r.blk!=null?e.pl.r.blk:rt(e,'str')*.8;
 const shedPow=(d,pass)=>d.pl&&d.pl.r.rsh!=null?(pass?.6:.5)*d.pl.r.rsh+(pass?.4:.5)*d.pl.r.str:rt(d,'str')*.9;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const pname=e=>e&&e.pl?`#${e.num} ${e.pl.last}`:`#${e?e.num:''}`;
-G.oT=makeTeam('comets');G.dT=makeTeam('ravens');
+// ---------- the league: 8 teams built by a draft under the same budget ----------
+const LEAGUE_KEYS=['comets','ravens','foxes','sharks','bison','owls','mustangs','thunder'];
+const STARTERS={QB:1,RB:1,FB:1,WR:3,TE:2,OL:5,DL:5,LB:3,CB:2,S:2};
+const POOL_EXTRA={QB:4,RB:6,FB:3,WR:10,TE:5,OL:14,DL:10,LB:8,CB:8,S:6};  // left over after the draft: free agents
+const PAYW={QB:1.8,RB:.9,FB:.5,WR:1.1,TE:.8,OL:.9,DL:1,LB:.8,CB:1,S:.8};   // what teams pay for each position
+const CAP=100,MIN_SAL=.5,SAVE_KEY='gridiron-league-v1';
+const salaryOf=p=>Math.round((MIN_SAL+Math.max(0,p.ovr-52)**2*.008*PAYW[p.pos])*10)/10;  // $ millions
+const payroll=T=>Math.round(T.players.reduce((s,p)=>s+p.sal,0)*10)/10;
+const money=v=>`$${v.toFixed(1)}M`;
+const LG={seed:0,you:'comets',opp:'ravens',fa:[]};
+function genPlayer(rng,pos,id){const gauss=()=>(rng()+rng()+rng()-1.5)*2,pick=a=>a[Math.floor(rng()*a.length)];
+  const r={},tier=gauss()*.6;  // a player is a bit better or worse across the board, plus his own strengths
+  for(const [k,[m,s]] of Object.entries(POS[pos].r))r[k]=Math.round(clamp(m+s*(tier+gauss()*.8),20,99));
+  const p={id,first:pick(FIRST),last:pick(LAST),pos,num:0,r};p.ovr=overall(pos,r);p.sal=salaryOf(p);return p}
+function giveNumber(T,p,rng){const used=new Set(T.players.map(q=>q.num)),rg=NUMS[p.pos];let n=0;
+  for(let t=0;t<300&&(!n||used.has(n));t++){const j=Math.floor(rng()*rg.length/2)*2;n=rg[j]+Math.floor(rng()*(rg[j+1]-rg[j]+1))}
+  for(let k=1;used.has(n)&&k<100;k++)n=k;p.num=n}
+// Every team drafts from one pool of players with the same budget. Some spend big on stars, some spread it out.
+function makeLeague(seed){const rng=seeded(seed);let n=0;const pool=[];
+  for(const pos in ROSTER_SIZE)for(let i=0;i<ROSTER_SIZE[pos]*8+POOL_EXTRA[pos];i++)pool.push(genPlayer(rng,pos,'p'+n++));
+  const teams=LEAGUE_KEYS.map(k=>({key:k,players:[],thrift:.15+rng()*.55}));
+  for(let i=teams.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[teams[i],teams[j]]=[teams[j],teams[i]]}
+  const size=Object.values(ROSTER_SIZE).reduce((a,b)=>a+b,0);
+  for(let round=0;round<size;round++)for(const t of round%2?[...teams].reverse():teams){
+    const cnt=c=>t.players.filter(p=>p.pos===c).length;
+    // keep enough money back to fill every other open spot with the cheapest players still available
+    // (priced at the average of the cheap players the whole league still needs at that position, since other teams want them too)
+    const low={};let reserve=0;
+    for(const pos in ROSTER_SIZE){const need=ROSTER_SIZE[pos]-cnt(pos);if(need<=0)continue;
+      const all=teams.reduce((n,u)=>n+Math.max(0,ROSTER_SIZE[pos]-u.players.filter(p=>p.pos===pos).length),0);
+      const sals=pool.filter(p=>p.pos===pos).map(p=>p.sal).sort((a,b)=>a-b);const k=Math.min(sals.length,all);low[pos]=sals.slice(0,k).reduce((a,b)=>a+b,0)/k;reserve+=need*low[pos]}
+    let best=null,bs=-1e9,cheap=null;
+    for(const p of pool){const c=cnt(p.pos);if(c>=ROSTER_SIZE[p.pos])continue;
+      if(!cheap||p.sal<cheap.sal)cheap=p;if(p.sal>CAP-payroll(t)-(reserve-low[p.pos])+.001)continue;
+      const s=p.ovr+(c<STARTERS[p.pos]?10:0)-t.thrift*p.sal+rng()*4;if(s>bs){bs=s;best=p}}
+    const p=best||cheap;pool.splice(pool.indexOf(p),1);giveNumber(t,p,rng);t.players.push(p)}
+  // anyone still over the budget trades down: swap the player whose replacement costs the least rating per dollar saved
+  for(const t of teams)while(payroll(t)>CAP){let sw=null,bv=1e9;
+    for(const p of t.players){const rank=t.players.filter(q=>q.pos===p.pos&&q.ovr>p.ovr).length,w=rank<STARTERS[p.pos]?10:1;
+      for(const f of pool){if(f.pos!==p.pos||f.sal>=p.sal)continue;const v=(Math.max(0,p.ovr-f.ovr)+1)*w/Math.min(1.5,p.sal-f.sal);if(v<bv){bv=v;sw=[p,f]}}}
+    if(!sw)break;const [p,f]=sw;f.num=p.num;t.players[t.players.indexOf(p)]=f;pool[pool.indexOf(f)]=p;p.num=0}
+  LG.seed=seed;LG.fa=pool;LG.opp='ravens';
+  for(const t of teams){const T=TEAMS[t.key];T.players=t.players;autoDepth(T)}}
+// Depth chart: who lines up in each spot. Offense spots match the formation roles; defense spots are lists.
+const OSLOTS=['QB','RB','FB','X','Z','S','TE','T2','LT','LG','C','RG','RT'],DSLOTS={DL:5,LB:3,CB:2,FS:2};
+const ELIG={QB:['QB'],RB:['RB','FB','WR'],FB:['FB','RB','TE'],X:['WR','TE','RB'],Z:['WR','TE','RB'],S:['WR','TE','RB'],TE:['TE','FB','OL'],T2:['TE','FB','OL'],
+  LT:['OL'],LG:['OL'],C:['OL'],RG:['OL'],RT:['OL'],DL:['DL','LB'],LB:['LB','DL','S'],CB:['CB','S'],FS:['S','CB','LB']};
+const SLOTLABEL={QB:'QB',RB:'RB',FB:'FB',X:'WR (X)',Z:'WR (Z)',S:'Slot WR',TE:'TE',T2:'TE 2',LT:'LT',LG:'LG',C:'C',RG:'RG',RT:'RT',DL:'DL',LB:'LB',CB:'CB',FS:'S'};
+function autoDepth(T){const taken=new Set(),best=(pos)=>{const p=T.players.filter(x=>x.pos===pos&&!taken.has(x.id)).sort((a,b)=>b.ovr-a.ovr)[0];if(p)taken.add(p.id);return p?p.id:null};
+  const d={};for(const s of['QB','RB','FB','X','Z','S','TE','T2','LT','RT','LG','RG','C'])d[s]=best(ELIG[s][0]);
+  for(const k in DSLOTS)d[k]=Array.from({length:DSLOTS[k]},()=>best(ELIG[k][0]));
+  T.depth=d;fixDepth(T)}
+// Fill any empty spot with the best remaining eligible player, then build the lookups the play engine reads.
+function fixDepth(T){const d=T.depth,by=Object.fromEntries(T.players.map(p=>[p.id,p])),used=new Set();
+  const take=(slot,id)=>{if(id&&by[id]&&!used.has(id)&&ELIG[slot].includes(by[id].pos)){used.add(id);return id}return null};
+  for(const s of OSLOTS)d[s]=take(s,d[s]);for(const k in DSLOTS){d[k]=(d[k]||[]).slice(0,DSLOTS[k]);while(d[k].length<DSLOTS[k])d[k].push(null);d[k]=d[k].map(id=>take(k,id))}
+  const fill=s=>{const p=T.players.filter(x=>!used.has(x.id)&&ELIG[s].includes(x.pos)).sort((a,b)=>ELIG[s].indexOf(a.pos)-ELIG[s].indexOf(b.pos)||b.ovr-a.ovr)[0];if(p)used.add(p.id);return p?p.id:null};
+  for(const s of OSLOTS)if(!d[s])d[s]=fill(s);for(const k in DSLOTS)d[k]=d[k].map(id=>id||fill(k));
+  T.slot=Object.fromEntries(OSLOTS.map(s=>[s,by[d[s]]]));T.dslot=Object.fromEntries(Object.keys(DSLOTS).map(k=>[k,d[k].map(id=>by[id])]))}
+function teamRatings(T){const avg=a=>Math.round(a.reduce((s,p)=>s+p.ovr,0)/a.length),o=OSLOTS.filter(s=>s!=='T2'&&s!=='FB').map(s=>T.slot[s]),
+  dd=[...T.dslot.DL.slice(0,4),...T.dslot.LB,...T.dslot.CB,...T.dslot.FS];return{off:avg(o),def:avg(dd),all:avg([...o,...dd])}}
+function saveLeague(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({seed:LG.seed,opp:LG.opp,fa:LG.fa,
+  teams:Object.fromEntries(LEAGUE_KEYS.map(k=>[k,{players:TEAMS[k].players,depth:TEAMS[k].depth}]))}))}catch(e){}}
+function loadLeague(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(d&&d.teams&&LEAGUE_KEYS.every(k=>d.teams[k]&&d.teams[k].players.length)){
+      for(const k of LEAGUE_KEYS){const T=TEAMS[k];T.players=d.teams[k].players;T.depth=d.teams[k].depth||{};fixDepth(T)}
+      Object.assign(LG,{seed:d.seed,opp:LEAGUE_KEYS.includes(d.opp)&&d.opp!==LG.you?d.opp:'ravens',fa:d.fa||[]});return}}catch(e){}
+  makeLeague(20261202);saveLeague()}
+function setTeams(){G.oT=TEAMS[LG.you];G.dT=TEAMS[LG.opp]}
+loadLeague();setTeams();
 
 // ---------- playbook ----------
 // Routes: waypoints [yards downfield, yards toward the middle] from where the receiver lines up.
@@ -455,7 +525,7 @@ function callPlay(i){if(G.state!=='call')return;const P=playsFor(G.tab)[i];if(!P
   $('book').hidden=true;G.state='pre';G.timer=1.3;G.how='';hud()}
 function snap(){const P=G.play;G.state='play';G.pt=0;SFX.play('hut');for(const d of G.def)setPose(d,'sprint');
   if(P.kind==='run'&&P.car==='QB'){G.how='run';setRunLive()}
-  const dc=$('dcall');dc.textContent=`Ravens: ${G.dcall.name}`;dc.title=DCALL_NOTE[G.dcall.name]||'';dc.hidden=false}
+  const dc=$('dcall');dc.textContent=`${G.dT.name}: ${G.dcall.name}`;dc.title=DCALL_NOTE[G.dcall.name]||'';dc.hidden=false}
 function newGame(){Object.assign(G,{score:0,drive:1,down:1,los:35,fd:45,bz:FW/2,last:'',over:null,state:'call',dcall:null,tend:{run:0,pass:0}});lineup();showBook();hud()}
 
 const ord=n=>['1st','2nd','3rd','4th'][n-1];
@@ -565,7 +635,7 @@ function incomplete(why){G.state='dead';G.timer=1.9;SFX.play('incomplete');G.dow
   G.last=`${G.play.name} vs ${G.dcall.name}: ${why.toLowerCase()}, incomplete.`;
   if(G.down>4){end('Turnover on downs',`${why} on fourth down.`);return}
   toast('Incomplete',why);hud()}
-function intercept(d){G.car=d;setPose(d,'celebrate');SFX.play('pick');G.last=`${G.play.name} vs ${G.dcall.name}: intercepted by Ravens ${pname(d)}.`;
+function intercept(d){G.car=d;setPose(d,'celebrate');SFX.play('pick');G.last=`${G.play.name} vs ${G.dcall.name}: intercepted by ${G.dT.name} ${pname(d)}.`;
   end('Intercepted!',`${pname(d)} picked off the pass.`)}
 
 // ---------- offense AI ----------
@@ -737,7 +807,7 @@ function render(dt){
   // turf
   const g=ctx.createLinearGradient(0,top,0,bot);g.addColorStop(0,'#2a7a38');g.addColorStop(1,'#22682f');ctx.fillStyle=g;ctx.fillRect(SX(0),top,SX(120)-SX(0),bot-top);
   ctx.fillStyle='#ffffff0e';for(let x=10;x<110;x+=10)ctx.fillRect(SX(x),top,5*ppy,bot-top);
-  for(const [x0,t] of[[0,TEAMS.comets],[110,TEAMS.ravens]]){ctx.fillStyle=t.jersey;ctx.fillRect(SX(x0),top,10*ppy,bot-top);
+  for(const [x0,t] of[[0,G.oT],[110,G.dT]]){ctx.fillStyle=t.jersey;ctx.fillRect(SX(x0),top,10*ppy,bot-top);
     ctx.save();ctx.translate(SX(x0+5),(top+bot)/2);ctx.rotate(x0?Math.PI/2:-Math.PI/2);ctx.fillStyle=t.trim;ctx.font=`400 ${Math.round(ppy*4.2)}px Graduate, serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t.name.toUpperCase(),0,0);ctx.restore()}
   ctx.strokeStyle='#fffffff0';ctx.fillStyle='#ffffffd8';
   for(let x=10;x<=110;x+=5){ctx.lineWidth=x%50===10?5:2.5;ctx.beginPath();ctx.moveTo(SX(x),top);ctx.lineTo(SX(x),bot);ctx.stroke()}
@@ -760,8 +830,8 @@ function render(dt){
       for(const [x,z] of pts)ctx.lineTo(SX(x),SY(z));ctx.stroke()}ctx.restore()}
   if(b&&b.tgt){ctx.strokeStyle='#ffc83d';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(SX(b.x1),SY(b.z1),ppy*.9,dpy*.9,0,0,Math.PI*2);ctx.stroke()}
   // players, far to near
-  for(const t of G.trail)drawPlayer(ctx,{x:SX(t.x),groundY:SY(t.z),scale:sc,face:t.face,p:t.P,team:TEAMS.comets,number:t.num,alpha:t.a,ghost:true,ball:true});
-  const all=[...G.def.map(e=>({e,team:TEAMS.ravens})),...G.off.map(e=>({e,team:TEAMS.comets}))].sort((a,b2)=>a.e.z-b2.e.z);
+  for(const t of G.trail)drawPlayer(ctx,{x:SX(t.x),groundY:SY(t.z),scale:sc,face:t.face,p:t.P,team:G.oT,number:t.num,alpha:t.a,ghost:true,ball:true});
+  const all=[...G.def.map(e=>({e,team:G.dT})),...G.off.map(e=>({e,team:G.oT}))].sort((a,b2)=>a.e.z-b2.e.z);
   for(const {e,team} of all){if(!e.cur)tickPose(e,0);const X=SX(e.x);if(X<-120||X>W+120)continue;
     drawPlayer(ctx,{x:X,groundY:SY(e.z),scale:sc,face:e.face,p:e.cur,team,number:e.num,rot:e.rot,ball:e===c,alpha:e===c&&e.inv>0&&e.juke<=0?.75:1})}
   if(b){const X=SX(b.x),Y=SY(b.z);ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(X,Y,ppy*.25,dpy*.2,0,0,Math.PI*2);ctx.fill();
@@ -801,23 +871,52 @@ function showBook(){
   if(G.los>=105)G.tab='gl';else if(G.tab==='gl'&&G.los<100)G.tab='gun';
   $('bDown').textContent=downText();
   $('bSpot').textContent=`Ball on ${spotText(G.los)}${G.fd<110?`, first down at ${spotText(G.fd)}`:''}. Drive ${G.drive}.`;
-  $('bLast').textContent=G.last?`Last play · ${G.last}`:'Pick a formation and a play. Your team runs it; the Ravens call their own defense.';
+  $('bLast').textContent=G.last?`Last play · ${G.last}`:`Pick a formation and a play. The ${G.oT.name} run it; the ${G.dT.name} call their own defense.`;
   renderBook();$('book').hidden=false;$('card').hidden=true;$('dcall').hidden=true}
+// ---------- front office: league, rosters, depth chart ----------
 const OCOLS=['spd','agi','str','hnd','rte','blk','acc','arm','vis'],DCOLS=['spd','agi','str','tkl','rsh','cov','hnd'];
-const SLOTNAME={X:'WR',Z:'WR',S:'Slot',T2:'TE 2',TE:'TE'};let rTeam='comets';
-function startsAt(T,p){for(const k in T.slot)if(T.slot[k]===p)return SLOTNAME[k]||k;
-  for(const k in T.dslot){const i=T.dslot[k].indexOf(p);if(i>=0&&i<{DL:4,LB:3,CB:2,FS:2}[k])return k==='FS'?'S':k;if(k==='DL'&&i===4)return'Goal line'}return''}
-function rosterTable(T,order,cols,showSlot){
+const FO={tab:'league',team:'comets'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const swatch=T=>`<i class="sw" style="background:${T.jersey};border-color:${T.trim}"></i>`;
+function startsAt(T,p){for(const s of OSLOTS)if(T.slot[s]===p)return SLOTLABEL[s];
+  for(const k in T.dslot){const i=T.dslot[k].indexOf(p);if(i>=0)return k==='DL'&&i===4?'DL (goal line)':SLOTLABEL[k]}return''}
+function rosterTable(T,order,cols){
   const rows=T.players.filter(p=>order.includes(p.pos)).sort((a,b)=>order.indexOf(a.pos)-order.indexOf(b.pos)||b.ovr-a.ovr);
-  return`<div class="tw"><table class="rtab"><thead><tr><th class="l">Pos</th><th>#</th><th class="l">Name</th>${showSlot?'<th class="l" title="Where he lines up">Starts</th>':''}<th title="Overall rating">OVR</th>${cols.map(k=>`<th title="${RNAME[k]}">${RLAB[k]}</th>`).join('')}</tr></thead><tbody>${
-    rows.map(p=>{const st=startsAt(T,p);return`<tr${st&&st!=='Goal line'?' class="st"':''}><td class="l">${p.pos}</td><td>${p.num}</td><td class="l">${p.first} ${p.last}</td>${showSlot?`<td class="l">${st}</td>`:''}<td class="ov">${p.ovr}</td>${
+  return`<div class="tw"><table class="rtab"><thead><tr><th class="l">Pos</th><th>#</th><th class="l">Name</th><th class="l" title="Where he lines up">Starts</th><th title="Overall rating">OVR</th><th title="Salary this season">Pay</th>${cols.map(k=>`<th title="${RNAME[k]}">${RLAB[k]}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(p=>{const st=startsAt(T,p);return`<tr${st&&!/goal/.test(st)?' class="st"':''}><td class="l">${p.pos}</td><td>${p.num}</td><td class="l">${esc(p.first)} ${esc(p.last)}</td><td class="l">${st}</td><td class="ov">${p.ovr}</td><td class="pay">${money(p.sal)}</td>${
       cols.map(k=>{const v=p.r[k];return v==null?'<td>·</td>':`<td${v>=80?' class="hi"':''}>${v}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>`}
-function renderRoster(){const T=TEAMS[rTeam],avg=a=>Math.round(a.reduce((s,p)=>s+p.ovr,0)/a.length);
-  $('rTeams').innerHTML=['comets','ravens'].map(k=>`<button data-t="${k}" aria-pressed="${k===rTeam}">${TEAMS[k].name}</button>`).join('');
-  $('rNote').textContent=`${T.name}: ${T.players.length} players, average overall ${avg(T.players)}. ${rTeam==='comets'?'Your offense':'Their defense'} is on the field: ${
-    rTeam==='comets'?'starters are the best at each position.':'they line up against you every snap.'} Starters are in white, backups dimmed. Ratings in gold are 80 or better; hover a heading to see what it does.`;
-  $('rBody').innerHTML=`<div><h3>Offense</h3>${rosterTable(T,['QB','RB','FB','WR','TE','OL'],OCOLS,true)}</div><div><h3>Defense</h3>${rosterTable(T,['DL','LB','CB','S'],DCOLS)}</div>`}
-function showRoster(on){if(on&&G.state!=='call')return;$('roster').hidden=!on;$('book').hidden=on;if(on)renderRoster()}
+function capLine(T){const pr=payroll(T);return`Payroll ${money(pr)} of ${money(CAP)} · ${pr<=CAP?`${money(CAP-pr)} under the cap`:`${money(pr-CAP)} over`}`}
+function renderLeague(){
+  const rows=LEAGUE_KEYS.map(k=>{const T=TEAMS[k],R=teamRatings(T),star=[...T.players].sort((a,b)=>b.ovr-a.ovr)[0];return{k,T,R,star}}).sort((a,b)=>b.R.all-a.R.all);
+  return`<p class="rnote">Eight teams drafted from the same pool of players, each with the same ${money(CAP)} budget. Some spent big on stars, some spread it around. Pick who you play next. Their defense lines up against your offense.</p>
+  <div class="tw"><table class="rtab lg"><thead><tr><th class="l">Team</th><th title="Average overall of the starters">Rating</th><th title="Average overall of the offensive starters">Offense</th><th title="Average overall of the defensive starters">Defense</th><th class="l">Best player</th><th>Payroll</th><th></th></tr></thead><tbody>${
+    rows.map(({k,T,R,star})=>`<tr class="st"><td class="l">${swatch(T)}<b>${T.name}</b>${k===LG.you?' <span class="you">You</span>':''}</td><td class="ov">${R.all}</td><td>${R.off}</td><td>${R.def}</td><td class="l">${star.pos} ${esc(star.last)} <span class="dim">${star.ovr}</span></td><td class="pay">${money(payroll(T))}</td><td>${
+      k===LG.you?'':k===LG.opp?'<span class="next">Next opponent</span>':`<button class="mini" data-opp="${k}">Play them</button>`}</td></tr>`).join('')}</tbody></table></div>`}
+function renderRosters(){const T=TEAMS[FO.team];
+  return`<div class="tabs" role="group" aria-label="Team">${LEAGUE_KEYS.map(k=>`<button data-team="${k}" aria-pressed="${k===FO.team}">${swatch(TEAMS[k])}${TEAMS[k].name}</button>`).join('')}</div>
+  <p class="rnote"><b>${T.name}</b>${FO.team===LG.you?' (your team)':''}: ${T.players.length} players. ${capLine(T)}. Starters are in white, backups dimmed. Ratings in gold are 80 or better; hover a heading to see what it does.</p>
+  <div class="rgrid"><div><h3>Offense</h3>${rosterTable(T,['QB','RB','FB','WR','TE','OL'],OCOLS)}</div><div><h3>Defense</h3>${rosterTable(T,['DL','LB','CB','S'],DCOLS)}</div></div>`}
+const KEYR={QB:['acc','arm','vis'],RB:['spd','agi','str'],FB:['blk','str'],X:['spd','hnd','rte'],Z:['spd','hnd','rte'],S:['spd','hnd','rte'],TE:['blk','hnd','rte'],T2:['blk','hnd','rte'],
+  LT:['blk','str'],LG:['blk','str'],C:['blk','str'],RG:['blk','str'],RT:['blk','str'],DL:['rsh','str','tkl'],LB:['tkl','spd','cov'],CB:['cov','spd','agi'],FS:['cov','tkl','spd']};
+function depthRow(T,slot,i){const cur=i==null?T.slot[slot]:T.dslot[slot][i],lab=i==null?SLOTLABEL[slot]:`${SLOTLABEL[slot]} ${i+1}${slot==='DL'&&i===4?' · goal line':''}`;
+  const opts=T.players.filter(p=>ELIG[slot].includes(p.pos)).sort((a,b)=>ELIG[slot].indexOf(a.pos)-ELIG[slot].indexOf(b.pos)||b.ovr-a.ovr)
+    .map(p=>{const st=startsAt(T,p);return`<option value="${p.id}"${p===cur?' selected':''}>${p.pos} #${p.num} ${esc(p.last)} · ${p.ovr}${st&&p!==cur?` (now ${st})`:''}</option>`}).join('');
+  const kr=KEYR[slot].map(k=>`${RLAB[k]} ${cur.r[k]??'·'}`).join(' ');
+  return`<label class="dr"><span class="dl">${lab}</span><select data-slot="${slot}"${i==null?'':` data-i="${i}"`}>${opts}</select><span class="dk">${kr}</span></label>`}
+function renderDepth(){const T=G.oT;
+  return`<p class="rnote">Choose who lines up where for the ${T.name}. Picking someone who already starts somewhere else swaps the two. Players can fill in out of position, but they'll use whatever ratings they have. ${capLine(T)}.</p>
+  <p><button class="mini" id="autoDepth">Start the best players</button></p>
+  <div class="rgrid dgrid"><div><h3>Offense</h3>${OSLOTS.map(s=>depthRow(T,s)).join('')}</div><div><h3>Defense</h3>${Object.keys(DSLOTS).map(k=>Array.from({length:DSLOTS[k]},(_,i)=>depthRow(T,k,i)).join('')).join('')}
+  <p class="rnote">Your defense takes the field when the other team has the ball. That comes with the game clock.</p></div></div>`}
+function renderFO(){
+  $('foTabs').innerHTML=[['league','League'],['rosters','Rosters'],['depth','Depth chart']].map(([k,n])=>`<button data-fo="${k}" aria-pressed="${k===FO.tab}">${n}</button>`).join('');
+  $('foBody').innerHTML=FO.tab==='league'?renderLeague():FO.tab==='rosters'?renderRosters():renderDepth()}
+function setDepth(slot,i,id){const T=G.oT,d=T.depth,cur=i==null?d[slot]:d[slot][i];
+  // whoever had the new player gives up that spot to the old starter, if he's allowed to play it
+  for(const s of OSLOTS)if(d[s]===id)d[s]=ELIG[s].includes(T.players.find(p=>p.id===cur).pos)?cur:null;
+  for(const k in DSLOTS)d[k]=d[k].map(x=>x===id?(ELIG[k].includes(T.players.find(p=>p.id===cur).pos)?cur:null):x);
+  if(i==null)d[slot]=id;else d[slot][i]=id;fixDepth(T);saveLeague();lineup();renderFO()}
+function showFO(on){if(on&&G.state!=='call')return;$('roster').hidden=!on;$('book').hidden=on;if(on){FO.team=FO.team||LG.you;renderFO()}else showBook()}
 function cycleTab(n){const ks=Object.keys(FORMS);G.tab=ks[(ks.indexOf(G.tab)+n+ks.length)%ks.length];renderBook()}
 
 // ---------- input ----------
@@ -826,8 +925,8 @@ addEventListener('keydown',e=>{const k=KEYMAP[e.key]||e.key;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();
   if(e.repeat&&k!==' ')return;
   if(k==='m'||k==='M'){SFX.toggle();syncSnd();return}
-  if(!$('roster').hidden){if(k==='Escape'||k==='r'||k==='R')showRoster(false);return}
-  if(G.state==='call'&&(k==='r'||k==='R')){showRoster(true);return}
+  if(!$('roster').hidden){if(k==='Escape'||k==='r'||k==='R')showFO(false);return}
+  if(G.state==='call'&&(k==='r'||k==='R')){showFO(true);return}
   if(G.state==='call'&&/^[1-6]$/.test(k)){callPlay(+k-1);return}
   if(G.state==='call'&&(k==='ArrowLeft'||k==='ArrowRight')){cycleTab(k==='ArrowLeft'?-1:1);return}
   if(G.state==='over'&&k==='Enter'){newGame();return}
@@ -840,8 +939,13 @@ cv.addEventListener('pointermove',e=>{if(!stick.on)return;const r=cv.getBounding
 for(const ev of['pointerup','pointercancel'])cv.addEventListener(ev,()=>{stick.on=false});
 $('juke').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();humanJuke()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){G.tab=b.dataset.f;renderBook()}});
-$('rosterBtn').onclick=()=>showRoster(true);$('rClose').onclick=()=>showRoster(false);
-$('rTeams').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rTeam=b.dataset.t;renderRoster()}});
+$('rosterBtn').onclick=()=>showFO(true);$('rClose').onclick=()=>showFO(false);
+$('foTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){FO.tab=b.dataset.fo;renderFO()}});
+$('foBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.team){FO.team=b.dataset.team;renderFO()}
+  else if(b.dataset.opp){LG.opp=b.dataset.opp;saveLeague();setTeams();newGame();showFO(true)}
+  else if(b.id==='autoDepth'){autoDepth(G.oT);saveLeague();lineup();renderFO()}});
+$('foBody').addEventListener('change',e=>{const t=e.target;if(t.dataset.slot)setDepth(t.dataset.slot,t.dataset.i==null?null:+t.dataset.i,t.value)});
 $('plays').addEventListener('click',e=>{const b=e.target.closest('.play');if(b)callPlay(+b.dataset.i)});
 const sndBtn=$('snd');
 function syncSnd(){sndBtn.textContent=SFX.on?'Sound on':'Sound off';sndBtn.setAttribute('aria-pressed',SFX.on)}
