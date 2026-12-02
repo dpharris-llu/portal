@@ -127,22 +127,149 @@ export function useBeds(): Bed[] {
 
 // ---------- Medications (MAR) ----------
 
-export interface MarLine { drug: string; dose: string; route: string; times: string[] }
+export interface MarLine {
+  code: string;
+  drug: string;
+  dose: string;
+  route: string;
+  times: string[];
+  /** Needs an independent second check before it is given (insulin, heparin, MgSO4, oxytocin, opioids). */
+  highRisk: boolean;
+  /** Set if the drug conflicts with a recorded allergy: a hard stop on the MAR. */
+  allergyClash?: string;
+}
 
-const ROUTES: Record<string, string> = { capsule: "PO", tablet: "PO", vial: "IV", ampoule: "IM", inhaler: "INH", sachet: "PO", bag: "IV" };
+/** Drugs that need a second nurse's independent check before administration. */
+export const HIGH_RISK = new Set(["INSR", "HEP5K", "MGSO4", "OXY10", "KET50"]);
 
-export function medsFor(patientId: string, dx?: string): MarLine[] {
-  const r = rng(`mar-${patientId}-${dx ?? ""}`);
-  const n = int(r, 2, 4);
-  const set = new Set<string>();
+const ONCE = ["08:00"];
+const BD = ["08:00", "20:00"];
+const TDS = ["06:00", "14:00", "22:00"];
+const QID = ["00:00", "06:00", "12:00", "18:00"];
+
+/** Which allergy (if any) a drug conflicts with. Cross-reactivity rules are simplified. */
+export function allergyConflict(code: string, allergies: string[]): string | undefined {
+  const has = (a: string) => allergies.some((x) => x.toLowerCase().includes(a));
+  if (code === "AMOX500" && has("penicillin")) return "Penicillin";
+  if (code === "ASA75" && has("aspirin")) return "Aspirin";
+  return undefined;
+}
+
+/**
+ * Ward medication schedule for an inpatient, driven by the admitting diagnosis,
+ * the patient's chronic problems, age and allergies. Ketamine and lidocaine
+ * belong to theatre and never appear on a ward chart.
+ */
+export function medsFor(p: { id: string; age: number; allergies: string[]; problems: string[] }, dx?: string): MarLine[] {
+  const r = rng(`mar-${p.id}-${dx ?? ""}`);
+  const child = p.age < 12;
+  const penicillin = p.allergies.some((a) => /penicillin/i.test(a));
   const out: MarLine[] = [];
-  while (out.length < n) {
-    const d = pick(r, DRUGS);
-    if (set.has(d.code)) continue;
-    set.add(d.code);
-    const freq = pick(r, [["08:00"], ["08:00", "20:00"], ["06:00", "14:00", "22:00"], ["06:00", "12:00", "18:00", "24:00"]]);
-    out.push({ drug: d.name, dose: d.form === "bag" ? "1 bag" : `1 ${d.form}`, route: ROUTES[d.form] ?? "PO", times: freq });
+  const add = (code: string, dose: string, route: string, times: string[]) => {
+    if (out.some((l) => l.code === code)) return;
+    const d = DRUGS.find((x) => x.code === code);
+    if (!d) return;
+    const clash = allergyConflict(code, p.allergies);
+    if (clash) return; // never prescribe into a known allergy
+    out.push({ code, drug: d.name, dose, route, times, highRisk: HIGH_RISK.has(code) });
+  };
+  const paracetamol = () => add("PARA500", child ? "15 mg/kg" : "1 g (2 tabs)", "PO", QID);
+  const ceftriaxone = (times = ONCE) => add("CEFT1G", child ? "50 mg/kg" : "1 g", "IV", times);
+
+  switch (dx) {
+    case "J18.9": // pneumonia
+      if (child && !penicillin) add("AMOX500", "40 mg/kg/day in 3 doses", "PO", TDS);
+      else ceftriaxone();
+      paracetamol();
+      break;
+    case "A90": // dengue: fluids and paracetamol, no NSAIDs or aspirin
+      add("NS1L", child ? "per weight, 8-hourly review" : "1 L over 8 h", "IV", TDS);
+      paracetamol();
+      break;
+    case "B50.9": // falciparum malaria
+      add("ART20", child ? "per weight band" : "4 tabs", "PO", BD);
+      paracetamol();
+      break;
+    case "A15.0":
+      add("RHZE", "4 tabs (weight band 55–70 kg)", "PO", ONCE);
+      break;
+    case "N39.0":
+      if (!penicillin && r() < 0.4) add("AMOX500", "500 mg", "PO", TDS);
+      else ceftriaxone();
+      paracetamol();
+      break;
+    case "I50.9":
+      add("FUROS40", "40 mg", "PO", ["08:00", "14:00"]);
+      add("LOS50", "50 mg", "PO", ONCE);
+      break;
+    case "I63.9":
+    case "I21.9":
+      add("ASA75", "75 mg", "PO", ONCE);
+      add("ATOR20", "40 mg (2 tabs)", "PO", ["22:00"]);
+      add("HEP5K", "5,000 IU", "SC", BD);
+      break;
+    case "E11.9":
+      add("MET500", "500 mg", "PO", BD);
+      if (r() < 0.5) add("INSR", "6 units with meals (sliding scale)", "SC", ["07:00", "12:00", "18:00"]);
+      break;
+    case "I10":
+      add("AMLO5", "5 mg", "PO", ONCE);
+      add("LOS50", "50 mg", "PO", ONCE);
+      break;
+    case "K35.8": // appendicectomy
+      ceftriaxone();
+      add("METRO500", "500 mg", "IV", TDS);
+      paracetamol();
+      break;
+    case "K80.2":
+      ceftriaxone();
+      paracetamol();
+      break;
+    case "S72.0":
+      paracetamol();
+      add("HEP5K", "5,000 IU", "SC", BD);
+      break;
+    case "T14.1":
+      if (penicillin) ceftriaxone();
+      else add("AMOX500", "500 mg", "PO", TDS);
+      paracetamol();
+      break;
+    case "A09":
+      add("ORS", child ? "10 mL/kg after each loose stool" : "200 mL after each loose stool", "PO", ["08:00", "12:00", "16:00", "20:00"]);
+      break;
+    case "J45.9":
+      add("SALB100", "2 puffs via spacer", "INH", QID);
+      add("PRED5", child ? "1 mg/kg" : "40 mg (8 tabs)", "PO", ONCE);
+      break;
+    case "O80":
+      add("OXY10", "10 IU", "IM", ["06:00"]);
+      add("FEFOL", "1 tab", "PO", ONCE);
+      paracetamol();
+      break;
+    case "O82":
+      ceftriaxone(["06:00"]);
+      add("OXY10", "10 IU", "IV", ["06:00"]);
+      add("HEP5K", "5,000 IU", "SC", ["20:00"]);
+      paracetamol();
+      break;
+    case "O14.1": // Pritchard regimen maintenance
+      add("MGSO4", "5 g (50%)", "IM", ["02:00", "06:00", "10:00", "14:00", "18:00", "22:00"]);
+      add("NIFED10", "10 mg", "PO", TDS);
+      break;
+    case "Z34.9":
+      add("FEFOL", "1 tab", "PO", ONCE);
+      break;
+    default:
+      paracetamol();
   }
+
+  // Chronic medicines continue in hospital.
+  if (p.problems.includes("B20")) add("TDF3TC", "1 tab", "PO", ONCE);
+  if (p.problems.includes("A15.0")) add("RHZE", "4 tabs (weight band 55–70 kg)", "PO", ONCE);
+  if (p.problems.includes("I10") && !child) add("AMLO5", "5 mg", "PO", ONCE);
+  if (p.problems.includes("E11.9") && !child) add("MET500", "500 mg", "PO", BD);
+  if (p.problems.includes("E78.5") && !child) add("ATOR20", "20 mg", "PO", ["22:00"]);
+
   return out;
 }
 
@@ -168,15 +295,18 @@ export function news2(v: Vitals): { score: number; anyThree: boolean; parts: Rec
 
 export function baselineVitals(patientId: string): Vitals[] {
   const r = rng(`vitals-${patientId}`);
-  const sick = r() < 0.25;
+  // Realistic mix for a general ward: most patients stable, about one in
+  // eight unwell (medium score), and only a few deteriorating (high score).
+  const roll = r();
+  const level = roll < 0.04 ? 2 : roll < 0.16 ? 1 : 0;
   return Array.from({ length: 6 }, () => ({
-    rr: int(r, sick ? 18 : 14, sick ? 26 : 20),
-    spo2: int(r, sick ? 90 : 95, sick ? 96 : 99),
-    o2: sick && r() < 0.5,
-    sbp: int(r, sick ? 92 : 110, sick ? 125 : 145),
-    hr: int(r, sick ? 88 : 64, sick ? 118 : 92),
+    rr: int(r, [14, 18, 21][level], [20, 22, 26][level]),
+    spo2: int(r, [95, 94, 90][level], [99, 97, 94][level]),
+    o2: level === 2 && r() < 0.6,
+    sbp: int(r, [110, 104, 92][level], [145, 130, 112][level]),
+    hr: int(r, [64, 84, 96][level], [92, 104, 122][level]),
     avpu: "A" as const,
-    temp: Math.round((36.2 + r() * (sick ? 2.6 : 1.2)) * 10) / 10,
+    temp: Math.round(([36.3, 37.2, 37.8][level] + r() * [1.0, 1.2, 1.4][level]) * 10) / 10,
   }));
 }
 

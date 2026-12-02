@@ -66,6 +66,13 @@ export const DRUGS: Drug[] = [
   { code: "NS1L", name: "Sodium chloride 0.9% 1 L", form: "bag", unitUsd: 0.9, essential: true },
   { code: "KET50", name: "Ketamine 50 mg/mL", form: "vial", unitUsd: 1.9, essential: true },
   { code: "LIDO2", name: "Lidocaine 2%", form: "vial", unitUsd: 0.7, essential: true },
+  { code: "FUROS40", name: "Furosemide 40 mg", form: "tablet", unitUsd: 0.03, essential: true },
+  { code: "ASA75", name: "Acetylsalicylic acid 75 mg", form: "tablet", unitUsd: 0.01, essential: true },
+  { code: "HEP5K", name: "Heparin sodium 5,000 IU/mL", form: "ampoule", unitUsd: 0.9, essential: true },
+  { code: "METRO500", name: "Metronidazole 500 mg/100 mL", form: "bag", unitUsd: 0.8, essential: true },
+  { code: "NIFED10", name: "Nifedipine 10 mg", form: "tablet", unitUsd: 0.04, essential: true },
+  { code: "PRED5", name: "Prednisolone 5 mg", form: "tablet", unitUsd: 0.02, essential: true },
+  { code: "FEFOL", name: "Ferrous salt + folic acid", form: "tablet", unitUsd: 0.02, essential: true },
 ];
 
 export interface LabTest { code: string; name: string; unit?: string; range?: string; usd: number; loinc?: string }

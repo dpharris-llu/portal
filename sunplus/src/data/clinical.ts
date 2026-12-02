@@ -167,12 +167,17 @@ export function chartData(site: SiteId, p: Patient): ChartData {
     return [{ at: daysAgo(i * 9 + 2), test: t.name, value, unit: t.unit, range: t.range, flag }];
   });
   const meds: Med[] = [];
-  const add = (code: string, dose: string) => { const d = DRUGS.find((x) => x.code === code)!; meds.push({ code, name: d.name, dose, since: daysAgo(int(r, 60, 700)) }); };
+  // Chronic medicines started months to years ago; time-limited courses (TB: 6 months) recently.
+  const add = (code: string, dose: string, sinceDays: [number, number] = [60, 700]) => {
+    const d = DRUGS.find((x) => x.code === code)!;
+    if (p.allergies.some((a) => (code === "AMOX500" && /penicillin/i.test(a)) || (code === "ASA75" && /aspirin/i.test(a)))) return;
+    meds.push({ code, name: d.name, dose, since: daysAgo(int(r, sinceDays[0], sinceDays[1])) });
+  };
   if (p.problems.includes("I10")) add("AMLO5", "1 tab once daily");
   if (p.problems.includes("E11.9")) add("MET500", "1 tab twice daily");
   if (p.problems.includes("E78.5")) add("ATOR20", "1 tab at night");
   if (p.problems.includes("J45.9")) add("SALB100", "2 puffs as needed");
   if (p.problems.includes("B20")) add("TDF3TC", "1 tab once daily");
-  if (p.problems.includes("A15.0")) add("RHZE", "4 tabs once daily");
+  if (p.problems.includes("A15.0")) add("RHZE", "4 tabs once daily (intensive phase)", [10, 55]);
   return { encounters, vitals, results, meds };
 }
