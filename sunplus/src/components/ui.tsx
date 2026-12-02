@@ -196,6 +196,9 @@ function initials(name: string): string {
 /** The identity strip shown at the top of any screen about one patient. */
 export function PatientBanner({ p, extra }: { p: Patient; extra?: ReactNode }) {
   const app = useApp();
+  const { touchPatient } = app;
+  // Opening a patient adds them to the recent list in the header and search.
+  useEffect(() => { touchPatient(p.id); }, [p.id, touchPatient]);
   const name = fullName(p);
   return (
     <div className="patient-banner">
@@ -215,6 +218,11 @@ export function PatientBanner({ p, extra }: { p: Patient; extra?: ReactNode }) {
       {extra ? <div style={{ marginInlineStart: "auto" }}>{extra}</div> : null}
     </div>
   );
+}
+
+/** Save/sign bar that stays visible at the bottom of a long form. */
+export function StickyBar({ children }: { children: ReactNode }) {
+  return <div className="sticky-bar no-print">{children}</div>;
 }
 
 /** Tiny SVG sparkline for trends (vitals, KPIs). */

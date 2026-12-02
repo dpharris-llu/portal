@@ -1,13 +1,23 @@
 "use client";
 
+// The application frame: role-based sidebar, a compact header (global search,
+// recent patients, one connection indicator, user menu), a bottom bar on
+// phones, and toasts. Demo-only controls (site, role) live in the user menu,
+// not in the header, because a real installation fixes the site and takes
+// the role from the login.
+
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/lib/store";
-import { NAV } from "@/lib/nav";
+import { allItems, NAV, ROLE_FAVOURITES, type NavItem } from "@/lib/nav";
 import { can, ROLES, type Role } from "@/lib/rbac";
 import { SITE_LIST, type SiteId } from "@/lib/sites";
 import { LANGS, type Lang } from "@/i18n/langs";
+import { chartHref, useAllPatients } from "@/data/hooks";
+import { fullName } from "@/data/people";
+import { CommandPalette } from "./CommandPalette";
+import { Icon } from "./icons";
 
 function Logo() {
   return (
@@ -22,117 +32,270 @@ function Logo() {
 
 function isActive(path: string, href: string): boolean {
   if (href === "/") return path === "/";
-  // Exact match for parents that have their own child entries.
   if (href === "/patients/") return path === "/patients/" || path.startsWith("/patients/chart");
+  if (href === "/opd/") return path === "/opd/" || path.startsWith("/opd/consult");
   return path.startsWith(href);
+}
+
+/** A small popover that closes on outside click or Escape. */
+function usePopover() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return { open, setOpen, ref };
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const app = useApp();
+  const t = app.t;
   const path = usePathname() || "/";
-  const [open, setOpen] = useState(false);
-  const pending = app.outbox.filter((o) => !o.syncedAt);
-  const lanPending = pending.filter((o) => o.target === "server").length;
-  const netPending = pending.filter((o) => o.target === "internet").length;
+  const router = useRouter();
+  const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const conn = usePopover();
+  const user = usePopover();
+  const all = useAllPatients();
 
-  // Register the service worker so the app shell loads with no network.
+  const pending = app.outbox.filter((o) => !o.syncedAt);
+  const netUp = app.internetUp && app.lanOnline;
+  const healthy = app.lanOnline && netUp;
+
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
   }, []);
 
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => { setDrawer(false); conn.setOpen(false); user.setOpen(false); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const groups = NAV.filter((g) => app.site.modules.includes(g.module));
+  // Ctrl+K / Cmd+K anywhere, or "/" when not typing, opens search.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+      if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setPalette(true); }
+      else if (e.key === "/" && !typing) { e.preventDefault(); setPalette(true); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Workspace: only what the role can open, in this site's modules.
+  const groups = NAV.filter((g) => app.site.modules.includes(g.module))
+    .map((g) => ({ ...g, items: g.items.filter((it) => can(app.role, it.area)) }))
+    .filter((g) => g.items.length);
+  const byHref = new Map(allItems().map((it) => [it.href, it]));
+  const favourites = (ROLE_FAVOURITES[app.role] ?? [])
+    .map((h) => byHref.get(h))
+    .filter((it): it is NavItem => !!it && groups.some((g) => g.items.includes(it)));
+
+  const recent = app.recent
+    .filter((r) => r.siteId === app.siteId)
+    .map((r) => all.find((p) => p.id === r.id))
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .slice(0, 3);
+
+  const toggleGroup = (key: string) =>
+    app.set({ collapsed: app.collapsed.includes(key) ? app.collapsed.filter((k) => k !== key) : [...app.collapsed, key] });
+
+  const navLink = (it: NavItem) => (
+    <Link key={it.href} href={it.href} className={isActive(path, it.href) ? "active" : ""} title={app.mini ? t(it.key) : undefined}>
+      <Icon name={it.icon} />
+      <span className="nav-label">{t(it.key)}</span>
+    </Link>
+  );
 
   return (
-    <div className="shell">
-      <aside className={`sidebar ${open ? "open" : ""}`} aria-label={app.t("shell.menu")}>
+    <div className={`shell ${app.mini ? "mini" : ""}`}>
+      <aside className={`sidebar ${drawer ? "open" : ""}`} aria-label={t("shell.menu")}>
         <div className="brand">
           <Logo />
-          <div>
-            <b>{app.t("app.name")}</b>
+          <div className="nav-label">
+            <b>{t("app.name")}</b>
             <small>{app.site.shortName}</small>
           </div>
         </div>
         <nav className="nav">
-          {groups.map((g) => (
-            <div key={g.key}>
-              <div className="nav-group">{app.t(g.key)}</div>
-              {g.items.map((it) => {
-                const allowed = can(app.role, it.area);
-                return (
-                  <Link key={it.href} href={it.href} className={`${isActive(path, it.href) ? "active" : ""} ${allowed ? "" : "locked"}`}>
-                    {app.t(it.key)}{allowed ? "" : " 🔒"}
-                  </Link>
-                );
-              })}
+          {favourites.length ? (
+            <div>
+              <div className="nav-group static"><span className="nav-label">{t("shell.yourWork")}</span></div>
+              {favourites.map(navLink)}
             </div>
-          ))}
+          ) : null}
+          {groups.map((g) => {
+            const closed = app.collapsed.includes(g.key);
+            return (
+              <div key={g.key}>
+                <button className="nav-group" aria-expanded={!closed} onClick={() => toggleGroup(g.key)}>
+                  <span className="nav-label">{t(g.key)}</span>
+                  <Icon name="chevron" size={14} className={`nav-chev ${closed ? "" : "down"}`} />
+                </button>
+                {closed && !app.mini ? null : g.items.map(navLink)}
+              </div>
+            );
+          })}
         </nav>
+        <button className="nav-mini-toggle" onClick={() => app.set({ mini: !app.mini })} aria-label={app.mini ? t("shell.expand") : t("shell.collapse")}>
+          <Icon name="sidebar" /> <span className="nav-label">{t("shell.collapse")}</span>
+        </button>
       </aside>
+      {drawer ? <div className="scrim" onClick={() => setDrawer(false)} /> : null}
 
       <div className="main">
-        <div className="banner">{app.t("shell.synthetic")} · {app.site.name}, {app.site.city}</div>
+        <div className="banner">{t("shell.synthetic")} · {app.site.name}, {app.site.city}</div>
         <header className="topbar">
-          <button className="btn small menu-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>☰ {app.t("shell.menu")}</button>
-          <label>
-            {app.t("shell.site")}
-            <select value={app.siteId} onChange={(e) => app.setSite(e.target.value as SiteId)}>
-              {SITE_LIST.map((s) => (
-                <option key={s.id} value={s.id}>{s.shortName} · {s.country} · {s.beds} beds</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {app.t("shell.role")}
-            <select value={app.role} onChange={(e) => { app.set({ role: e.target.value as Role }); app.log("login", "Session", `Role ${e.target.value}`); }}>
-              {ROLES.map((r) => <option key={r} value={r}>{app.t(`role.${r}`)}</option>)}
-            </select>
-          </label>
-          <label>
-            {app.t("shell.language")}
-            <select value={app.lang} onChange={(e) => app.set({ lang: e.target.value as Lang })}>
-              {LANGS.filter((l) => app.site.langs.includes(l.code)).map((l) => (
-                <option key={l.code} value={l.code}>{l.native}{l.preview ? ` (${app.t("shell.rtlPreview")})` : ""}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {app.t("shell.display")}
-            <select value={app.display} onChange={(e) => app.set({ display: e.target.value as "tx" | "base" })}>
-              <option value="tx">{app.t("shell.display.tx")}</option>
-              <option value="base">{app.t("shell.display.base", { cur: app.site.baseCurrency })}</option>
-            </select>
-          </label>
+          <button className="icon-btn menu-btn" onClick={() => setDrawer((o) => !o)} aria-expanded={drawer} aria-label={t("shell.menu")}>
+            <Icon name="menu" size={20} />
+          </button>
 
-          <div className="conn">
-            <button
-              className={`pill ${app.lanOnline ? "" : "down"}`}
-              onClick={() => app.set({ lanUp: !app.lanUp })}
-              title="Click to simulate losing or regaining the connection to the hospital server"
-            >
-              <span className="dot" /> {app.t("shell.lan")}: {app.lanOnline ? app.t("shell.online") : app.t("shell.offline")}
-            </button>
-            <button
-              className={`pill ${app.internetUp && app.lanOnline ? "" : "down"}`}
-              onClick={() => app.set({ internetUp: !app.internetUp })}
-              title="Click to simulate the hospital losing or regaining its internet link"
-            >
-              <span className="dot" /> {app.t("shell.internet")}: {app.internetUp && app.lanOnline ? app.t("shell.online") : app.t("shell.offline")}
-            </button>
-            <Link href="/sync/" className={`pill ${pending.length ? "pending" : ""}`} style={{ textDecoration: "none", color: "inherit" }}>
-              {app.syncing ? app.t("shell.syncing") : pending.length ? app.t("shell.pending", { n: pending.length }) : `✓ ${app.t("shell.allSynced")}`}
-              {pending.length && !app.syncing ? <span className="muted small">({lanPending} LAN · {netPending} WAN)</span> : null}
-            </Link>
+          <button className="searchbox" onClick={() => setPalette(true)} aria-label={t("shell.search")}>
+            <Icon name="search" />
+            <span className="grow">{t("shell.searchPlaceholder")}</span>
+            <kbd>/</kbd>
+          </button>
+
+          {recent.length ? (
+            <div className="recent" aria-label={t("shell.recent")}>
+              {recent.map((p) => (
+                <Link key={p.id} href={chartHref(p.id)} className="recent-chip" title={`${fullName(p)} · ${p.mrn}`}>
+                  {fullName(p)}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="top-right">
+            <div className="pop-wrap" ref={conn.ref}>
+              <button
+                className={`pill ${healthy ? "" : "down"} ${pending.length ? "pending" : ""}`}
+                onClick={() => conn.setOpen((o) => !o)}
+                aria-expanded={conn.open}
+              >
+                <span className="dot" />
+                <span className="pill-text">
+                  {app.syncing ? t("shell.syncing")
+                    : !app.lanOnline ? t("shell.offline")
+                    : !netUp ? t("shell.noInternet")
+                    : pending.length ? t("shell.pending", { n: pending.length })
+                    : t("shell.online")}
+                </span>
+                {pending.length && !app.syncing ? <span className="count">{pending.length}</span> : null}
+              </button>
+              {conn.open ? (
+                <div className="popover" role="dialog" aria-label={t("shell.connection")}>
+                  <h3>{t("shell.connection")}</h3>
+                  <div className="conn-row">
+                    <Icon name="server" />
+                    <span className="grow">{t("shell.lan")}<br /><small className={app.lanOnline ? "ok-text" : "bad-text"}>{app.lanOnline ? t("shell.online") : t("shell.offline")}</small></span>
+                    <label className="switch" title={t("shell.simulate")}>
+                      <input type="checkbox" checked={app.lanUp} onChange={() => app.set({ lanUp: !app.lanUp })} />
+                      <i />
+                    </label>
+                  </div>
+                  <div className="conn-row">
+                    <Icon name="wifi" />
+                    <span className="grow">{t("shell.internet")}<br /><small className={netUp ? "ok-text" : "bad-text"}>{netUp ? t("shell.online") : t("shell.offline")}</small></span>
+                    <label className="switch" title={t("shell.simulate")}>
+                      <input type="checkbox" checked={app.internetUp} onChange={() => app.set({ internetUp: !app.internetUp })} />
+                      <i />
+                    </label>
+                  </div>
+                  <p className="small muted" style={{ margin: "8px 0" }}>{t("shell.simulate")}</p>
+                  <div className="spread">
+                    <span className="small">{pending.length ? t("shell.pending", { n: pending.length }) : `✓ ${t("shell.allSynced")}`}</span>
+                    <Link href="/sync/" className="small">{t("shell.openSync")}</Link>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="pop-wrap" ref={user.ref}>
+              <button className="user-btn" onClick={() => user.setOpen((o) => !o)} aria-expanded={user.open} aria-label={t("shell.userMenu")}>
+                <span className="avatar sm" aria-hidden>{app.userName.replace(/^Dr\.\s*/, "").split(" ").map((s) => s[0]).slice(0, 2).join("")}</span>
+                <span className="user-text"><b>{app.userName}</b><small>{t(`role.${app.role}`)}</small></span>
+              </button>
+              {user.open ? (
+                <div className="popover user-pop" role="dialog" aria-label={t("shell.userMenu")}>
+                  <h3>{t("shell.preferences")}</h3>
+                  <label className="pref">{t("shell.language")}
+                    <select className="select" value={app.lang} onChange={(e) => app.set({ lang: e.target.value as Lang })}>
+                      {LANGS.filter((l) => app.site.langs.includes(l.code)).map((l) => (
+                        <option key={l.code} value={l.code}>{l.native}{l.preview ? ` (${t("shell.rtlPreview")})` : ""}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="pref">{t("shell.display")}
+                    <select className="select" value={app.display} onChange={(e) => app.set({ display: e.target.value as "tx" | "base" })}>
+                      <option value="tx">{t("shell.display.tx")}</option>
+                      <option value="base">{t("shell.display.base", { cur: app.site.baseCurrency })}</option>
+                    </select>
+                  </label>
+                  <div className="pref">{t("shell.theme")}
+                    <div className="seg" role="group">
+                      {(["auto", "light", "dark"] as const).map((v) => (
+                        <button key={v} className={app.theme === v ? "on" : ""} aria-pressed={app.theme === v} onClick={() => app.set({ theme: v })}>{t(`shell.theme.${v}`)}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="pref">{t("shell.density")}
+                    <div className="seg" role="group">
+                      {(["comfortable", "compact"] as const).map((v) => (
+                        <button key={v} className={app.density === v ? "on" : ""} aria-pressed={app.density === v} onClick={() => app.set({ density: v })}>{t(`shell.density.${v}`)}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="demo-head">{t("shell.demo")}</h3>
+                  <label className="pref">{t("shell.site")}
+                    <select className="select" value={app.siteId} onChange={(e) => app.setSite(e.target.value as SiteId)}>
+                      {SITE_LIST.map((s) => <option key={s.id} value={s.id}>{s.shortName} · {s.country} · {s.beds}</option>)}
+                    </select>
+                  </label>
+                  <label className="pref">{t("shell.role")}
+                    <select className="select" value={app.role} onChange={(e) => { app.set({ role: e.target.value as Role }); app.log("login", "Session", `Role ${e.target.value}`); router.push(ROLE_FAVOURITES[e.target.value]?.[0] ?? "/"); }}>
+                      {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
+                    </select>
+                  </label>
+                  <p className="small muted" style={{ margin: "6px 0 0" }}>{t("shell.demoNote")}</p>
+                </div>
+              ) : null}
+            </div>
           </div>
         </header>
         <main className="content">{app.ready ? <Suspense>{children}</Suspense> : null}</main>
       </div>
 
+      {/* Phone: the role's everyday screens one tap away. */}
+      <nav className="bottombar" aria-label={t("shell.yourWork")}>
+        {favourites.slice(0, 3).map((it) => (
+          <Link key={it.href} href={it.href} className={isActive(path, it.href) ? "active" : ""}>
+            <Icon name={it.icon} size={22} />
+            <span>{t(it.key)}</span>
+          </Link>
+        ))}
+        <button onClick={() => setPalette(true)}><Icon name="search" size={22} /><span>{t("c.search")}</span></button>
+        <button onClick={() => setDrawer(true)}><Icon name="menu" size={22} /><span>{t("shell.more")}</span></button>
+      </nav>
+
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+
       <div className="toasts" aria-live="polite">
-        {app.toasts.map((t) => <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>)}
+        {app.toasts.map((x) => (
+          <div key={x.id} className={`toast ${x.tone}`}>
+            <span className="grow">{x.text}</span>
+            {x.action ? (
+              <button className="toast-action" onClick={() => { x.action!.run(); app.dismissToast(x.id); }}>
+                {x.action.label}
+              </button>
+            ) : null}
+          </div>
+        ))}
       </div>
     </div>
   );

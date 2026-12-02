@@ -45,7 +45,12 @@ export interface Toast {
   id: string;
   text: string;
   tone: "ok" | "warn";
+  /** Optional action shown on the toast, e.g. Undo. */
+  action?: { label: string; run: () => void };
 }
+
+export type Theme = "auto" | "light" | "dark";
+export type Density = "comfortable" | "compact";
 
 type Records = Record<string, unknown[]>;
 
@@ -60,6 +65,14 @@ interface Persisted {
   outbox: OutboxItem[];
   audit: AuditEntry[];
   records: Records;
+  theme: Theme;
+  density: Density;
+  /** Patients opened recently on this device, most recent first, per site. */
+  recent: { siteId: SiteId; id: string }[];
+  /** Navigation groups the user has collapsed. */
+  collapsed: string[];
+  /** Sidebar shrunk to icons only. */
+  mini: boolean;
 }
 
 const KEY = "sunplus.v1";
@@ -75,6 +88,11 @@ const DEFAULTS: Persisted = {
   outbox: [],
   audit: [],
   records: {},
+  theme: "auto",
+  density: "comfortable",
+  recent: [],
+  collapsed: [],
+  mini: false,
 };
 
 function load(): Persisted {
@@ -121,7 +139,12 @@ interface AppState extends Persisted {
   audit: AuditEntry[];
   log: (action: AuditEntry["action"], resource: string, detail?: string) => void;
   syncNow: () => void;
-  toast: (text: string, tone?: Toast["tone"]) => void;
+  toast: (text: string, tone?: Toast["tone"], action?: Toast["action"], ms?: number) => void;
+  dismissToast: (id: string) => void;
+  /** Remember a patient as recently opened on this device. */
+  touchPatient: (id: string) => void;
+  /** Resolved theme after applying "auto". */
+  dark: boolean;
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -169,11 +192,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const set = useCallback((patch: Partial<Persisted>) => setP((s) => ({ ...s, ...patch })), []);
 
-  const toast = useCallback((text: string, tone: Toast["tone"] = "ok") => {
+  const dismissToast = useCallback((id: string) => setToasts((ts) => ts.filter((x) => x.id !== id)), []);
+  const toast = useCallback((text: string, tone: Toast["tone"] = "ok", action?: Toast["action"], ms = 4200) => {
     const id = uid("t");
-    setToasts((ts) => [...ts, { id, text, tone }]);
-    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), 4200);
+    setToasts((ts) => [...ts, { id, text, tone, action }]);
+    setTimeout(() => setToasts((ts) => ts.filter((x) => x.id !== id)), ms);
   }, []);
+
+  const touchPatient = useCallback((id: string) => {
+    setP((s) => {
+      if (s.recent[0]?.id === id && s.recent[0]?.siteId === s.siteId) return s;
+      const rest = s.recent.filter((r) => !(r.id === id && r.siteId === s.siteId));
+      return { ...s, recent: [{ siteId: s.siteId, id }, ...rest].slice(0, 12) };
+    });
+  }, []);
+
+  // Night mode: follow the device unless the user picked one.
+  const [systemDark, setSystemDark] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    setSystemDark(mq.matches);
+    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  const dark = p.theme === "dark" || (p.theme === "auto" && systemDark);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.density = p.density;
+  }, [dark, p.density]);
 
   const t = useCallback((key: string, vars?: Vars) => translate(p.lang, key, vars), [p.lang]);
 
@@ -276,9 +324,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       ...p,
       ready, site, dir: info.dir, locale, browserOnline, lanOnline, syncing, toasts,
-      t, money, moneyBase, date, num, set, setSite, save, list, log, syncNow, toast,
+      t, money, moneyBase, date, num, set, setSite, save, list, log, syncNow, toast, dismissToast, touchPatient, dark,
     }),
-    [p, ready, site, info.dir, locale, browserOnline, lanOnline, syncing, toasts, t, money, moneyBase, date, num, set, setSite, save, list, log, syncNow, toast],
+    [p, ready, site, info.dir, locale, browserOnline, lanOnline, syncing, toasts, t, money, moneyBase, date, num, set, setSite, save, list, log, syncNow, toast, dismissToast, touchPatient, dark],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
