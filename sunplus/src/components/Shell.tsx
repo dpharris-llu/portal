@@ -13,7 +13,7 @@ import { useApp } from "@/lib/store";
 import { allItems, NAV, ROLE_FAVOURITES, type NavItem } from "@/lib/nav";
 import { can, ROLES, type Role } from "@/lib/rbac";
 import { SITE_LIST, type SiteId } from "@/lib/sites";
-import { LANGS, type Lang } from "@/i18n/langs";
+import { LANGS, langInfo } from "@/i18n/langs";
 import { chartHref, useAllPatients } from "@/data/hooks";
 import { fullName } from "@/data/people";
 import { CommandPalette } from "./CommandPalette";
@@ -61,6 +61,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [palette, setPalette] = useState(false);
   const conn = usePopover();
   const user = usePopover();
+  const langPop = usePopover();
   const all = useAllPatients();
 
   const pending = app.outbox.filter((o) => !o.syncedAt);
@@ -73,7 +74,7 @@ export function Shell({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => { setDrawer(false); conn.setOpen(false); user.setOpen(false); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDrawer(false); conn.setOpen(false); user.setOpen(false); langPop.setOpen(false); }, [path]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ctrl+K / Cmd+K anywhere, or "/" when not typing, opens search.
   useEffect(() => {
@@ -178,6 +179,40 @@ export function Shell({ children }: { children: ReactNode }) {
           ) : null}
 
           <div className="top-right">
+            {/* Language sits in the header, marked with the 文A glyph and the
+                current language's own name, so someone who cannot read the
+                current language can still find it. */}
+            <div className="pop-wrap" ref={langPop.ref}>
+              <button
+                className="lang-btn"
+                onClick={() => langPop.setOpen((o) => !o)}
+                aria-expanded={langPop.open}
+                aria-haspopup="listbox"
+                aria-label={`${t("shell.language")}: ${langInfo(app.lang).native}`}
+                title={t("shell.language")}
+              >
+                <Icon name="language" size={20} />
+                <span className="lang-name">{langInfo(app.lang).native}</span>
+                <span className="lang-code">{app.lang.toUpperCase()}</span>
+              </button>
+              {langPop.open ? (
+                <ul className="popover lang-pop" role="listbox" aria-label={t("shell.language")}>
+                  {LANGS.filter((l) => app.site.langs.includes(l.code)).map((l) => (
+                    <li key={l.code} role="option" aria-selected={l.code === app.lang} lang={l.code} dir={l.dir}>
+                      <button
+                        className={l.code === app.lang ? "on" : ""}
+                        onClick={() => { app.set({ lang: l.code }); langPop.setOpen(false); }}
+                      >
+                        <span className="grow">{l.native}</span>
+                        {l.preview ? <small className="muted">{t("shell.rtlPreview")}</small> : null}
+                        {l.code === app.lang ? <Icon name="check" size={16} /> : null}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+
             <div className="pop-wrap" ref={conn.ref}>
               <button
                 className={`pill ${healthy ? "" : "down"} ${pending.length ? "pending" : ""}`}
@@ -230,13 +265,6 @@ export function Shell({ children }: { children: ReactNode }) {
               {user.open ? (
                 <div className="popover user-pop" role="dialog" aria-label={t("shell.userMenu")}>
                   <h3>{t("shell.preferences")}</h3>
-                  <label className="pref">{t("shell.language")}
-                    <select className="select" value={app.lang} onChange={(e) => app.set({ lang: e.target.value as Lang })}>
-                      {LANGS.filter((l) => app.site.langs.includes(l.code)).map((l) => (
-                        <option key={l.code} value={l.code}>{l.native}{l.preview ? ` (${t("shell.rtlPreview")})` : ""}</option>
-                      ))}
-                    </select>
-                  </label>
                   <label className="pref">{t("shell.display")}
                     <select className="select" value={app.display} onChange={(e) => app.set({ display: e.target.value as "tx" | "base" })}>
                       <option value="tx">{t("shell.display.tx")}</option>

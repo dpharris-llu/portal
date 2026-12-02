@@ -30,7 +30,8 @@ npx serve out
 |---|---|
 | **Search box** (or press `/` or Ctrl+K anywhere) | Find any patient by name, MRN, phone or ID, or jump to any screen. Recently opened patients appear as chips in the header and at the top of search. |
 | **Connection indicator** (top right) | One status for the hospital server, the internet and the outbox. Open it to switch either link off: work continues, and changes queue and sync when the link returns. |
-| **User menu** (your name, top right) | Language (six languages plus an Arabic right-to-left preview), currency display, Day/Night theme, table density. Under **Demo controls**: the site and the role. |
+| **Language button** (文A, top right) | Six languages plus an Arabic right-to-left preview. Each language is listed in its own name, so anyone can find theirs whatever language the screen is in. |
+| **User menu** (your name, top right) | Currency display, Day/Night theme, table density. Under **Demo controls**: the site and the role. |
 | **Site** (demo controls) | Three fictional installations: a 320-bed teaching hospital in Manila (PHP, PhilHealth/DOH), a 90-bed district hospital in Kisii, Kenya (KES, DHIS2), and a 12-bed clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer modules). |
 | **Role** (demo controls) | Twelve roles. Each sees its own workspace: its everyday screens pinned under "Your work", and only the areas its role allows. On a phone, its top screens sit in the bottom bar. |
 

@@ -47,6 +47,9 @@ const PATHS: Record<string, string> = {
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2",
   undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3",
   sidebar: "M4 4h16v16H4zM10 4v16",
+  // The widely used "文A" language glyph: a character from one script beside a
+  // letter from another. Drawn as paths so it needs no CJK font.
+  language: "M7 2.5v2M2.5 5h9M4.5 5c.8 4.5 3.2 8 6.5 9.5M9.5 5c-.8 4.5-3.2 8-6.5 9.5M12.5 21.5l4.5-11 4.5 11M14 18h6",
 };
 
 export type IconName = keyof typeof PATHS | string;
