@@ -1,77 +1,126 @@
 import type { Area } from "./rbac";
+import { routeEnabled, type SiteProfile } from "./sites";
+
+// Navigation follows the product structure in docs/MODULE-CATALOG.md:
+// six families, 21 product areas, and the screens built so far.
 
 export interface NavItem {
   href: string;
   key: string; // message key for the label
-  area: Area;
+  area: Area; // permission area (rbac.ts)
   icon: string;
+  module: string; // module id, matched against SiteProfile.modules
 }
 
+export type Family = "clinical" | "business" | "people" | "quality" | "data" | "platform";
+
 export interface NavGroup {
-  key: string; // message key for the group heading
-  module: string; // module id, matched against SiteProfile.modules
+  key: string; // message key for the product area name
+  family: Family;
+  /** Catalog number (1-21). */
+  n: number;
   items: NavItem[];
 }
 
+export const FAMILIES: { id: Family; key: string }[] = [
+  { id: "clinical", key: "nav.f.clinical" },
+  { id: "business", key: "nav.f.business" },
+  { id: "people", key: "nav.f.people" },
+  { id: "quality", key: "nav.f.quality" },
+  { id: "data", key: "nav.f.data" },
+  { id: "platform", key: "nav.f.platform" },
+];
+
+/** The dashboard sits above the product areas. */
+export const HOME: NavItem = { href: "/", key: "nav.home", area: "home", icon: "home", module: "home" };
+
+const i = (href: string, key: string, area: Area, icon: string, module: string): NavItem => ({ href, key, area, icon, module });
+
 export const NAV: NavGroup[] = [
-  { key: "nav.g.home", module: "home", items: [
-    { href: "/", key: "nav.home", area: "home", icon: "home" },
+  // Clinical
+  { n: 1, key: "nav.a.access", family: "clinical", items: [
+    i("/patients/", "nav.patients", "patients", "search", "clinical"),
+    i("/patients/register/", "nav.register", "patients", "userPlus", "clinical"),
   ]},
-  { key: "nav.g.clinical", module: "clinical", items: [
-    { href: "/patients/", key: "nav.patients", area: "patients", icon: "search" },
-    { href: "/patients/register/", key: "nav.register", area: "patients", icon: "userPlus" },
-    { href: "/opd/", key: "nav.opd", area: "clinical", icon: "stethoscope" },
-    { href: "/emergency/", key: "nav.emergency", area: "clinical", icon: "siren" },
-    { href: "/wards/", key: "nav.wards", area: "clinical", icon: "bed" },
-    { href: "/nursing/", key: "nav.nursing", area: "clinical", icon: "pill" },
-    { href: "/maternity/", key: "nav.maternity", area: "clinical", icon: "baby" },
-    { href: "/theatre/", key: "nav.theatre", area: "clinical", icon: "scalpel" },
+  { n: 2, key: "nav.a.record", family: "clinical", items: [
+    i("/patients/chart/", "nav.chart", "patients", "file", "clinical"),
   ]},
-  { key: "nav.g.ancillary", module: "ancillary", items: [
-    { href: "/lab/", key: "nav.lab", area: "lab", icon: "flask" },
-    { href: "/pharmacy/", key: "nav.pharmacy", area: "pharmacy", icon: "capsule" },
-    { href: "/radiology/", key: "nav.radiology", area: "radiology", icon: "scan" },
+  { n: 3, key: "nav.a.ambulatory", family: "clinical", items: [
+    i("/opd/", "nav.opd", "clinical", "stethoscope", "clinical"),
+    i("/telemedicine/", "nav.telemedicine", "community", "video", "community"),
   ]},
-  { key: "nav.g.adventist", module: "adventist", items: [
-    { href: "/lifestyle/", key: "nav.lifestyle", area: "adventist", icon: "leaf" },
-    { href: "/chaplaincy/", key: "nav.chaplaincy", area: "adventist", icon: "heartHand" },
+  { n: 4, key: "nav.a.emergency", family: "clinical", items: [
+    i("/emergency/", "nav.emergency", "clinical", "siren", "clinical"),
   ]},
-  { key: "nav.g.community", module: "community", items: [
-    { href: "/outreach/", key: "nav.outreach", area: "community", icon: "village" },
-    { href: "/telemedicine/", key: "nav.telemedicine", area: "community", icon: "video" },
+  { n: 5, key: "nav.a.inpatient", family: "clinical", items: [
+    i("/wards/", "nav.wards", "clinical", "bed", "clinical"),
+    i("/nursing/", "nav.nursing", "clinical", "pill", "clinical"),
   ]},
-  { key: "nav.g.billing", module: "billing", items: [
-    { href: "/billing/", key: "nav.billing", area: "billing", icon: "receipt" },
-    { href: "/cashier/", key: "nav.cashier", area: "billing", icon: "cash" },
-    { href: "/claims/", key: "nav.claims", area: "billing", icon: "shield" },
+  { n: 6, key: "nav.a.periop", family: "clinical", items: [
+    i("/theatre/", "nav.theatre", "clinical", "scalpel", "clinical"),
   ]},
-  { key: "nav.g.finance", module: "finance", items: [
-    { href: "/finance/ledger/", key: "nav.ledger", area: "finance", icon: "book" },
-    { href: "/finance/payables/", key: "nav.payables", area: "finance", icon: "swap" },
-    { href: "/finance/currency/", key: "nav.currency", area: "finance", icon: "coins" },
-    { href: "/finance/budget/", key: "nav.budget", area: "finance", icon: "chartPie" },
+  { n: 7, key: "nav.a.mch", family: "clinical", items: [
+    i("/maternity/", "nav.maternity", "clinical", "baby", "clinical"),
   ]},
-  { key: "nav.g.materials", module: "materials", items: [
-    { href: "/materials/", key: "nav.materials", area: "materials", icon: "box" },
+  { n: 8, key: "nav.a.diagnostics", family: "clinical", items: [
+    i("/lab/", "nav.lab", "lab", "flask", "ancillary"),
+    i("/radiology/", "nav.radiology", "radiology", "scan", "ancillary"),
   ]},
-  { key: "nav.g.assets", module: "assets", items: [
-    { href: "/assets/", key: "nav.assets", area: "assets", icon: "wrench" },
+  { n: 9, key: "nav.a.pharmacy", family: "clinical", items: [
+    i("/pharmacy/", "nav.pharmacy", "pharmacy", "capsule", "ancillary"),
   ]},
-  { key: "nav.g.hr", module: "hr", items: [
-    { href: "/hr/", key: "nav.hr", area: "hr", icon: "people" },
+  { n: 10, key: "nav.a.wholeperson", family: "clinical", items: [
+    i("/lifestyle/", "nav.lifestyle", "adventist", "leaf", "adventist"),
+    i("/chaplaincy/", "nav.chaplaincy", "adventist", "heartHand", "adventist"),
+    i("/outreach/", "nav.outreach", "community", "village", "community"),
   ]},
-  { key: "nav.g.analytics", module: "analytics", items: [
-    { href: "/analytics/", key: "nav.analytics", area: "analytics", icon: "chart" },
-    { href: "/reports/", key: "nav.reports", area: "reports", icon: "file" },
+  // Business
+  { n: 11, key: "nav.a.revenue", family: "business", items: [
+    i("/billing/", "nav.billing", "billing", "receipt", "billing"),
+    i("/cashier/", "nav.cashier", "billing", "cash", "billing"),
+    i("/claims/", "nav.claims", "billing", "shield", "billing"),
+    i("/settings/billing/", "nav.billingRules", "finance", "gear", "billing"),
   ]},
-  { key: "nav.g.admin", module: "admin", items: [
-    { href: "/sync/", key: "nav.sync", area: "home", icon: "sync" },
-    { href: "/privacy/", key: "nav.privacy", area: "privacy", icon: "lock" },
-    { href: "/interop/", key: "nav.interop", area: "admin", icon: "plug" },
-    { href: "/settings/", key: "nav.settings", area: "admin", icon: "gear" },
-    { href: "/settings/billing/", key: "nav.billingRules", area: "finance", icon: "receipt" },
+  { n: 12, key: "nav.a.finance", family: "business", items: [
+    i("/finance/ledger/", "nav.ledger", "finance", "book", "finance"),
+    i("/finance/payables/", "nav.payables", "finance", "swap", "finance"),
+    i("/finance/currency/", "nav.currency", "finance", "coins", "finance"),
+    i("/finance/budget/", "nav.budget", "finance", "chartPie", "finance"),
+  ]},
+  { n: 13, key: "nav.a.supply", family: "business", items: [
+    i("/materials/", "nav.materials", "materials", "box", "materials"),
+  ]},
+  { n: 14, key: "nav.a.facilities", family: "business", items: [
+    i("/assets/", "nav.assets", "assets", "wrench", "assets"),
+  ]},
+  // People and learning
+  { n: 15, key: "nav.a.hr", family: "people", items: [
+    i("/hr/", "nav.hr", "hr", "people", "hr"),
+  ]},
+  { n: 16, key: "nav.a.education", family: "people", items: [] },
+  { n: 17, key: "nav.a.research", family: "people", items: [] },
+  // Quality and governance
+  { n: 18, key: "nav.a.quality", family: "quality", items: [] },
+  { n: 19, key: "nav.a.governance", family: "quality", items: [
+    i("/privacy/", "nav.privacy", "privacy", "lock", "admin"),
+  ]},
+  // Data
+  { n: 20, key: "nav.a.analytics", family: "data", items: [
+    i("/analytics/", "nav.analytics", "analytics", "chart", "analytics"),
+    i("/reports/", "nav.reports", "reports", "file", "analytics"),
+  ]},
+  // Platform
+  { n: 21, key: "nav.a.platform", family: "platform", items: [
+    i("/sync/", "nav.sync", "home", "sync", "admin"),
+    i("/interop/", "nav.interop", "admin", "plug", "admin"),
+    i("/settings/", "nav.settings", "admin", "gear", "admin"),
   ]},
 ];
+
+/** Screens switched on at this site (by module and archetype), before role checks. */
+export function siteItems(site: SiteProfile, items: NavItem[]): NavItem[] {
+  return items.filter((it) => routeEnabled(site, it.module, it.href));
+}
 
 /**
  * Each role's everyday screens, most used first. They lead the role's
@@ -93,5 +142,5 @@ export const ROLE_FAVOURITES: Record<string, string[]> = {
 };
 
 export function allItems(): NavItem[] {
-  return NAV.flatMap((g) => g.items);
+  return [HOME, ...NAV.flatMap((g) => g.items)];
 }

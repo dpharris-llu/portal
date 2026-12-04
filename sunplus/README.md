@@ -37,6 +37,8 @@ Other commands: `npm test` runs the unit tests (the billing rules engine and cou
 | **Site** (demo controls) | Five fictional installations, one per institutional archetype: **A** a 12-bed rural clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer screens); **B** a 90-bed mission hospital in Kisii, Kenya; **C** a 200-bed regional hospital in Kisumu, Kenya (KES, DHIS2); **D** a 320-bed tertiary hospital in Manila (PHP, PhilHealth/DOH; barcode medication checks); **E** a 600-bed academic medical center in Cebu, Philippines. |
 | **Role** (demo controls) | Twelve roles. Each sees its own workspace: its everyday screens pinned under "Your work", and only the areas its role allows. On a phone, its top screens sit in the bottom bar. |
 
+The menu follows the product structure: six families and 21 product areas (see `docs/MODULE-CATALOG.md`). Areas open and close; the one containing the current page opens automatically, and areas not yet in the prototype (Education, Research, Quality and patient safety) are marked *planned* for administrators.
+
 The dashboard lists a short guided tour.
 
 ## Screens

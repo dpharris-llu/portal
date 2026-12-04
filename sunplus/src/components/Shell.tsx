@@ -10,9 +10,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/lib/store";
-import { allItems, NAV, ROLE_FAVOURITES, type NavItem } from "@/lib/nav";
+import { allItems, FAMILIES, HOME, NAV, ROLE_FAVOURITES, siteItems, type NavItem } from "@/lib/nav";
 import { can, ROLES, type Role } from "@/lib/rbac";
-import { routeEnabled, SITE_LIST, type SiteId } from "@/lib/sites";
+import { SITE_LIST, type SiteId } from "@/lib/sites";
 import { LANGS, langInfo } from "@/i18n/langs";
 import { chartHref, useAllPatients } from "@/data/hooks";
 import { fullName } from "@/data/people";
@@ -39,7 +39,7 @@ function Logo() {
 
 function isActive(path: string, href: string): boolean {
   if (href === "/") return path === "/";
-  if (href === "/patients/") return path === "/patients/" || path.startsWith("/patients/chart");
+  if (href === "/patients/") return path === "/patients/";
   if (href === "/opd/") return path === "/opd/" || path.startsWith("/opd/consult");
   if (href === "/settings/") return path === "/settings/";
   return path.startsWith(href);
@@ -96,18 +96,21 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // Workspace: only what the role can open, in this site's modules.
-  const allowedGroups = NAV.filter((g) => app.site.modules.includes(g.module))
-    .map((g) => ({ ...g, items: g.items.filter((it) => can(app.role, it.area) && routeEnabled(app.site, g.module, it.href)) }))
-    .filter((g) => g.items.length);
+  // Workspace: only what the role can open, among this site's screens.
+  const allowed = (items: NavItem[]) => siteItems(app.site, items).filter((it) => can(app.role, it.area));
+  const allowedGroups = NAV.map((g) => ({ ...g, items: allowed(g.items) }));
+  const homeAllowed = allowed([HOME]).length > 0;
+  const allAllowed = [...(homeAllowed ? [HOME] : []), ...allowedGroups.flatMap((g) => g.items)];
   const byHref = new Map(allItems().map((it) => [it.href, it]));
   const favourites = (ROLE_FAVOURITES[app.role] ?? [])
     .map((h) => byHref.get(h))
-    .filter((it): it is NavItem => !!it && allowedGroups.some((g) => g.items.includes(it)));
-  // Pinned screens appear once, under "Your work", not again in their group.
+    .filter((it): it is NavItem => !!it && allAllowed.includes(it));
+  // Pinned screens appear once, under "Your work", not again in their area.
   const groups = allowedGroups
     .map((g) => ({ ...g, items: g.items.filter((it) => !favourites.includes(it)) }))
-    .filter((g) => g.items.length);
+    // Areas with no screens yet are shown as planned, to administrators only.
+    .filter((g) => g.items.length || (app.role === "admin" && !NAV.find((x) => x.key === g.key)?.items.length));
+  const showHome = homeAllowed && !favourites.includes(HOME);
   // Phone bar: search already covers patient search.
   const barItems = favourites.filter((it) => it.href !== "/patients/").slice(0, 3);
 
@@ -117,8 +120,8 @@ export function Shell({ children }: { children: ReactNode }) {
     .filter((p): p is NonNullable<typeof p> => !!p)
     .slice(0, 3);
 
-  const toggleGroup = (key: string) =>
-    app.set({ collapsed: app.collapsed.includes(key) ? app.collapsed.filter((k) => k !== key) : [...app.collapsed, key] });
+  const toggleArea = (key: string) =>
+    app.set({ openAreas: app.openAreas.includes(key) ? app.openAreas.filter((k) => k !== key) : [...app.openAreas, key] });
 
   const navLink = (it: NavItem) => (
     <Link key={it.href} href={it.href} className={isActive(path, it.href) ? "active" : ""} title={app.mini ? t(it.key) : undefined}>
@@ -144,15 +147,36 @@ export function Shell({ children }: { children: ReactNode }) {
               {favourites.map(navLink)}
             </div>
           ) : null}
-          {groups.map((g) => {
-            const closed = app.collapsed.includes(g.key);
+          {showHome ? <div style={{ marginBlockStart: favourites.length ? 8 : 0 }}>{navLink(HOME)}</div> : null}
+          {FAMILIES.map((f) => {
+            const areas = groups.filter((g) => g.family === f.id);
+            if (!areas.length) return null;
             return (
-              <div key={g.key}>
-                <button className="nav-group" aria-expanded={!closed} onClick={() => toggleGroup(g.key)}>
-                  <span className="nav-label">{t(g.key)}</span>
-                  <Icon name="chevron" size={14} className={`nav-chev ${closed ? "" : "down"}`} />
-                </button>
-                {closed && !app.mini ? null : g.items.map(navLink)}
+              <div key={f.id} className="nav-fam">
+                <div className="nav-family"><span className="nav-label">{t(f.key)}</span></div>
+                {areas.map((g) => {
+                  const planned = g.items.length === 0;
+                  const active = g.items.some((it) => isActive(path, it.href));
+                  const open = active || app.openAreas.includes(g.key);
+                  if (planned) {
+                    return (
+                      <div key={g.key} className="nav-group planned" title={t("shell.plannedHint")}>
+                        <span className="nav-label">{t(g.key)}</span>
+                        <span className="nav-label nav-planned">{t("shell.planned")}</span>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div key={g.key}>
+                      <button className={`nav-group ${active ? "has-active" : ""}`} aria-expanded={open} onClick={() => toggleArea(g.key)}>
+                        <span className="nav-label">{t(g.key)}</span>
+                        <span className="nav-label nav-count">{g.items.length}</span>
+                        <Icon name="chevron" size={14} className={`nav-chev ${open ? "down" : ""}`} />
+                      </button>
+                      {open || app.mini ? g.items.map(navLink) : null}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

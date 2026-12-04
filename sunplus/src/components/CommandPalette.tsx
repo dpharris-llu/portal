@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { NAV } from "@/lib/nav";
+import { allItems } from "@/lib/nav";
 import { routeEnabled } from "@/lib/sites";
 import { can } from "@/lib/rbac";
 import { chartHref, useAllPatients } from "@/data/hooks";
@@ -49,7 +49,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const patients = n
       ? all.filter((p) => [fullName(p), p.mrn, p.phone, p.nationalId ?? ""].some((f) => norm(f).includes(n))).slice(0, 7)
       : recentIds.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p).slice(0, 5);
-    const screens = NAV.flatMap((g) => g.items.filter((it) => routeEnabled(app.site, g.module, it.href)))
+    const screens = allItems().filter((it) => routeEnabled(app.site, it.module, it.href))
       .filter((it) => !n || norm(t(it.key)).includes(n))
       .slice(0, n ? 8 : 6);
     return [

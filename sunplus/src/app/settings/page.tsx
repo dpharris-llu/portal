@@ -6,7 +6,8 @@ import { Badge, Card, Grid, Screen, Table, Tabs } from "@/components/ui";
 import { LANGS } from "@/i18n/langs";
 import { coverage } from "@/i18n";
 import { can, ROLES, type Area } from "@/lib/rbac";
-import { NAV } from "@/lib/nav";
+import { FAMILIES, NAV, siteItems } from "@/lib/nav";
+import { routeEnabled } from "@/lib/sites";
 import { convert, RATE_DATE, USD_RATES, type CurrencyCode } from "@/lib/money";
 
 const AREAS: Area[] = ["patients", "clinical", "lab", "pharmacy", "radiology", "adventist", "community", "billing", "finance", "materials", "assets", "hr", "analytics", "reports", "privacy", "admin"];
@@ -114,9 +115,13 @@ export default function SettingsPage() {
               rows={NAV}
               rowKey={(g) => g.key}
               columns={[
-                { key: "m", header: t("set.module"), render: (g) => <b>{t(g.key)}</b> },
-                { key: "s", header: t("set.screens"), render: (g) => <span className="small">{g.items.map((i) => t(i.key)).join(" · ")}</span> },
-                { key: "o", header: t("set.enabled"), render: (g) => s.modules.includes(g.module) ? <Badge tone="ok">{t("c.yes")}</Badge> : <Badge>{t("set.off")}</Badge> },
+                { key: "n", header: "#", render: (g) => <span className="muted">{g.n}</span> },
+                { key: "m", header: t("set.module"), render: (g) => <><b>{t(g.key)}</b><div className="small muted">{t(FAMILIES.find((f) => f.id === g.family)!.key)}</div></> },
+                { key: "s", header: t("set.screens"), render: (g) => g.items.length ? <span className="small">{g.items.map((i) => routeEnabled(s, i.module, i.href) ? t(i.key) : `${t(i.key)} (${t("set.off")})`).join(" · ")}</span> : <span className="small muted">{t("shell.planned")}</span> },
+                { key: "o", header: t("set.enabled"), render: (g) => {
+                  const on = siteItems(s, g.items).length;
+                  return !g.items.length ? <Badge>{t("shell.planned")}</Badge> : on === g.items.length ? <Badge tone="ok">{t("c.yes")}</Badge> : on ? <Badge tone="warn">{on} / {g.items.length}</Badge> : <Badge>{t("set.off")}</Badge>;
+                } },
               ]}
             />
             <p className="small muted" style={{ padding: "8px 16px", margin: 0 }}>{t("set.modulesNote")}</p>

@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useApp } from "@/lib/store";
-import { NAV } from "@/lib/nav";
-import { routeEnabled } from "@/lib/sites";
+import { NAV, siteItems } from "@/lib/nav";
 import { can } from "@/lib/rbac";
 import { Badge, Card, Grid, Screen, Stat } from "@/components/ui";
 import { localPrice } from "@/data/reference";
@@ -22,9 +21,7 @@ export default function Home() {
   const births = Math.max(1, Math.round(int(r, 9, 16) * scale));
   const cash = localPrice(int(r, 14000, 19000) * scale, s.baseCurrency);
 
-  const shortcuts = NAV.filter((g) => s.modules.includes(g.module) && g.module !== "home")
-    .map((g) => ({ ...g, items: g.items.filter((it) => routeEnabled(s, g.module, it.href)) }))
-    .flatMap((g) => g.items)
+  const shortcuts = NAV.flatMap((g) => siteItems(s, g.items))
     .filter((it) => can(app.role, it.area));
 
   const tour: { href: string; key: string }[] = [

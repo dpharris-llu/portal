@@ -71,6 +71,8 @@ interface Persisted {
   recent: { siteId: SiteId; id: string }[];
   /** Navigation groups the user has collapsed. */
   collapsed: string[];
+  /** Product areas the user has opened in the menu (the current page's area always opens). */
+  openAreas: string[];
   /** Sidebar shrunk to icons only. */
   mini: boolean;
 }
@@ -92,6 +94,7 @@ const DEFAULTS: Persisted = {
   density: "comfortable",
   recent: [],
   collapsed: [],
+  openAreas: [],
   mini: false,
 };
 

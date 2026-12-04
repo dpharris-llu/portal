@@ -3,6 +3,8 @@ import type { Catalog } from "../types";
 // Registration, master patient index, chart, outpatient and emergency.
 const clinical: Catalog = {
   en: {
+    "chart.choose": "Choose a patient to open their chart.",
+    "chart.noRecent": "No patients opened on this device yet.",
     "consult.lastVitals": "Last: {value} · {date}",
     "consult.copyLast": "Copy last vitals",
     "consult.problems": "Active problems",
@@ -209,6 +211,8 @@ const clinical: Catalog = {
     "er.unknown": "Unknown",
   },
   fr: {
+    "chart.choose": "Choisissez un patient pour ouvrir son dossier.",
+    "chart.noRecent": "Aucun patient ouvert sur cet appareil pour l'instant.",
     "consult.lastVitals": "Dernière : {value} · {date}",
     "consult.copyLast": "Reprendre les dernières constantes",
     "consult.problems": "Problèmes actifs",
@@ -415,6 +419,8 @@ const clinical: Catalog = {
     "er.unknown": "Inconnu",
   },
   es: {
+    "chart.choose": "Elija un paciente para abrir su historia.",
+    "chart.noRecent": "Aún no se ha abierto ningún paciente en este dispositivo.",
     "consult.lastVitals": "Última: {value} · {date}",
     "consult.copyLast": "Copiar últimos signos",
     "consult.problems": "Problemas activos",
@@ -621,6 +627,8 @@ const clinical: Catalog = {
     "er.unknown": "Desconocido",
   },
   pt: {
+    "chart.choose": "Escolha um doente para abrir o processo.",
+    "chart.noRecent": "Ainda não foi aberto nenhum doente neste dispositivo.",
     "consult.lastVitals": "Última: {value} · {date}",
     "consult.copyLast": "Copiar últimos sinais",
     "consult.problems": "Problemas ativos",
@@ -827,6 +835,8 @@ const clinical: Catalog = {
     "er.unknown": "Desconhecido",
   },
   fil: {
+    "chart.choose": "Pumili ng pasyente para buksan ang chart.",
+    "chart.noRecent": "Wala pang pasyenteng nabuksan sa device na ito.",
     "consult.lastVitals": "Huli: {value} · {date}",
     "consult.copyLast": "Kopyahin ang huling vital signs",
     "consult.problems": "Mga aktibong problema",
@@ -1033,6 +1043,8 @@ const clinical: Catalog = {
     "er.unknown": "Hindi kilala",
   },
   sw: {
+    "chart.choose": "Chagua mgonjwa kufungua faili lake.",
+    "chart.noRecent": "Bado hakuna mgonjwa aliyefunguliwa kwenye kifaa hiki.",
     "consult.lastVitals": "Mwisho: {value} · {date}",
     "consult.copyLast": "Nakili vipimo vya mwisho",
     "consult.problems": "Matatizo yanayoendelea",
@@ -1239,6 +1251,7 @@ const clinical: Catalog = {
     "er.unknown": "Asiyejulikana",
   },
   ar: {
+    "chart.choose": "اختر مريضًا لفتح ملفه.",
     "consult.orderSets": "مجموعات الطلبات",
     "consult.problems": "المشكلات النشطة",
     "consult.copyLast": "نسخ آخر العلامات الحيوية",

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/store";
 import { Badge, Card, Grid, LinkButton, PatientBanner, Screen, Sparkline, Table, Tabs } from "@/components/ui";
-import { useParam, usePatient } from "@/data/hooks";
+import { chartHref, useAllPatients, useParam, usePatient } from "@/data/hooks";
 import { fullName } from "@/data/people";
 import { icdLabel, localPrice } from "@/data/reference";
 import { chartData, type Encounter, type Result } from "@/data/clinical";
@@ -22,7 +22,24 @@ export default function PatientChart() {
   const [tab, setTab] = useState<Tab>("summary");
   const saved = app.list<SavedEncounter>("encounters");
   const data = useMemo(() => (p ? chartData(app.siteId, p) : null), [p, app.siteId]);
+  const all = useAllPatients();
+  const recent = app.recent.filter((r) => r.siteId === app.siteId).map((r) => all.find((x) => x.id === r.id)).filter((x): x is NonNullable<typeof x> => !!x);
 
+  // Opened from the menu without a patient: offer recent patients and search.
+  if (!id) {
+    return (
+      <Screen area="patients" resource="Patient chart" title={t("chart.title")} subtitle={t("chart.choose")}>
+        <Card title={t("shell.recent")}>
+          {recent.length ? (
+            <div className="row" style={{ gap: 8 }}>
+              {recent.map((x) => <Link key={x.id} className="btn" href={chartHref(x.id)}>{fullName(x)} <span className="small muted mono">{x.mrn}</span></Link>)}
+            </div>
+          ) : <p className="muted" style={{ margin: 0 }}>{t("chart.noRecent")}</p>}
+        </Card>
+        <div><LinkButton href="/patients/" variant="primary">{t("nav.patients")}</LinkButton></div>
+      </Screen>
+    );
+  }
   if (!p || !data) {
     return (
       <Screen area="patients" resource="Patient chart" title={t("chart.title")}>

@@ -194,6 +194,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   color: var(--side-muted); background: none; border: 0; cursor: pointer; text-align: start;
 }
 .nav-group.static { cursor: default; }
+.nav-fam { margin-block-start: 6px; }
+.nav-family { padding: 10px 18px 2px; font-size: 11px; font-weight: 700; color: var(--side-text); opacity: .85; }
+.nav-group { justify-content: flex-start; margin-block: 0; padding-block: 6px; font-size: 13px; font-weight: 500; color: var(--side-muted); }
+.nav-group .nav-label:first-child { flex: 1; }
+.nav-group.has-active { color: var(--side-text); }
+.nav-count { font-size: 11px; opacity: .8; }
+.nav-group.planned { cursor: default; opacity: .7; }
+.nav-planned { font-size: 10.5px; border: 1px solid var(--side-muted); border-radius: 999px; padding: 0 6px; }
+.shell.mini .nav-family { display: none; }
 .nav-group:hover:not(.static) { color: #fff; }
 .nav-chev { transition: transform .15s; }
 .nav-chev.down { transform: rotate(90deg); }
