@@ -126,10 +126,10 @@ export interface Staff {
 }
 
 const STAFF_SPEC: [string, string][] = [
-  ["Doctor", "Internal medicine"], ["Doctor", "Surgery"], ["Doctor", "Obstetrics & gynaecology"],
-  ["Doctor", "Paediatrics"], ["Doctor", "Emergency"], ["Doctor", "Family & lifestyle medicine"],
+  ["Doctor", "Internal medicine"], ["Doctor", "Surgery"], ["Doctor", "Obstetrics & gynecology"],
+  ["Doctor", "Pediatrics"], ["Doctor", "Emergency"], ["Doctor", "Family & lifestyle medicine"],
   ["Nurse", "Medical ward"], ["Nurse", "Medical ward"], ["Nurse", "Surgical ward"], ["Nurse", "Maternity"],
-  ["Nurse", "Maternity"], ["Nurse", "Emergency"], ["Nurse", "Paediatric ward"], ["Nurse", "Operating theatre"],
+  ["Nurse", "Maternity"], ["Nurse", "Emergency"], ["Nurse", "Pediatric ward"], ["Nurse", "Operating room"],
   ["Midwife", "Maternity"], ["Laboratory scientist", "Laboratory"], ["Laboratory scientist", "Laboratory"],
   ["Pharmacist", "Pharmacy"], ["Radiographer", "Radiology"], ["Chaplain", "Chaplaincy"],
   ["Cashier", "Finance"], ["Accountant", "Finance"], ["Storekeeper", "Materials"], ["Biomedical technician", "Engineering"],

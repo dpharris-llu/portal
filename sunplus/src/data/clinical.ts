@@ -23,7 +23,7 @@ export interface QueueEntry {
   complaint: string;
 }
 
-const COMPLAINTS = ["Fever", "Cough", "Headache", "Follow-up: hypertension", "Follow-up: diabetes", "Prenatal check", "Abdominal pain", "Rash", "Joint pain", "Well-child visit", "Lifestyle programme review"];
+const COMPLAINTS = ["Fever", "Cough", "Headache", "Follow-up: hypertension", "Follow-up: diabetes", "Prenatal check", "Abdominal pain", "Rash", "Joint pain", "Well-child visit", "Lifestyle program review"];
 
 export function opdQueue(site: SiteId): QueueEntry[] {
   const r = rng(`opd-${site}`);
@@ -47,7 +47,7 @@ export function opdQueue(site: SiteId): QueueEntry[] {
       waitMin: status === "done" ? int(r, 10, 40) : int(r, 5, 95),
       status,
       doctor: docs[i % docs.length].name,
-      complaint: clinic === "obg" ? "Prenatal check" : clinic === "ped" ? pick(r, ["Fever", "Cough", "Well-child visit", "Rash"]) : clinic === "life" ? "Lifestyle programme review" : pick(r, COMPLAINTS),
+      complaint: clinic === "obg" ? "Prenatal check" : clinic === "ped" ? pick(r, ["Fever", "Cough", "Well-child visit", "Rash"]) : clinic === "life" ? "Lifestyle program review" : pick(r, COMPLAINTS),
     };
   });
 }

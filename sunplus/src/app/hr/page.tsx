@@ -15,8 +15,8 @@ function daysUntil(iso: string): number {
 
 const SHIFT_STYLE: Record<Shift, CSSProperties> = {
   D: { background: "var(--brand-soft)", color: "var(--brand)" },
-  E: { background: "var(--accent-soft)", color: "#7a4c00" },
-  N: { background: "#e3e6f3", color: "#2b3a78" },
+  E: { background: "var(--warn-soft)", color: "var(--warn)" },
+  N: { background: "var(--info-soft)", color: "var(--info)" },
   O: { background: "transparent", color: "var(--muted)" },
 };
 

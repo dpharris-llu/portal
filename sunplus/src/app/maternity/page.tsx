@@ -44,7 +44,7 @@ export default function MaternityPage() {
   const status = (l: Labour) => (crossedLine(l, 4) ? "action" : crossedLine(l, 0) ? "alert" : "normal");
 
   return (
-    <Screen area="clinical" resource="Labour ward" title={t("nav.maternity")} subtitle={t("mat.subtitle")}>
+    <Screen area="clinical" resource="Labor ward" title={t("nav.maternity")} subtitle={t("mat.subtitle")}>
       <Grid cols={4}>
         <Stat label={t("mat.inLabour")} value={app.num(board.length)} hint={t("mat.actionN", { n: board.filter((l) => status(l) === "action").length })} />
         <Stat label={t("mat.deliveriesMonth")} value={app.num(deliveries)} />
@@ -128,7 +128,7 @@ function Partograph({ l }: { l: Labour }) {
           <text x={x(h)} y={H - B + 14} fontSize="10" textAnchor="middle" fill="var(--muted)">{h}h</text>
         </g>
       ))}
-      <line x1={x(0)} y1={y(s.cm)} x2={x(alertEnd)} y2={y(10)} stroke="var(--accent)" strokeWidth="2" />
+      <line x1={x(0)} y1={y(s.cm)} x2={x(alertEnd)} y2={y(10)} stroke="var(--warn-line)" strokeWidth="2" />
       <text x={x(alertEnd) - 4} y={y(10) + 12} fontSize="10" textAnchor="end" fill="var(--warn)">{app.t("mat.alertLine")}</text>
       <line x1={x(4)} y1={y(s.cm)} x2={x(4 + alertEnd)} y2={y(10)} stroke="var(--bad)" strokeWidth="2" />
       <text x={x(4 + alertEnd) + 4} y={y(10) + 12} fontSize="10" fill="var(--bad)">{app.t("mat.actionLine")}</text>

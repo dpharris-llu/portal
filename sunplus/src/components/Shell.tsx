@@ -22,9 +22,9 @@ import { Icon } from "./icons";
 function Logo() {
   return (
     <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
-      <circle cx="16" cy="18" r="8" fill="#d98b1c" />
+      <circle cx="16" cy="18" r="8" fill="#e0a526" />
       <path d="M2 22h28" stroke="#fff" strokeWidth="2" />
-      <path d="M16 3v4M6 8l3 3M26 8l-3 3" stroke="#d98b1c" strokeWidth="2" strokeLinecap="round" />
+      <path d="M16 3v4M6 8l3 3M26 8l-3 3" stroke="#e0a526" strokeWidth="2" strokeLinecap="round" />
       <path d="M13 26h6M16 23v6" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
@@ -274,7 +274,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   </label>
                   <div className="pref">{t("shell.theme")}
                     <div className="seg" role="group">
-                      {(["auto", "light", "dark"] as const).map((v) => (
+                      {(["auto", "light", "dark", "contrast"] as const).map((v) => (
                         <button key={v} className={app.theme === v ? "on" : ""} aria-pressed={app.theme === v} onClick={() => app.set({ theme: v })}>{t(`shell.theme.${v}`)}</button>
                       ))}
                     </div>

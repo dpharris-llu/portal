@@ -28,7 +28,7 @@ export const ICD10: Icd10[] = [
   { code: "N18.5", en: "Chronic kidney disease, stage 5", fr: "Maladie rénale chronique stade 5", es: "Enfermedad renal crónica estadio 5", pt: "Doença renal crónica estádio 5" },
   { code: "N39.0", en: "Urinary tract infection", fr: "Infection urinaire", es: "Infección urinaria", pt: "Infeção urinária" },
   { code: "O80", en: "Single spontaneous delivery", fr: "Accouchement spontané unique", es: "Parto único espontáneo", pt: "Parto único espontâneo" },
-  { code: "O82", en: "Single delivery by caesarean section", fr: "Accouchement par césarienne", es: "Parto por cesárea", pt: "Parto por cesariana" },
+  { code: "O82", en: "Single delivery by cesarean section", fr: "Accouchement par césarienne", es: "Parto por cesárea", pt: "Parto por cesariana" },
   { code: "O14.1", en: "Severe pre-eclampsia", fr: "Pré-éclampsie sévère", es: "Preeclampsia grave", pt: "Pré-eclâmpsia grave" },
   { code: "S72.0", en: "Fracture of neck of femur", fr: "Fracture du col du fémur", es: "Fractura del cuello del fémur", pt: "Fratura do colo do fémur" },
   { code: "T14.1", en: "Open wound of unspecified body region", fr: "Plaie ouverte", es: "Herida abierta", pt: "Ferida aberta" },
@@ -79,7 +79,7 @@ export interface LabTest { code: string; name: string; unit?: string; range?: st
 
 export const LAB_TESTS: LabTest[] = [
   { code: "CBC", name: "Complete blood count", usd: 6, loinc: "58410-2" },
-  { code: "HB", name: "Haemoglobin", unit: "g/dL", range: "12–16", usd: 2, loinc: "718-7" },
+  { code: "HB", name: "Hemoglobin", unit: "g/dL", range: "12–16", usd: 2, loinc: "718-7" },
   { code: "GLU", name: "Fasting blood glucose", unit: "mmol/L", range: "3.9–5.5", usd: 2.5, loinc: "1558-6" },
   { code: "HBA1C", name: "HbA1c", unit: "%", range: "< 5.7", usd: 9, loinc: "4548-4" },
   { code: "CREA", name: "Creatinine", unit: "µmol/L", range: "53–106", usd: 4, loinc: "2160-0" },
@@ -102,7 +102,7 @@ export const SERVICES: Service[] = [
   { code: "ROOM-P", name: "Private room, per day", usd: 65, category: "room" },
   { code: "ICU", name: "Intensive care, per day", usd: 180, category: "room" },
   { code: "NSD", name: "Normal delivery package", usd: 150, category: "procedure" },
-  { code: "CS", name: "Caesarean section package", usd: 520, category: "procedure" },
+  { code: "CS", name: "Cesarean section package", usd: 520, category: "procedure" },
   { code: "APPY", name: "Appendectomy", usd: 610, category: "procedure" },
   { code: "XR-CH", name: "Chest X-ray", usd: 11, category: "imaging" },
   { code: "US-OB", name: "Obstetric ultrasound", usd: 19, category: "imaging" },

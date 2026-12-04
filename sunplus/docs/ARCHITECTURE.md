@@ -1,6 +1,6 @@
 # Project Elevate architecture overview
 
-Elevate is a hospital information system (HIS) for Seventh-day Adventist hospitals and clinics outside the United States, first in Africa and Asia. This document describes the target architecture. The code in this folder is the first step: a clickable prototype of about 35 screens, using synthetic data, that shows the behaviour the real system must have.
+Elevate is a hospital information system (HIS) for Seventh-day Adventist hospitals and clinics outside the United States, first in Africa and Asia. This document describes the target architecture. The code in this folder is the first step: a clickable prototype of about 35 screens, using synthetic data, that shows the behavior the real system must have.
 
 Status: **draft for review** by the General Conference development team, LLUH and the pilot site in Manila.
 
@@ -16,7 +16,7 @@ Status: **draft for review** by the General Conference development team, LLUH an
 | Each hospital stands alone, with no roll-ups across hospitals | No cross-site patient index or consolidated reporting. Data leaves the hospital only for named external partners (insurers, government, backup, telemedicine). |
 | Multilingual (EN, FR, ES, PT and local languages); right-to-left is possible | All text comes from message catalogs. Layout uses logical CSS properties, so right-to-left scripts mirror without separate code. |
 | Several currencies per hospital, under IFRS | Every amount is stored with its currency. A dated exchange rate converts it to the hospital's functional currency (IAS 21). |
-| GDPR baseline plus national law | Consent, access audit, data-subject rights, data minimisation and per-country retention are built into the core, not added later. |
+| GDPR baseline plus national law | Consent, access audit, data-subject rights, data minimization and per-country retention are built into the core, not added later. |
 | HL7 FHIR R4, ICD-10, government reporting (DOH/PhilHealth, DHIS2) | FHIR is the external interface. Terminology is versioned reference data. Report definitions are configuration per country. |
 
 ---
@@ -30,7 +30,7 @@ flowchart LR
     U1[Clinicians, nurses, clerks<br/>browsers on PCs and tablets]
     U2[Outreach tablets<br/>offline in villages]
     S[(Elevate server<br/>app + PostgreSQL + files)]
-    LIS[Lab analysers]
+    LIS[Lab analyzers]
     PACS[PACS / Orthanc]
     U1 <-- LAN --> S
     U2 <-. sync when back in range .-> S
@@ -182,6 +182,19 @@ FHIR resources carry the same configuration when exchanged: **InsurancePlan** (a
 - **Every hospital settings change** is a new numbered version with author, time and a required reason. Changes are previewed on a real account before saving, can be restored, and are written to the audit trail and the sync outbox.
 - **Changes are tested first:** hospitals try changes in a test copy. Configuration exports and imports, so hospitals in one country can share forms, order sets and contract templates.
 
+### Color system and themes
+
+Color is part of the configuration layers, so that safety meanings never vary between hospitals:
+
+| Layer | Colors | Who can change it |
+|---|---|---|
+| Brand | Deep teal `#0F5E55` (buttons, links), sidebar `#0B332D`; sunrise gold `#E0A526` for the logo only | A hospital may change its logo and, if it passes an automatic contrast check, its primary color |
+| Safety meanings | Critical red `#B3261E`, warning `#8A4F00` (text) and `#B8730F` (lines and bars), success `#1E7B45`, information `#1F5AA6` | Nobody: fixed in the core |
+| Clinical scales | Triage colors, early-warning bands, partograph lines: safety colors, only in their own context, always with text | Country clinical lead (thresholds), not individual hospitals |
+| Charts | Okabe–Ito color-blind-safe set | Core |
+
+Three themes: **Day** (default), **Night** (wards at night) and **High contrast** (sunlight, low-cost monitors, low vision: black on white, darker colors, 2 px borders). **Auto** follows the device's dark-mode and "more contrast" settings. Every text color pair meets WCAG AA (4.5 : 1) and graphics meet 3 : 1. Primary, red, orange, yellow and green are deliberately not brand colors because they carry clinical meaning.
+
 ### In the prototype
 
 **System → Billing rules** shows the four layers, the pipeline for the selected site's country (Philippines, Kenya or Côte d'Ivoire), editable contracts with a live preview on a real patient account, a charity approval limit, and version history with restore. The patient accounts screen applies the same engine and names the pack and settings version it used. The engine is covered by unit tests, including a test that every synthetic account in every country splits so the money adds up.
@@ -202,7 +215,7 @@ FHIR resources carry the same configuration when exchanged: **InsurancePlan** (a
 | Area | Design |
 |---|---|
 | Authentication | Local accounts; argon2id hashes; optional LDAP/AD; TOTP for admins and remote access; session timeout on shared ward PCs; fast user switching with a badge or PIN. |
-| Authorisation | Role-based access control (roles × permissions as data per hospital), plus context rules: a care-team relationship for full charts, a department for worklists, and consent for spiritual care. The prototype's **Settings → Roles** shows the matrix, and changing role shows access denial. |
+| Authorization | Role-based access control (roles × permissions as data per hospital), plus context rules: a care-team relationship for full charts, a department for worklists, and consent for spiritual care. The prototype's **Settings → Roles** shows the matrix, and changing role shows access denial. |
 | Break-the-glass | Emergency access to a chart outside the care team, with a stated reason, an immediate audit flag and review by the privacy officer. |
 | Audit | Append-only audit table written by the server for every read and write of personal data. Exportable as FHIR AuditEvent and kept for 10 years. The **Privacy & audit** screen shows it. |
 | Consent | Stored as FHIR Consent; covers treatment, SMS, research and spiritual care. Checked at query time. Withdrawal takes effect at once. |
@@ -213,7 +226,7 @@ FHIR resources carry the same configuration when exchanged: **InsurancePlan** (a
 
 ---
 
-## 9. Internationalisation and money
+## 9. Internationalization and money
 
 - **Languages.** Message catalogs per module (`src/i18n/messages/*.ts` in the prototype; ICU MessageFormat in production). English is the fallback. A coverage report shows how much of each language is translated. Number, date and currency formats come from `Intl` with the language and country, for example `fr-CI` or `fil-PH`.
 - **Right-to-left.** Not yet confirmed as a requirement. The prototype uses only CSS logical properties and includes an Arabic preview to show that the layout mirrors correctly.
@@ -227,7 +240,7 @@ FHIR resources carry the same configuration when exchanged: **InsurancePlan** (a
 | Partner | Standard |
 |---|---|
 | Any external system | **HL7 FHIR R4** REST API, with national profiles where they exist (for example PH Core) |
-| Lab analysers | HL7 v2 ORU / ASTM through a small gateway |
+| Lab analyzers | HL7 v2 ORU / ASTM through a small gateway |
 | Imaging | DICOM / DICOMweb (Orthanc), linked by ImagingStudy |
 | PhilHealth | eClaims API (country adapter) |
 | DHIS2 | ADX or FHIR MeasureReport; data-element mapping maintained per country |
@@ -246,7 +259,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 | Teaching hospital (300+ beds) | Primary and standby servers with PostgreSQL streaming replication; separate PACS storage | |
 
 - Installed with Docker Compose. Configuration is one file per site.
-- Updates are signed release bundles, downloaded when the internet is up or carried on USB. Database migrations run forward only and are tested against an anonymised copy first.
+- Updates are signed release bundles, downloaded when the internet is up or carried on USB. Database migrations run forward only and are tested against an anonymized copy first.
 - Backups are hourly local snapshots, plus a nightly encrypted off-site copy when the internet is up. Restore is rehearsed quarterly.
 - Monitoring is a local health page, with optional alerts by SMS or e-mail when there is a link.
 

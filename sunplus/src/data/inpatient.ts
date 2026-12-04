@@ -382,7 +382,7 @@ export interface OtCase {
 }
 
 const PROCS: { name: string; anaes: OtCase["anaesthesia"][]; min: number; side?: boolean }[] = [
-  { name: "Caesarean section", anaes: ["spinal"], min: 60 },
+  { name: "Cesarean section", anaes: ["spinal"], min: 60 },
   { name: "Appendectomy", anaes: ["GA"], min: 75 },
   { name: "Laparoscopic cholecystectomy", anaes: ["GA"], min: 90 },
   { name: "Open reduction internal fixation, femur", anaes: ["spinal", "GA"], min: 120, side: true },
@@ -411,7 +411,7 @@ export function theatreCases(site: SiteId): OtCase[] {
       for (let k = 0; k < n; k++) {
         let proc = pick(r, room === "Minor room" ? PROCS.filter((x) => x.min <= 40) : PROCS);
         const p = pts[pi++ % pts.length];
-        if (proc.name.startsWith("Caesarean") && p.sex === "M") proc = PROCS[1];
+        if (proc.name.startsWith("Cesarean") && p.sex === "M") proc = PROCS[1];
         const status: CaseStatus =
           day > 0 ? "scheduled" : t < 10 * 60 ? "done" : t < 12 * 60 ? (k % 2 ? "recovery" : "intheatre") : r() < 0.1 ? "cancelled" : "scheduled";
         out.push({

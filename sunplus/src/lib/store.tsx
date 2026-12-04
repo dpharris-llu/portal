@@ -49,7 +49,7 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
-export type Theme = "auto" | "light" | "dark";
+export type Theme = "auto" | "light" | "dark" | "contrast";
 export type Density = "comfortable" | "compact";
 
 type Records = Record<string, unknown[]>;
@@ -212,19 +212,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Night mode: follow the device unless the user picked one.
   const [systemDark, setSystemDark] = useState(false);
+  const [systemContrast, setSystemContrast] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-    if (!mq) return;
-    setSystemDark(mq.matches);
-    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    mq.addEventListener?.("change", on);
-    return () => mq.removeEventListener?.("change", on);
+    const watch = (query: string, set: (v: boolean) => void) => {
+      const mq = window.matchMedia?.(query);
+      if (!mq) return () => undefined;
+      set(mq.matches);
+      const on = (e: MediaQueryListEvent) => set(e.matches);
+      mq.addEventListener?.("change", on);
+      return () => mq.removeEventListener?.("change", on);
+    };
+    const a = watch("(prefers-color-scheme: dark)", setSystemDark);
+    const b = watch("(prefers-contrast: more)", setSystemContrast);
+    return () => { a(); b(); };
   }, []);
-  const dark = p.theme === "dark" || (p.theme === "auto" && systemDark);
+  // Auto follows the device: high contrast if it asks for more contrast, else night or day.
+  const resolved = p.theme === "auto" ? (systemContrast ? "contrast" : systemDark ? "dark" : "light") : p.theme;
+  const dark = resolved === "dark";
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.density = p.density;
-  }, [dark, p.density]);
+  }, [resolved, p.density]);
 
   const t = useCallback((key: string, vars?: Vars) => translate(p.lang, key, vars), [p.lang]);
 

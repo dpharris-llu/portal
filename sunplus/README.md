@@ -43,7 +43,7 @@ The dashboard lists a short guided tour.
 
 | Module | Screens |
 |---|---|
-| EHR / clinical | Patient search (MPI), registration, patient chart, outpatient queue, consultation, emergency, wards & beds (ADT), nursing & MAR, maternity, operating theatre |
+| EHR / clinical | Patient search (MPI), registration, patient chart, outpatient queue, consultation, emergency, wards & beds (ADT), nursing & MAR, maternity, operating room |
 | Diagnostics & pharmacy | Laboratory, pharmacy, radiology |
 | Whole-person care | Lifestyle medicine (NEWSTART), chaplaincy |
 | Community & remote | Community outreach (offline capture), telemedicine |

@@ -135,7 +135,7 @@ const clinical: Catalog = {
     "opd.seen": "Seen",
     "opd.clinic": "Clinic",
     "opd.clinic.gen": "General",
-    "opd.clinic.ped": "Paediatrics",
+    "opd.clinic.ped": "Pediatrics",
     "opd.clinic.obg": "Antenatal / OB-GYN",
     "opd.clinic.med": "Internal medicine",
     "opd.clinic.life": "Lifestyle medicine",
@@ -205,7 +205,7 @@ const clinical: Catalog = {
     "er.dispo.admit": "Admit",
     "er.dispo.discharge": "Discharge home",
     "er.dispo.transfer": "Transfer out",
-    "er.dispo.theatre": "To theatre",
+    "er.dispo.theatre": "To the OR",
     "er.unknown": "Unknown",
   },
   fr: {

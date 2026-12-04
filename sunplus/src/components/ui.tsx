@@ -247,7 +247,7 @@ export function Bars({ data, format }: { data: { label: string; value: number; t
       {data.map((d) => (
         <div key={d.label} title={`${d.label}: ${format ? format(d.value) : d.value}`}>
           <small className="muted" style={{ fontSize: 10.5 }}>{format ? format(d.value) : d.value}</small>
-          <i style={{ height: `${(d.value / max) * 100}%`, background: d.tone === "bad" ? "var(--bad)" : d.tone === "warn" ? "var(--accent)" : undefined }} />
+          <i style={{ height: `${(d.value / max) * 100}%`, background: d.tone === "bad" ? "var(--bad)" : d.tone === "warn" ? "var(--warn-line)" : undefined }} />
           <span>{d.label}</span>
         </div>
       ))}

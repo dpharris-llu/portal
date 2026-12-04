@@ -13,7 +13,7 @@ flowchart LR
     ER --> ADT[Admission, transfer,<br/>discharge & beds]
     ADT --> NUR[Nursing & MAR]
     ADT --> MAT[Maternity]
-    ADT --> OT[Operating theatre]
+    ADT --> OT[Operating room]
     ORD --> LAB[Laboratory]
     ORD --> RX[Pharmacy]
     ORD --> RAD[Radiology]
@@ -56,16 +56,16 @@ flowchart LR
 | Registration and master patient index | Patient, Identifier, Coverage, Consent, RelatedPerson | `/patients/`, `/patients/register/` | Duplicate scoring on name, birth date, phone and national ID; merge/unmerge; consent at registration (GDPR). FHIR Patient, Consent. |
 | Patient chart | Condition, AllergyIntolerance, Observation, Encounter, DocumentReference | `/patients/chart/?id=…` | Problem list coded in ICD-10; per-record access log. |
 | Outpatient | Appointment, Encounter, queue ticket | `/opd/`, `/opd/consult/` | SOAP note, ICD-10 diagnosis, orders, automatic charges. |
-| Emergency | Encounter (emergency class), triage | `/emergency/` | South African Triage Scale-style colours and target times; quick registration of unidentified patients. |
+| Emergency | Encounter (emergency class), triage | `/emergency/` | South African Triage Scale-style colors and target times; quick registration of unidentified patients. |
 | Admission, discharge, transfer (ADT) and beds | Encounter (inpatient), Location (ward/room/bed), bed status | `/wards/` | Bed board: occupied, free, cleaning, blocked. |
 | Nursing documentation | Observation (vitals), MedicationAdministration, CarePlan, nursing note | `/nursing/` | Early-warning score (NEWS2-style); medication administration record (MAR); handover summary. |
-| Maternity | Pregnancy episode, labour observations, delivery, newborn | `/maternity/` | Partograph with alert and action lines (WHO); APGAR; postpartum haemorrhage (PPH) watch. |
-| Operating theatre | Procedure, theatre booking, checklist | `/theatre/` | WHO Surgical Safety Checklist (sign in, time out, sign out). |
+| Maternity | Pregnancy episode, labor observations, delivery, newborn | `/maternity/` | Partograph with alert and action lines (WHO); APGAR; postpartum hemorrhage (PPH) watch. |
+| Operating room | Procedure, operating room booking, checklist | `/theatre/` | WHO Surgical Safety Checklist (sign in, time out, sign out). |
 | Orders and results | ServiceRequest, Specimen, DiagnosticReport, Observation | `/lab/`, `/radiology/` | LOINC codes; critical-value alerts; result verification. |
-| Laboratory | Specimen, worklist, analyser results | `/lab/` | HL7 v2 / ASTM from analysers. |
+| Laboratory | Specimen, worklist, analyzer results | `/lab/` | HL7 v2 / ASTM from analyzers. |
 | Pharmacy | MedicationRequest, MedicationDispense, stock batch | `/pharmacy/` | Allergy hard stops; first-expiry-first-out (FEFO); WHO Essential Medicines List. |
 | Radiology | ImagingStudy, DiagnosticReport | `/radiology/` | Orthanc PACS; DICOMweb viewer integration point. |
-| Lifestyle medicine | Programme enrolment, CarePlan, Goal | `/lifestyle/` | Built on the eight NEWSTART principles; outcome trends. Distinctive to Adventist healthcare. |
+| Lifestyle medicine | Program enrollment, CarePlan, Goal | `/lifestyle/` | Built on the eight NEWSTART principles; outcome trends. Distinctive to Adventist healthcare. |
 | Chaplaincy / spiritual care | Referral, visit, spiritual-needs screening | `/chaplaincy/` | Consent-gated; FICA-style screening; respectful of every faith. |
 | Community outreach / mobile health | Outreach camp, screening, referral | `/outreach/` | Captured offline on tablets; synced later. |
 | Telemedicine | Teleconsultation, referral, store-and-forward media | `/telemedicine/` | Audio-only and store-and-forward modes for low bandwidth. |
@@ -76,14 +76,14 @@ flowchart LR
 |---|---|---|---|
 | Charges and patient accounts | Account, ChargeItem, Invoice, deposit | `/billing/` | Charges in any currency with a base equivalent; VAT and exemptions per line; payer split (national insurer, HMO, corporate, patient); senior/PWD discount (Philippines); charity and write-offs with approval. |
 | Cashier | Payment, receipt, shift | `/cashier/` | Cash, card, mobile money (GCash, M-Pesa, Orange Money), bank; numbered receipts; shift reconciliation per currency. |
-| Claims and collections | Claim, ClaimResponse, ageing | `/claims/` | PhilHealth eClaims, SHA, CMU adapters; validation before submission; queues when offline; ageing and denials. |
+| Claims and collections | Claim, ClaimResponse, aging | `/claims/` | PhilHealth eClaims, SHA, CMU adapters; validation before submission; queues when offline; aging and denials. |
 
 ## 3. Financial accounting
 
 | Area | Main entities | Prototype screen | Notes |
 |---|---|---|---|
 | General ledger | Account, journal, period | `/finance/ledger/` | IFRS chart of accounts, including restricted funds (denominational and donor); balanced journals only; period close. |
-| Payables, receivables, cash and bank | Supplier invoice, payer balance, bank account, statement line | `/finance/payables/` | Three-way match (PO, receipt, invoice); ageing; bank reconciliation. |
+| Payables, receivables, cash and bank | Supplier invoice, payer balance, bank account, statement line | `/finance/payables/` | Three-way match (PO, receipt, invoice); aging; bank reconciliation. |
 | Currencies | Currency, exchange rate, revaluation | `/finance/currency/` | IAS 21 month-end revaluation. |
 | Budgeting | Budget line, version, approval | `/finance/budget/` | Budget versus actual by department and account; capital budget. |
 
@@ -104,7 +104,7 @@ flowchart LR
 
 | Area | Main entities | Prototype screen | Notes |
 |---|---|---|---|
-| Staff records, credentials, scheduling, leave | Staff, credential, roster, shift, leave | `/hr/` | Licence and BLS expiry tracking per country; roster coverage per shift. |
+| Staff records, credentials, scheduling, leave | Staff, credential, roster, shift, leave | `/hr/` | License and BLS expiry tracking per country; roster coverage per shift. |
 
 ## 7. Analytics and reporting
 

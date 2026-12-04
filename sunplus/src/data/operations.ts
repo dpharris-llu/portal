@@ -24,7 +24,7 @@ const SUPPLIES: [string, string, string, number][] = [
   ["SUT-30", "Suture, absorbable 3-0", "box/12", 18],
   ["MASK-N95", "Respirator N95", "box/20", 11],
   ["XR-FILM", "X-ray film 35×43 cm", "box/100", 64],
-  ["HTEST", "Haemoglobin test strips", "box/50", 22],
+  ["HTEST", "Hemoglobin test strips", "box/50", 22],
 ];
 
 export function items(site: SiteProfile): Item[] {
@@ -79,7 +79,7 @@ export function purchaseOrders(site: SiteProfile): PurchaseOrder[] {
       total: { amount: localPrice(usd, s.currency), currency: s.currency },
       lines: int(r, 2, 14),
       status,
-      requestedBy: pick(r, ["Pharmacy", "Main store", "Theatre", "Laboratory", "Medical ward"]),
+      requestedBy: pick(r, ["Pharmacy", "Main store", "Operating room", "Laboratory", "Medical ward"]),
       store: pick(r, ["main", "pharm", "ward"] as StoreId[]),
     };
   });
@@ -98,10 +98,10 @@ export interface Asset {
 const ASSET_SPEC: [string, AssetCat, string, number, number][] = [
   ["Ultrasound machine, portable", "biomed", "Radiology", 28000, 7],
   ["Patient monitor (5-parameter)", "biomed", "ICU", 6500, 7],
-  ["Anaesthesia machine", "biomed", "Operating theatre", 42000, 10],
+  ["Anesthesia machine", "biomed", "Operating room", 42000, 10],
   ["Oxygen concentrator 10 L", "biomed", "Medical ward", 1400, 5],
   ["Infant incubator", "biomed", "Maternity", 9800, 8],
-  ["Haematology analyser", "biomed", "Laboratory", 18500, 7],
+  ["Hematology analyzer", "biomed", "Laboratory", 18500, 7],
   ["Digital X-ray unit", "biomed", "Radiology", 96000, 10],
   ["Autoclave 150 L", "biomed", "CSSD", 15500, 10],
   ["Defibrillator AED", "biomed", "Emergency", 2300, 6],
@@ -116,7 +116,7 @@ const ASSET_SPEC: [string, AssetCat, string, number, number][] = [
 export function assets(site: SiteProfile): Asset[] {
   const r = rng(`assets-${site.id}`);
   const spec = site.size === "clinic"
-    ? ASSET_SPEC.filter(([name, , loc]) => !["Operating theatre", "ICU", "CSSD"].includes(loc) && !/Digital X-ray|Haematology|Ambulance/.test(name))
+    ? ASSET_SPEC.filter(([name, , loc]) => !["Operating room", "ICU", "CSSD"].includes(loc) && !/Digital X-ray|Hematology|Ambulance/.test(name))
     : ASSET_SPEC;
   return spec.map(([name, cat, location, usd, life], i) => {
     const imported = cat === "biomed" || cat === "vehicle" || r() < 0.3;
@@ -265,7 +265,7 @@ export function morbidityLines(site: SiteProfile): ReportLine[] {
   const r = rng(`morb-${site.id}`);
   const f = site.beds / 90;
   const lines: [string, string, string][] = [
-    ["01", "Diarrhoea", "A09"],
+    ["01", "Diarrhea", "A09"],
     ["02", "Malaria (confirmed)", "B50–B54"],
     ["03", "Pneumonia", "J12–J18"],
     ["04", "Upper respiratory tract infection", "J00–J06"],
@@ -294,7 +294,7 @@ export function pidsrWeek(site: SiteProfile): NotifiableCase[] {
   return [
     { disease: "Dengue", icd: "A90", category: "weekly" as const },
     { disease: "Typhoid and paratyphoid fever", icd: "A01", category: "weekly" as const },
-    { disease: "Acute bloody diarrhoea", icd: "A09", category: "weekly" as const },
+    { disease: "Acute bloody diarrhea", icd: "A09", category: "weekly" as const },
     { disease: "Leptospirosis", icd: "A27", category: "weekly" as const },
     { disease: "Measles", icd: "B05", category: "immediate" as const },
     { disease: "Acute flaccid paralysis", icd: "G83.9", category: "immediate" as const },

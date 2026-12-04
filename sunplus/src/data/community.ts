@@ -104,7 +104,7 @@ export interface ChapReferral {
   urgent: boolean;
 }
 
-const WARDS = ["Medical", "Surgical", "Maternity", "Paediatric", "ICU"];
+const WARDS = ["Medical", "Surgical", "Maternity", "Pediatric", "ICU"];
 
 export function chaplaincy(site: SiteId): { referrals: ChapReferral[]; visits: ChapVisit[] } {
   const r = rng(`chap-${site}`);
@@ -146,7 +146,7 @@ export interface Camp {
 
 const VILLAGES: Record<SiteId, string[]> = {
   manila: ["Barangay San Isidro, Rodriguez", "Sitio Malinis, Tanay", "Barangay Bagong Silang, Caloocan", "Isla Puting Bato, Tondo"],
-  kisii: ["Nyakoe village", "Ibeno market centre", "Bomorenda church grounds", "Gesusu primary school"],
+  kisii: ["Nyakoe village", "Ibeno market center", "Bomorenda church grounds", "Gesusu primary school"],
   bouake: ["Village de Kongodékro", "Quartier Sokoura", "Village de Lokapli", "Marché de Djébonoua"],
 };
 

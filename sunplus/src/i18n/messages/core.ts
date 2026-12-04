@@ -3,6 +3,7 @@ import type { Catalog } from "../types";
 // Shell, navigation, roles and words shared by every screen.
 const core: Catalog = {
   en: {
+    "shell.theme.contrast": "High contrast",
     "nav.billingRules": "Billing rules",
     "c.undo": "Undo",
     "shell.search": "Search",
@@ -76,7 +77,7 @@ const core: Catalog = {
     "nav.wards": "Wards & beds",
     "nav.nursing": "Nursing & medications",
     "nav.maternity": "Maternity",
-    "nav.theatre": "Operating theatre",
+    "nav.theatre": "Operating room",
     "nav.lab": "Laboratory",
     "nav.pharmacy": "Pharmacy",
     "nav.radiology": "Radiology",
@@ -180,6 +181,7 @@ const core: Catalog = {
     "c.queued": "Queued",
   },
   fr: {
+    "shell.theme.contrast": "Contraste élevé",
     "nav.billingRules": "Règles de facturation",
     "c.undo": "Annuler",
     "shell.search": "Rechercher",
@@ -353,6 +355,7 @@ const core: Catalog = {
     "c.queued": "En file",
   },
   es: {
+    "shell.theme.contrast": "Alto contraste",
     "nav.billingRules": "Reglas de facturación",
     "c.undo": "Deshacer",
     "shell.search": "Buscar",
@@ -526,6 +529,7 @@ const core: Catalog = {
     "c.queued": "En cola",
   },
   pt: {
+    "shell.theme.contrast": "Alto contraste",
     "nav.billingRules": "Regras de faturação",
     "c.undo": "Anular",
     "shell.search": "Pesquisar",
@@ -699,6 +703,7 @@ const core: Catalog = {
     "c.queued": "Em fila",
   },
   fil: {
+    "shell.theme.contrast": "Mataas na contrast",
     "nav.billingRules": "Mga patakaran sa billing",
     "c.undo": "I-undo",
     "shell.search": "Hanapin",
@@ -872,6 +877,7 @@ const core: Catalog = {
     "c.queued": "Nakapila",
   },
   sw: {
+    "shell.theme.contrast": "Utofautishaji mkubwa",
     "nav.billingRules": "Kanuni za malipo",
     "c.undo": "Tendua",
     "shell.search": "Tafuta",
@@ -1045,6 +1051,7 @@ const core: Catalog = {
     "c.queued": "Foleni",
   },
   ar: {
+    "shell.theme.contrast": "تباين عالٍ",
     "nav.billingRules": "قواعد الفوترة",
     "c.undo": "تراجع",
     "shell.search": "بحث",

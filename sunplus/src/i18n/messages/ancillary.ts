@@ -36,7 +36,7 @@ const ancillary: Catalog = {
     "lab.verify": "Verify and release",
     "lab.verifyHint": "A second scientist verifies before the result reaches the chart.",
     "lab.selectOrder": "Select an order from the worklist.",
-    "lab.interop": "Analysers connect through the hospital server (ASTM/HL7 v2). Results go to the chart as FHIR Observation and DiagnosticReport resources.",
+    "lab.interop": "Analyzers connect through the hospital server (ASTM/HL7 v2). Results go to the chart as FHIR Observation and DiagnosticReport resources.",
     "rx.subtitle": "Dispensing with allergy checks, stock by batch and expiry, and every stock movement.",
     "rx.queue": "Dispensing queue",
     "rx.stockValue": "Stock value",

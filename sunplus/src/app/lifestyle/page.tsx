@@ -52,7 +52,7 @@ export default function Lifestyle() {
             { key: "p", header: t("life.programme"), render: (r) => <Badge tone="brand">{t(`life.prog.${r.programme}`)}</Badge> },
             { key: "w", header: t("life.week"), render: (r) => `${r.week} / 12` },
             { key: "wt", header: t("life.weight"), render: (r) => <span className="row"><Sparkline values={r.weight} width={80} height={22} /> {app.num(last(r.weight))} kg</span> },
-            { key: "bp", header: t("life.systolic"), render: (r) => <span className="row"><Sparkline values={r.systolic} width={80} height={22} color="var(--accent)" /> {last(r.systolic)}</span> },
+            { key: "bp", header: t("life.systolic"), render: (r) => <span className="row"><Sparkline values={r.systolic} width={80} height={22} color="var(--chart-2)" /> {last(r.systolic)}</span> },
             { key: "s", header: t("life.started"), render: (r) => app.date(r.started) },
           ]}
         />
@@ -85,7 +85,7 @@ export default function Lifestyle() {
                   <dt>{t("life.weight")}</dt>
                   <dd className="row"><Sparkline values={cur.weight} /> {app.num(first(cur.weight))} → <b>{app.num(last(cur.weight))} kg</b></dd>
                   <dt>{t("life.systolic")}</dt>
-                  <dd className="row"><Sparkline values={cur.systolic} color="var(--accent)" /> {first(cur.systolic)} → <b>{last(cur.systolic)} mmHg</b></dd>
+                  <dd className="row"><Sparkline values={cur.systolic} color="var(--chart-2)" /> {first(cur.systolic)} → <b>{last(cur.systolic)} mmHg</b></dd>
                   <dt>HbA1c</dt>
                   <dd className="row"><Sparkline values={cur.hba1c} color="var(--info)" /> {app.num(first(cur.hba1c))} → <b>{app.num(last(cur.hba1c))}%</b></dd>
                 </dl>
