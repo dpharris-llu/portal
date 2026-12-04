@@ -34,6 +34,7 @@ function isActive(path: string, href: string): boolean {
   if (href === "/") return path === "/";
   if (href === "/patients/") return path === "/patients/" || path.startsWith("/patients/chart");
   if (href === "/opd/") return path === "/opd/" || path.startsWith("/opd/consult");
+  if (href === "/settings/") return path === "/settings/";
   return path.startsWith(href);
 }
 

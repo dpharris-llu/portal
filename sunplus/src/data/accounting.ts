@@ -45,18 +45,8 @@ export interface Account {
   deposits: Deposit[];
 }
 
-/** National insurer case rates (fixed amounts per diagnosis), USD reference. */
-const CASE_RATE_USD: Record<string, number> = {
-  "J18.9": 270, "A90": 280, "O80": 110, "O82": 330, "K35.8": 420, "I10": 160,
-  "E11.9": 180, "A09": 105, "N39.0": 95, "B50.9": 90, "I21.9": 640,
-};
-
 export function nationalInsurer(site: SiteProfile): string {
   return site.id === "manila" ? "PhilHealth" : site.id === "kisii" ? "SHA (national insurance)" : "CMU (couverture maladie universelle)";
-}
-
-export function caseRate(site: SiteProfile, icd: string): Money {
-  return { amount: localPrice(CASE_RATE_USD[icd] ?? 80, site.baseCurrency), currency: site.baseCurrency };
 }
 
 export function receiptPrefix(site: SiteId): string {

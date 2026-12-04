@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useApp } from "@/lib/store";
@@ -8,42 +8,49 @@ import { convert, rate, RATE_DATE, type Money } from "@/lib/money";
 import { Badge, Button, Card, Field, Grid, PatientBanner, Screen, Stat, Table } from "@/components/ui";
 import { fullName } from "@/data/people";
 import { useAllPatients, useParam, usePatient } from "@/data/hooks";
-import { accounts, caseRate, type Account, type ChargeLine } from "@/data/accounting";
+import { accounts, type Account, type ChargeLine } from "@/data/accounting";
+import { computeBill } from "@/lib/billing/engine";
+import { useBillingConfig } from "@/lib/billing/config";
 import { icdLabel } from "@/data/reference";
 
-interface WriteOff { siteId: string; accountId: string; amount: number; currency: string; reason: string; approver: string }
+interface WriteOff { siteId: string; accountId: string; amount: number; currency: string; reason: string; approver: string; pending?: boolean }
 interface SavedPayment { siteId: string; accountId?: string; patientId: string; baseAmount: number; at: string; receipt: string }
 
-/** Compute the payer split for one account, in the site's base currency. */
+/**
+ * The payer split for one account, in the site's base currency. The rules
+ * come from the country pack and this hospital's billing settings, applied by
+ * the shared billing engine; nothing country-specific is written here.
+ */
 function useSplit(acc: Account | undefined, pwd: boolean) {
   const app = useApp();
   const site = app.site;
   const base = site.baseCurrency;
   const p = usePatient(acc?.patientId);
+  const { pack, current } = useBillingConfig();
   const writeoffs = app.list<WriteOff>("writeoffs").filter((w) => w.siteId === app.siteId && w.accountId === acc?.id);
   const payments = app.list<SavedPayment>("payments").filter((x) => x.siteId === app.siteId && x.accountId === acc?.id);
   return useMemo(() => {
     if (!acc) return null;
     const lineBase = (l: ChargeLine) => convert({ amount: l.unit.amount * l.qty, currency: l.unit.currency }, base).amount;
-    const gross = acc.lines.reduce((s, l) => s + lineBase(l), 0);
-    // Philippine law: senior citizens (60+) and persons with disability get
-    // 20% off and VAT exemption. Other sites have no such statutory discount.
-    const statutory = site.id === "manila" && ((p?.age ?? 0) >= 60 || pwd);
-    const vatable = acc.lines.filter((l) => !l.vatExempt).reduce((s, l) => s + lineBase(l), 0);
-    const vat = statutory ? 0 : vatable * site.vat.rate;
-    const national = acc.payer === "Self-pay" || acc.payer === "Charity" ? 0 : Math.min(caseRate(site, acc.diagnosis).amount, gross + vat);
-    const afterNational = gross + vat - national;
-    const discount = statutory ? afterNational * 0.2 : 0;
-    const afterDiscount = afterNational - discount;
-    const secondaryRate = acc.secondary === "Corporate" ? 1 : acc.secondary ? 0.8 : 0;
-    const secondaryCap = convert({ amount: acc.secondary === "Corporate" ? 1500 : 1000, currency: "USD" }, base).amount;
-    const secondary = Math.min(afterDiscount * secondaryRate, secondaryCap);
-    const patientShare = afterDiscount - secondary;
-    const writeOff = writeoffs.reduce((s, w) => s + w.amount, 0);
+    const bill = computeBill(
+      {
+        lines: acc.lines.map((l) => ({ amount: lineBase(l), category: l.category, vatExempt: l.vatExempt })),
+        vatRate: site.vat.rate,
+        diagnosis: acc.diagnosis,
+        primaryPayer: acc.payer,
+        secondaryPayer: acc.secondary,
+        patientAge: p?.age ?? 0,
+        disabilityCard: pwd,
+      },
+      pack,
+      current,
+    );
+    // Write-offs waiting for a second approver do not reduce the balance yet.
+    const writeOff = writeoffs.filter((w) => !w.pending).reduce((s, w) => s + w.amount, 0);
     const deposits = acc.deposits.reduce((s, d) => s + convert(d.amount, base).amount, 0) + payments.reduce((s, x) => s + x.baseAmount, 0);
-    const balance = patientShare - writeOff - deposits;
-    return { gross, vat, national, discount, statutory, secondary, patientShare, writeOff, deposits, balance, lineBase, writeoffs, payments };
-  }, [acc, base, site, p, pwd, writeoffs, payments]);
+    const balance = bill.patientShare - writeOff - deposits;
+    return { bill, writeOff, deposits, balance, lineBase, writeoffs, payments, configVersion: current.version, packVersion: `${pack.country} ${pack.version}` };
+  }, [acc, base, site, p, pwd, writeoffs, payments, pack, current]);
 }
 
 function AccountList() {
@@ -83,6 +90,7 @@ function AccountDetail({ acc }: { acc: Account }) {
   const [woAmount, setWoAmount] = useState("");
   const [woReason, setWoReason] = useState("charity");
   const s = useSplit(acc, pwd);
+  const { current: rules } = useBillingConfig();
   if (!s || !p) return null;
   const m = (amount: number): Money => ({ amount, currency: base });
   const foreign = acc.lines.filter((l) => l.unit.currency !== base);
@@ -90,9 +98,10 @@ function AccountDetail({ acc }: { acc: Account }) {
   const writeOff = () => {
     const amount = Number(woAmount);
     if (!amount || amount <= 0) return;
-    app.save("writeoffs", { siteId: app.siteId, accountId: acc.id, amount, currency: base, reason: woReason, approver: app.userName } satisfies WriteOff, {
+    const pending = amount > rules.charityApprovalLimit;
+    app.save("writeoffs", { siteId: app.siteId, accountId: acc.id, amount, currency: base, reason: woReason, approver: app.userName, pending } satisfies WriteOff, {
       kind: "Write-off",
-      summary: `${acc.encounter} · ${t(`bill.wo.${woReason}`)} · ${app.moneyBase(m(amount))}`,
+      summary: `${acc.encounter} · ${t(`bill.wo.${woReason}`)} · ${app.moneyBase(m(amount))}${pending ? ` · ${t("rules.woPending")}` : ""}`,
     });
     setWoAmount("");
   };
@@ -101,8 +110,8 @@ function AccountDetail({ acc }: { acc: Account }) {
     <>
       <PatientBanner p={p} extra={<Link className="btn small" href="/billing/">← {t("bill.allAccounts")}</Link>} />
       <Grid cols={4}>
-        <Stat label={t("bill.gross")} value={app.money(m(s.gross + s.vat))} hint={`${site.vat.name}: ${app.money(m(s.vat))}`} />
-        <Stat label={t("bill.payers")} value={app.money(m(s.national + s.secondary))} hint={acc.payer + (acc.secondary ? ` + ${acc.secondary}` : "")} />
+        <Stat label={t("bill.gross")} value={app.money(m(s.bill.gross + s.bill.vat))} hint={`${site.vat.name}: ${app.money(m(s.bill.vat))}`} />
+        <Stat label={t("bill.payers")} value={app.money(m(s.bill.payersTotal))} hint={acc.payer + (acc.secondary ? ` + ${acc.secondary}` : "")} />
         <Stat label={t("bill.deposits")} value={app.money(m(s.deposits))} />
         <Stat label={t("bill.balanceDue")} value={app.money(m(Math.max(0, s.balance)))} tone={s.balance > 0.5 ? "warn" : "ok"} hint={s.balance < -0.5 ? t("bill.refund", { amt: app.money(m(-s.balance)) }) : undefined} />
       </Grid>
@@ -134,17 +143,26 @@ function AccountDetail({ acc }: { acc: Account }) {
       <Grid side>
         <Card title={t("bill.split")}>
           <dl className="kv">
-            <dt>{t("bill.gross")}</dt><dd className="num">{app.money(m(s.gross))}</dd>
-            <dt>{site.vat.name}</dt><dd className="num">{s.statutory ? <Badge tone="ok">{t("bill.vatWaived")}</Badge> : app.money(m(s.vat))}</dd>
-            <dt>{t("bill.national", { payer: acc.payer === "Self-pay" || acc.payer === "Charity" ? "—" : acc.payer })}</dt>
-            <dd className="num">− {app.money(m(s.national))} {s.national ? <span className="small muted">({t("bill.caseRate")} {acc.diagnosis})</span> : null}</dd>
-            {site.id === "manila" ? (<><dt>{t("bill.seniorPwd")}</dt><dd className="num">− {app.money(m(s.discount))}</dd></>) : null}
-            {acc.secondary ? (<><dt>{acc.secondary}</dt><dd className="num">− {app.money(m(s.secondary))} <span className="small muted">{acc.secondary === "Corporate" ? t("bill.corpRule") : t("bill.hmoRule")}</span></dd></>) : null}
-            <dt><b>{t("bill.patientShare")}</b></dt><dd className="num"><b>{app.money(m(s.patientShare))}</b></dd>
+            <dt>{t("bill.gross")}</dt><dd className="num">{app.money(m(s.bill.gross))}</dd>
+            <dt>{site.vat.name}</dt><dd className="num">{s.bill.vatWaived ? <Badge tone="ok">{t("bill.vatWaived")}</Badge> : app.money(m(s.bill.vat))}</dd>
+            {s.bill.steps.map((st) => (
+              <Fragment key={st.id}>
+                <dt>{st.label} {st.owner === "country" ? <span className="small muted" title={t("rules.countryLocked")}>🔒</span> : null}</dt>
+                <dd className="num">
+                  {st.applied ? `− ${app.money(m(st.amount))}` : <span className="muted">—</span>}{" "}
+                  <span className="small muted">({st.reason === "caseRate" ? `${t("bill.caseRate")} ${st.detail}` : st.reason === "pct" ? st.detail : t(`rules.reason.${st.reason}`)})</span>
+                </dd>
+              </Fragment>
+            ))}
+            <dt><b>{t("bill.patientShare")}</b></dt><dd className="num"><b>{app.money(m(s.bill.patientShare))}</b></dd>
             <dt>{t("bill.writeOff")}</dt><dd className="num">− {app.money(m(s.writeOff))}</dd>
             <dt>{t("bill.deposits")}</dt><dd className="num">− {app.money(m(s.deposits))}</dd>
             <dt><b>{t("bill.balanceDue")}</b></dt><dd className="num"><b>{app.money(m(s.balance))}</b></dd>
           </dl>
+          <p className="small muted" style={{ marginBlock: "10px 0" }}>
+            {t("rules.appliedFrom", { pack: s.packVersion, v: s.configVersion })}{" "}
+            <Link href="/settings/billing/">{t("rules.edit")}</Link>
+          </p>
           {site.id === "manila" ? (
             <label className="check" style={{ marginBlockStart: 12 }}>
               <input type="checkbox" checked={pwd || p.age >= 60} disabled={p.age >= 60} onChange={(e) => setPwd(e.target.checked)} />
@@ -176,8 +194,9 @@ function AccountDetail({ acc }: { acc: Account }) {
                 </select>
               </Field>
               <p className="small muted">{t("bill.woApproval")}</p>
+              {Number(woAmount) > rules.charityApprovalLimit ? <div className="notice warn">{t("rules.woNeedsSecond", { limit: app.money(m(rules.charityApprovalLimit)) })}</div> : null}
               <Button variant="primary" onClick={writeOff} disabled={!Number(woAmount)}>{t("bill.requestWriteOff")}</Button>
-              {s.writeoffs.map((w, i) => <div key={i} className="small">✓ {t(`bill.wo.${w.reason}`)} · {app.money(m(w.amount))} · {w.approver}</div>)}
+              {s.writeoffs.map((w, i) => <div key={i} className="small">{w.pending ? "⏳" : "✓"} {t(`bill.wo.${w.reason}`)} · {app.money(m(w.amount))} · {w.approver}{w.pending ? ` · ${t("rules.woPending")}` : ""}</div>)}
             </div>
           </Card>
         </div>

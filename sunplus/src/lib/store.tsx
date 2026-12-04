@@ -149,6 +149,9 @@ interface AppState extends Persisted {
 
 const Ctx = createContext<AppState | null>(null);
 
+/** One shared empty list, so screens that memoise on list() stay stable. */
+const EMPTY: unknown[] = [];
+
 export function AppProvider({ children }: { children: ReactNode }) {
   const [p, setP] = useState<Persisted>(DEFAULTS);
   const [ready, setReady] = useState(false);
@@ -265,7 +268,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [toast],
   );
 
-  const list = useCallback(<T,>(collection: string) => (p.records[collection] ?? []) as T[], [p.records]);
+  const list = useCallback(<T,>(collection: string) => (p.records[collection] ?? EMPTY) as T[], [p.records]);
 
   const syncNow = useCallback(() => {
     const s = pRef.current;

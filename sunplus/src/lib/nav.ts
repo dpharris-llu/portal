@@ -69,6 +69,7 @@ export const NAV: NavGroup[] = [
     { href: "/privacy/", key: "nav.privacy", area: "privacy", icon: "lock" },
     { href: "/interop/", key: "nav.interop", area: "admin", icon: "plug" },
     { href: "/settings/", key: "nav.settings", area: "admin", icon: "gear" },
+    { href: "/settings/billing/", key: "nav.billingRules", area: "finance", icon: "receipt" },
   ]},
 ];
 
@@ -84,7 +85,7 @@ export const ROLE_FAVOURITES: Record<string, string[]> = {
   pharmacist: ["/pharmacy/", "/materials/", "/patients/"],
   radiographer: ["/radiology/", "/patients/"],
   cashier: ["/cashier/", "/billing/", "/claims/"],
-  accountant: ["/finance/ledger/", "/finance/payables/", "/finance/budget/", "/claims/"],
+  accountant: ["/finance/ledger/", "/finance/payables/", "/settings/billing/", "/claims/"],
   storekeeper: ["/materials/", "/assets/"],
   hr: ["/hr/", "/analytics/"],
   chaplain: ["/chaplaincy/", "/lifestyle/", "/patients/"],

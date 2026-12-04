@@ -146,7 +146,47 @@ Modules do not read each other's tables. They talk through internal events writt
 
 ---
 
-## 6. Data model principles
+## 6. Configuration: country packs and hospital settings
+
+Insurance, billing, reporting and workflows differ by country and by hospital. SunPlus allows this **without per-hospital code**. Variation is configuration (data) arranged in four layers, so one product can be updated safely across every installation.
+
+| Layer | Owned by | Contains | Changed by |
+|---|---|---|---|
+| **1. Core** | Central SunPlus team | Data model, screens, offline sync, security, audit, FHIR API, and the shared engines (billing rules, workflows, forms) | Releases |
+| **2. Country pack** | Central team with a country champion (e.g. a division IT lead) | National insurer tariffs and claim adapter, statutory discounts, tax rules, government report definitions, national ID formats, FHIR profiles, languages, legal retention periods | Versioned pack releases when the law changes |
+| **3. Hospital settings** | Each hospital's administrator, on settings screens | Price list, contracts with insurers, HMOs, mutuals and employers, charity policy and approval limits, wards and beds, forms, order sets, workflow steps, modules switched on, branding | The hospital, with history and audit |
+| **4. Local extensions** (rare) | The hospital or a partner | Add-on apps through SMART on FHIR for needs no other hospital shares | Separately deployed; cannot change the core |
+
+Each hospital runs the same core, one country pack and its own settings. Core and pack updates never overwrite hospital settings.
+
+### Billing as a rule pipeline
+
+A bill is split by an ordered pipeline of steps. The **engine is written once** (`src/lib/billing/engine.ts`); the steps and numbers are data:
+
+| Step kind | Supplied by | Example |
+|---|---|---|
+| Tax | Country pack | VAT 12% on taxable lines; waived for qualifying patients |
+| National insurer tariff | Country pack | PhilHealth case rate by ICD-10 code; SHA tariff; CMU flat rate |
+| Statutory discount | Country pack | Philippines: 20% senior citizen / PWD discount with VAT exemption (RA 9994, RA 10754) |
+| Contracts | Hospital | Maxicare: 80% of covered charges up to a limit, supplies excluded; employer: 100% up to a limit |
+| Patient share | (remainder) | Less deposits, payments and approved write-offs |
+
+The order of steps belongs to the country pack, because law sets it. Hospitals edit only their contracts and limits. Each country's **claim submission** (PhilHealth eClaims, SHA, CMU) sits behind one `ClaimsChannel` interface, with an adapter per country.
+
+FHIR resources carry the same configuration when exchanged: **InsurancePlan** (a payer's benefits), **ChargeItemDefinition** (prices and price rules), **Coverage** (a patient's membership), **Claim** / **ClaimResponse**. Forms are **Questionnaire** resources, and order sets and care pathways are **PlanDefinition** resources, so hospitals can share them.
+
+### Guardrails
+
+- **Locked in the core:** allergy hard stops, high-risk drug double checks, the audit trail, consent checks, data-subject rights, balanced journals and immutable payments.
+- **Locked in the country pack:** statutory discounts, national tariffs, tax and the order of billing steps. Clinical thresholds (e.g. early-warning scores) can be set by a country's clinical lead, not by individual hospitals.
+- **Every hospital settings change** is a new numbered version with author, time and a required reason. Changes are previewed on a real account before saving, can be restored, and are written to the audit trail and the sync outbox.
+- **Changes are tested first:** hospitals try changes in a test copy. Configuration exports and imports, so hospitals in one country can share forms, order sets and contract templates.
+
+### In the prototype
+
+**System → Billing rules** shows the four layers, the pipeline for the selected site's country (Philippines, Kenya or Côte d'Ivoire), editable contracts with a live preview on a real patient account, a charity approval limit, and version history with restore. The patient accounts screen applies the same engine and names the pack and settings version it used. The engine is covered by unit tests, including a test that every synthetic account in every country splits so the money adds up.
+
+## 7. Data model principles
 
 - **One patient, one record** within a hospital, kept by a master patient index (MPI) with probabilistic duplicate detection and a merge/unmerge workflow. The registration and patient search screens show this.
 - **FHIR-shaped core entities** (Patient, Encounter, Observation, Condition, MedicationRequest, ServiceRequest, DiagnosticReport, Claim, Coverage, Consent). They are stored relationally, with FHIR JSON produced at the boundary. Internal names follow FHIR, so mapping stays trivial.
@@ -157,7 +197,7 @@ Modules do not read each other's tables. They talk through internal events writt
 
 ---
 
-## 7. Security and privacy
+## 8. Security and privacy
 
 | Area | Design |
 |---|---|
@@ -173,7 +213,7 @@ Modules do not read each other's tables. They talk through internal events writt
 
 ---
 
-## 8. Internationalisation and money
+## 9. Internationalisation and money
 
 - **Languages.** Message catalogs per module (`src/i18n/messages/*.ts` in the prototype; ICU MessageFormat in production). English is the fallback. A coverage report shows how much of each language is translated. Number, date and currency formats come from `Intl` with the language and country, for example `fr-CI` or `fil-PH`.
 - **Right-to-left.** Not yet confirmed as a requirement. The prototype uses only CSS logical properties and includes an Arabic preview to show that the layout mirrors correctly.
@@ -182,7 +222,7 @@ Modules do not read each other's tables. They talk through internal events writt
 
 ---
 
-## 9. Interoperability
+## 10. Interoperability
 
 | Partner | Standard |
 |---|---|
@@ -197,7 +237,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 
 ---
 
-## 10. Deployment and operations
+## 11. Deployment and operations
 
 | Site size | Suggested hardware | Notes |
 |---|---|---|
@@ -212,7 +252,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 
 ---
 
-## 11. Migration from legacy systems (pilot in Manila)
+## 12. Migration from legacy systems (pilot in Manila)
 
 1. Inventory the legacy system's data: patients, open accounts, stock, chart of accounts, assets and staff.
 2. Build an extract–transform–load pipeline into SunPlus staging tables, and run the MPI duplicate detection on the patient load.
@@ -221,7 +261,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 
 ---
 
-## 12. What the prototype does and does not do
+## 13. What the prototype does and does not do
 
 | Shown in the prototype | Not yet built |
 |---|---|
@@ -229,6 +269,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 | Three site profiles (clinic, district, teaching) and modules switched on and off | Real authentication |
 | Seven languages, including a right-to-left preview and translation coverage | Professional translation review |
 | Multi-currency display, rates and revaluation logic | Real accounting engine and period close |
+| Billing rules engine with country packs (PH, KE, CI) and versioned hospital settings | Real tariff tables, claim adapters, a form designer and workflow configuration |
 | Offline simulation: outbox, sync, merge rules | Real IndexedDB replica and server merge |
 | RBAC, audit trail, consent and data-subject requests | Server-side enforcement |
 | FHIR R4 bundle generated from a patient | FHIR server, profiles validation |

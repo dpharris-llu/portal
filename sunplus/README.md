@@ -24,6 +24,8 @@ npm run build      # writes out/
 npx serve out
 ```
 
+Other commands: `npm test` runs the unit tests (the billing rules engine and country packs); `npm run demo` builds the whole prototype into one shareable HTML file (`demo/dist/index.html`).
+
 ## What to try
 
 | Where | What it shows |
@@ -49,7 +51,7 @@ The dashboard lists a short guided tour.
 | Financial accounting | General ledger, payables/receivables/bank, currencies & rates, budget |
 | Materials · Fixed assets · HR | Inventory & purchasing; assets & biomedical maintenance; staff, credentials & rosters |
 | Analytics | KPI dashboard, government reports (DOH/PIDSR, DHIS2) |
-| System | Dashboard, sync & offline, privacy & audit, FHIR interoperability, settings |
+| System | Dashboard, sync & offline, privacy & audit, FHIR interoperability, settings, billing rules (country packs and hospital settings) |
 
 ## Code layout
 
@@ -58,6 +60,7 @@ src/
   app/            one folder per screen (Next.js App Router, static export)
   components/     Shell (navigation, top bar) and ui.tsx (shared building blocks)
   lib/            store (state, outbox, audit), sites, money, rbac, nav
+  lib/billing/    billing rules engine, country packs, versioned hospital settings (with tests)
   i18n/           language list, lookup, and one message catalog per module
   data/           deterministic synthetic data generators and reference data
 public/sw.js      service worker: keeps the app shell available offline

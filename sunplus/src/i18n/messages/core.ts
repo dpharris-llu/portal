@@ -3,6 +3,7 @@ import type { Catalog } from "../types";
 // Shell, navigation, roles and words shared by every screen.
 const core: Catalog = {
   en: {
+    "nav.billingRules": "Billing rules",
     "c.undo": "Undo",
     "shell.search": "Search",
     "shell.searchPlaceholder": "Search patients or screens",
@@ -179,6 +180,7 @@ const core: Catalog = {
     "c.queued": "Queued",
   },
   fr: {
+    "nav.billingRules": "Règles de facturation",
     "c.undo": "Annuler",
     "shell.search": "Rechercher",
     "shell.searchPlaceholder": "Rechercher un patient ou un écran",
@@ -351,6 +353,7 @@ const core: Catalog = {
     "c.queued": "En file",
   },
   es: {
+    "nav.billingRules": "Reglas de facturación",
     "c.undo": "Deshacer",
     "shell.search": "Buscar",
     "shell.searchPlaceholder": "Buscar pacientes o pantallas",
@@ -523,6 +526,7 @@ const core: Catalog = {
     "c.queued": "En cola",
   },
   pt: {
+    "nav.billingRules": "Regras de faturação",
     "c.undo": "Anular",
     "shell.search": "Pesquisar",
     "shell.searchPlaceholder": "Pesquisar doentes ou ecrãs",
@@ -695,6 +699,7 @@ const core: Catalog = {
     "c.queued": "Em fila",
   },
   fil: {
+    "nav.billingRules": "Mga patakaran sa billing",
     "c.undo": "I-undo",
     "shell.search": "Hanapin",
     "shell.searchPlaceholder": "Hanapin ang pasyente o screen",
@@ -867,6 +872,7 @@ const core: Catalog = {
     "c.queued": "Nakapila",
   },
   sw: {
+    "nav.billingRules": "Kanuni za malipo",
     "c.undo": "Tendua",
     "shell.search": "Tafuta",
     "shell.searchPlaceholder": "Tafuta wagonjwa au skrini",
@@ -1039,6 +1045,7 @@ const core: Catalog = {
     "c.queued": "Foleni",
   },
   ar: {
+    "nav.billingRules": "قواعد الفوترة",
     "c.undo": "تراجع",
     "shell.search": "بحث",
     "shell.searchPlaceholder": "ابحث عن مريض أو شاشة",

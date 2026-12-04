@@ -120,3 +120,4 @@ flowchart LR
 | Privacy & audit | `/privacy/` | Audit trail, data-subject requests, consent rates, retention |
 | FHIR interoperability | `/interop/` | Resource mapping, connections, a live FHIR bundle |
 | Settings | `/settings/` | Site, languages and translation coverage, currencies and tax, modules, role matrix |
+| Billing rules | `/settings/billing/` | The four configuration layers; the country pack's billing pipeline (locked) and the hospital's contracts (editable) with a live preview, charity approval limit and version history. See `ARCHITECTURE.md` §6. |
