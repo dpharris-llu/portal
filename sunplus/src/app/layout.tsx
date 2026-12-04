@@ -4,8 +4,8 @@ import { AppProvider } from "@/lib/store";
 import { Shell } from "@/components/Shell";
 
 export const metadata: Metadata = {
-  title: "SunPlus HIS",
-  description: "SunPlus hospital information system: prototype screens with synthetic data.",
+  title: "Elevate HIS",
+  description: "Elevate hospital information system: prototype screens with synthetic data.",
   manifest: "/manifest.webmanifest",
 };
 

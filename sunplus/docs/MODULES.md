@@ -1,4 +1,6 @@
-# SunPlus module map
+# Project Elevate module map
+
+The full list of 131 possible modules, grouped into product areas with their status, is in [`MODULE-CATALOG.md`](MODULE-CATALOG.md). This page maps the modules in the brief to the prototype screens.
 
 Seven modules, each with sub-areas, the main entities, the screens in the prototype, and the standards involved. A route in the **Prototype screen** column can be opened in the running app.
 

@@ -1,4 +1,4 @@
-// A small stroke icon set (24×24 grid, 1.8px lines) drawn for SunPlus, so the
+// A small stroke icon set (24×24 grid, 1.8px lines) drawn for Elevate, so the
 // app needs no icon font or network fetch. Icons always sit beside a text
 // label or carry an aria-label; they never carry meaning alone.
 

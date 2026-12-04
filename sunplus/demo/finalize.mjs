@@ -21,4 +21,4 @@ const m = html.match(/<title>[^<]*<\/title>/);
 if (m) html = m[0] + "\n" + html.replace(m[0], "");
 writeFileSync(file, html);
 if (/[^\x00-\x7f]/.test(html)) throw new Error("Non-ASCII characters remain");
-console.log(`SunPlus demo: ${(html.length / 1024).toFixed(0)} KB`);
+console.log(`Elevate demo: ${(html.length / 1024).toFixed(0)} KB`);

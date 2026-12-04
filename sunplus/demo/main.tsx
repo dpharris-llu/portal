@@ -1,5 +1,5 @@
 /**
- * SunPlus demo: the prototype's own screens in one self-contained HTML page,
+ * Elevate demo: the prototype's own screens in one self-contained HTML page,
  * so it can be shared as a link with nothing to install. Data stays in the
  * viewer's browser, as in the full prototype.
  */

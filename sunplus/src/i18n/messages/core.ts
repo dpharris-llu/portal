@@ -30,7 +30,7 @@ const core: Catalog = {
     "shell.density.compact": "Compact",
     "shell.demo": "Demo controls",
     "shell.demoNote": "A real installation fixes the site, and the role comes from the login.",
-    "app.name": "SunPlus",
+    "app.name": "Elevate",
     "app.tagline": "Hospital information system",
     "shell.synthetic": "Prototype · synthetic data only",
     "shell.site": "Site",

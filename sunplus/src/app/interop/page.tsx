@@ -9,7 +9,7 @@ import { ICD10 } from "@/data/reference";
 
 /** Build a FHIR R4 Patient (plus Coverage, Conditions) for the selected synthetic patient. */
 function toFhir(p: Patient, siteId: string, country: string) {
-  const sys = `https://sunplus.example/${siteId}`;
+  const sys = `https://elevate.example/${siteId}`;
   return {
     resourceType: "Bundle",
     type: "collection",

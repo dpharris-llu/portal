@@ -1,6 +1,6 @@
-# SunPlus architecture overview
+# Project Elevate architecture overview
 
-SunPlus is a hospital information system (HIS) for Seventh-day Adventist hospitals and clinics outside the United States, first in Africa and Asia. This document describes the target architecture. The code in this folder is the first step: a clickable prototype of about 35 screens, using synthetic data, that shows the behaviour the real system must have.
+Elevate is a hospital information system (HIS) for Seventh-day Adventist hospitals and clinics outside the United States, first in Africa and Asia. This document describes the target architecture. The code in this folder is the first step: a clickable prototype of about 35 screens, using synthetic data, that shows the behaviour the real system must have.
 
 Status: **draft for review** by the General Conference development team, LLUH and the pilot site in Manila.
 
@@ -10,7 +10,7 @@ Status: **draft for review** by the General Conference development team, LLUH an
 
 | Constraint | Consequence |
 |---|---|
-| Each hospital installs SunPlus on its own servers, with no central cloud | One self-contained installation per hospital: application, database, files and backups all on site. No shared multi-tenant service. |
+| Each hospital installs Elevate on its own servers, with no central cloud | One self-contained installation per hospital: application, database, files and backups all on site. No shared multi-tenant service. |
 | Offline first: work continues with no internet, and changes sync when a link returns | The hospital's local network is the main boundary. Clinical work never waits for the internet. Devices away from the hospital network (outreach tablets) also work offline and sync later. |
 | Sizes range from a 12-bed clinic to a 300+ bed teaching hospital | The same product runs on one small server or on a few. Modules switch on and off per site. |
 | Each hospital stands alone, with no roll-ups across hospitals | No cross-site patient index or consolidated reporting. Data leaves the hospital only for named external partners (insurers, government, backup, telemedicine). |
@@ -29,7 +29,7 @@ flowchart LR
     direction TB
     U1[Clinicians, nurses, clerks<br/>browsers on PCs and tablets]
     U2[Outreach tablets<br/>offline in villages]
-    S[(SunPlus server<br/>app + PostgreSQL + files)]
+    S[(Elevate server<br/>app + PostgreSQL + files)]
     LIS[Lab analysers]
     PACS[PACS / Orthanc]
     U1 <-- LAN --> S
@@ -42,7 +42,7 @@ flowchart LR
   S <-. .-> BK[Encrypted off-site backup]
   S <-. .-> TM[Telemedicine partner]
   S <-. .-> SMS[SMS gateway]
-  S <-. .-> UPD[SunPlus release channel]
+  S <-. .-> UPD[Elevate release channel]
 ```
 
 Solid lines must work for the hospital to operate. Dotted lines may be down for days. Anything sent over a dotted line waits in a durable queue on the server.
@@ -82,7 +82,7 @@ Each change record carries: entity, entity ID, operation, payload, device ID, us
 | Server | **Node.js (TypeScript)** API with a FHIR facade, in one deployable service plus background workers | One language end to end, so Claude Code and a small team can maintain it. Modules stay separate inside one codebase (a modular monolith), not microservices. |
 | Database | **PostgreSQL 16+** | Mature, free, runs on modest hardware, has strong JSON support for FHIR payloads, row-level security and logical replication. |
 | Files | Local disk or MinIO (S3-compatible) | Scanned documents, consent forms, attachments. |
-| Imaging | Orthanc (open source PACS) | DICOM storage, linked to SunPlus via FHIR ImagingStudy. |
+| Imaging | Orthanc (open source PACS) | DICOM storage, linked to Elevate via FHIR ImagingStudy. |
 | Reporting | SQL views plus a small report engine, and DHIS2 ADX/FHIR export | Analytics stay inside the hospital. |
 | Packaging | **Docker Compose** on a single Linux server; optional second server as a hot standby | A district IT officer can install and update it. Updates are signed bundles that can travel on a USB stick. |
 | Identity | Local accounts with optional LDAP or Active Directory; TOTP second factor for remote and admin access | No dependence on an internet identity provider. |
@@ -105,7 +105,7 @@ flowchart TB
     UI --> I18N
     UI --> LS
   end
-  subgraph Server["SunPlus server (one per hospital)"]
+  subgraph Server["Elevate server (one per hospital)"]
     API[API gateway<br/>auth, RBAC, audit]
     SYNC[Sync service<br/>merge rules]
     subgraph Modules["Domain modules (modular monolith)"]
@@ -148,11 +148,11 @@ Modules do not read each other's tables. They talk through internal events writt
 
 ## 6. Configuration: country packs and hospital settings
 
-Insurance, billing, reporting and workflows differ by country and by hospital. SunPlus allows this **without per-hospital code**. Variation is configuration (data) arranged in four layers, so one product can be updated safely across every installation.
+Insurance, billing, reporting and workflows differ by country and by hospital. Elevate allows this **without per-hospital code**. Variation is configuration (data) arranged in four layers, so one product can be updated safely across every installation.
 
 | Layer | Owned by | Contains | Changed by |
 |---|---|---|---|
-| **1. Core** | Central SunPlus team | Data model, screens, offline sync, security, audit, FHIR API, and the shared engines (billing rules, workflows, forms) | Releases |
+| **1. Core** | Central Elevate team | Data model, screens, offline sync, security, audit, FHIR API, and the shared engines (billing rules, workflows, forms) | Releases |
 | **2. Country pack** | Central team with a country champion (e.g. a division IT lead) | National insurer tariffs and claim adapter, statutory discounts, tax rules, government report definitions, national ID formats, FHIR profiles, languages, legal retention periods | Versioned pack releases when the law changes |
 | **3. Hospital settings** | Each hospital's administrator, on settings screens | Price list, contracts with insurers, HMOs, mutuals and employers, charity policy and approval limits, wards and beds, forms, order sets, workflow steps, modules switched on, branding | The hospital, with history and audit |
 | **4. Local extensions** (rare) | The hospital or a partner | Add-on apps through SMART on FHIR for needs no other hospital shares | Separately deployed; cannot change the core |
@@ -255,7 +255,7 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 ## 12. Migration from legacy systems (pilot in Manila)
 
 1. Inventory the legacy system's data: patients, open accounts, stock, chart of accounts, assets and staff.
-2. Build an extract–transform–load pipeline into SunPlus staging tables, and run the MPI duplicate detection on the patient load.
+2. Build an extract–transform–load pipeline into Elevate staging tables, and run the MPI duplicate detection on the patient load.
 3. Run both systems in parallel for one month-end close, and reconcile the trial balance and stock values.
 4. Cut over module by module: registration and billing first, then clinical, then finance.
 

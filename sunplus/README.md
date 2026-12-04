@@ -1,6 +1,6 @@
-# SunPlus
+# Project Elevate
 
-SunPlus is an offline-first hospital information system for Seventh-day Adventist hospitals and clinics outside the US, starting in Africa and Asia. It is being built by a General Conference development team, supported by LLUH. The pilot site is an Adventist hospital in Manila.
+Elevate is an offline-first hospital information system for Seventh-day Adventist hospitals and clinics outside the US, starting in Africa and Asia. It is being built by a General Conference development team, supported by LLUH. The pilot site is an Adventist hospital in Manila.
 
 This folder holds the **first deliverable**:
 

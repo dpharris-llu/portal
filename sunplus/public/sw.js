@@ -1,4 +1,4 @@
-// SunPlus service worker: keeps the application shell available with no
+// Elevate service worker: keeps the application shell available with no
 // network. Pages and static assets are served from cache first and refreshed
 // in the background (stale-while-revalidate). Clinical data never passes
 // through this cache; it lives in the app's local store and sync outbox.

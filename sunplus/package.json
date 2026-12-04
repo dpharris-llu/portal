@@ -2,7 +2,7 @@
   "name": "sunplus",
   "version": "0.1.0",
   "private": true,
-  "description": "SunPlus: an offline-first hospital information system for Adventist hospitals and clinics. Prototype screens with synthetic data.",
+  "description": "Elevate: an offline-first hospital information system for Adventist hospitals and clinics. Prototype screens with synthetic data.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
