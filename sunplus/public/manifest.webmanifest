@@ -3,7 +3,7 @@
   "short_name": "Elevate",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f6f4",
-  "theme_color": "#0b332d",
+  "background_color": "#f4f7f9",
+  "theme_color": "#2e3a46",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

@@ -190,12 +190,14 @@ Color is part of the configuration layers, so that safety meanings never vary be
 
 | Layer | Colors | Who can change it |
 |---|---|---|
-| Brand | Deep teal `#0F5E55` (buttons, links), sidebar `#0B332D`; sunrise gold `#E0A526` for the logo only | A hospital may change its logo and, if it passes an automatic contrast check, its primary color |
-| Safety meanings | Critical red `#B3261E`, warning `#8A4F00` (text) and `#B8730F` (lines and bars), success `#1E7B45`, information `#1F5AA6` | Nobody: fixed in the core |
-| Clinical scales | Triage colors, early-warning bands, partograph lines: safety colors, only in their own context, always with text | Country clinical lead (thresholds), not individual hospitals |
-| Charts | Okabe–Ito color-blind-safe set | Core |
+| Brand | Elevate Blue `#1E5B8F` (buttons, links, selection), Deep Slate `#2E3A46` (sidebar, text), Cloud `#F4F7F9` (background), Stone `#A7B2BC` (borders and dark-background labels only); Sunrise Gold `#E8B84A` and Renewal Green `#4FA36C` in the mark only, plus gold as the sidebar's current-page marker | A hospital may change its logo and, if it passes an automatic contrast check, its primary color |
+| Safety meanings | Critical red `#B3261E`, warning `#8A4F00` (text) and `#B8730F` (lines and bars), success `#22703F`, information slate `#3D4A57` | Nobody: fixed in the core |
+| Clinical scales | Triage colors, early-warning bands, partograph lines: only in their own context, always with text | Country clinical lead (thresholds), not individual hospitals |
+| Charts | Okabe–Ito color-blind-safe set, led by Elevate Blue | Core |
 
-Three themes: **Day** (default), **Night** (wards at night) and **High contrast** (sunlight, low-cost monitors, low vision: black on white, darker colors, 2 px borders). **Auto** follows the device's dark-mode and "more contrast" settings. Every text color pair meets WCAG AA (4.5 : 1) and graphics meet 3 : 1. Primary, red, orange, yellow and green are deliberately not brand colors because they carry clinical meaning.
+Four rules keep brand and safety apart: information is slate rather than blue (the old information blue was indistinguishable from Elevate Blue); Renewal Green never marks an app state, because green means "success"; gold appears on slate, never as text on light backgrounds; Stone is never used for text on light backgrounds.
+
+Three themes: **Day** (default), **Night** (wards at night) and **High contrast** (sunlight, low-cost monitors, low vision: black on white, darker colors, 2 px borders). **Auto** follows the device's dark-mode and "more contrast" settings. Every text pair meets WCAG AA (4.5 : 1); form borders, markers and graphics meet 3 : 1. The draft mark and brand notes are in `public/brand/`.
 
 ### In the prototype
 

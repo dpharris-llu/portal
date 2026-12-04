@@ -1,33 +1,39 @@
 /* Elevate design tokens. Layout uses logical properties (inline/block) so
    right-to-left languages mirror without separate stylesheets. */
 
-/* Color system, in four layers (docs/ARCHITECTURE.md, "Color system"):
-   1. Brand: deep teal, plus sunrise gold for the logo only. A hospital may
-      change the logo and, within a contrast check, the primary color.
+/* Color system, in four layers (docs/ARCHITECTURE.md, "Color system and themes"):
+   1. Brand: Elevate Blue (#1E5B8F), Deep Slate (#2E3A46), Cloud (#F4F7F9),
+      Stone (#A7B2BC, borders and dark-background labels only), Sunrise Gold
+      (#E8B84A, logo and the sidebar's current-page marker only) and Renewal
+      Green (#4FA36C, logo and illustrations only). A hospital may change the
+      logo and, after a contrast check, the primary color.
    2. Safety meanings: critical, warning, success, information. Fixed in the
-      core so they mean the same in every hospital. Never used for decoration.
+      core so they mean the same in every hospital. Never decoration.
+      Information is slate, so it cannot be confused with the blue brand.
    3. Clinical scales (triage, early-warning bands, partograph) use the safety
       colors only in their own context, always with text.
-   4. Charts: a color-blind-safe set (Okabe-Ito) that never borrows safety colors.
-   Every pair used for text meets WCAG AA (4.5:1); graphics meet 3:1. */
+   4. Charts: a color-blind-safe set (Okabe-Ito) led by Elevate Blue.
+   Every text pair meets WCAG AA (4.5:1); borders and graphics meet 3:1. */
 
 :root {
   /* Neutrals */
-  --bg: #f6f7f5;
+  --bg: #f4f7f9;           /* Cloud */
   --surface: #ffffff;
-  --surface-2: #f0f2ef;
-  --border: #dde1dc;
-  --text: #18211d;
-  --muted: #5d6a63;
+  --surface-2: #eef2f5;
+  --border: #dbe2e8;       /* card edges */
+  --field: #7f8c98;        /* form-field borders (3.4:1) */
+  --text: #2e3a46;         /* Deep Slate */
+  --muted: #5b6875;
   /* 1. Brand */
-  --brand: #0f5e55;        /* deep teal: buttons, links, headers (7.6:1 on white) */
+  --brand: #1e5b8f;        /* Elevate Blue: buttons, links, selection (7.1:1 on white) */
   --brand-ink: #ffffff;
-  --brand-soft: #e3f1ed;   /* selected items */
-  --side: #0b332d;         /* sidebar */
-  --side-text: #d6e7e1;
-  --side-muted: #9cc3b8;
-  --side-active: #5fd0b8;  /* current page marker in the sidebar */
-  --gold: #e0a526;         /* sunrise gold: logo only, never in the clinical UI */
+  --brand-soft: #e4eef7;   /* selected items */
+  --side: #2e3a46;         /* sidebar: Deep Slate */
+  --side-text: #e9eef2;
+  --side-muted: #a7b2bc;   /* Stone */
+  --side-active: #e8b84a;  /* Sunrise Gold marker on the sidebar */
+  --gold: #e8b84a;         /* logo only */
+  --green: #4fa36c;        /* Renewal Green: logo only */
   /* 2. Safety meanings */
   --bad: #b3261e;          /* critical / danger */
   --bad-soft: #fbe4e2;
@@ -36,39 +42,40 @@
   --warn-line: #b8730f;    /* warning lines and bars (3.8:1) */
   --warn-soft: #fdf1d8;
   --warn-border: #f1d9ae;
-  --ok: #1e7b45;           /* success / done */
-  --ok-soft: #e1f3e8;
-  --info: #1f5aa6;         /* information */
-  --info-soft: #e3ecf8;
+  --ok: #22703f;           /* success / done */
+  --ok-soft: #e3f2e8;
+  --info: #3d4a57;         /* information: slate, never brand blue */
+  --info-soft: #e8edf1;
   /* 4. Charts (Okabe-Ito, color-blind safe) */
-  --chart-1: #0f5e55;
-  --chart-2: #0072b2;
-  --chart-3: #d55e00;
+  --chart-1: #1e5b8f;
+  --chart-2: #d55e00;
+  --chart-3: #009e73;
   --chart-4: #cc79a7;
-  --chart-5: #009e73;
+  --chart-5: #56b4e9;
   --chart-6: #e69f00;
   --row-y: 8px;
   --target: 36px;
   --radius: 10px;
   --border-w: 1px;
-  --shadow: 0 1px 2px rgba(20, 30, 25, 0.06), 0 2px 8px rgba(20, 30, 25, 0.04);
+  --shadow: 0 1px 2px rgba(30, 40, 50, 0.06), 0 2px 8px rgba(30, 40, 50, 0.04);
   --font: "Inter", "Noto Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 
-/* Night: wards and night shifts. Dark surfaces, lower glare. */
+/* Night: wards and night shifts. Dark slate surfaces, lower glare. */
 :root[data-theme="dark"] {
-  --bg: #0f1513;
-  --surface: #172320;
-  --surface-2: #1d2b27;
-  --border: #2c3c37;
-  --text: #e3ece8;
-  --muted: #9cb0a8;
-  --brand: #4fbfa5;
-  --brand-ink: #06231d;
-  --brand-soft: #173a32;
-  --side: #0a1a16;
+  --bg: #12181e;
+  --surface: #1b232b;
+  --surface-2: #222c35;
+  --border: #33404c;
+  --field: #6b7884;
+  --text: #e9eef2;
+  --muted: #a7b2bc;
+  --brand: #7fb0de;
+  --brand-ink: #0e2236;
+  --brand-soft: #1f3347;
+  --side: #161d24;
   --bad: #ff8a80;
   --bad-soft: #3d1b19;
   --bad-line: #5c2a26;
@@ -78,13 +85,13 @@
   --warn-border: #4a3814;
   --ok: #5fcf8c;
   --ok-soft: #173525;
-  --info: #8ab4f0;
-  --info-soft: #1b2a40;
-  --chart-1: #4fbfa5;
-  --chart-2: #56b4e9;
-  --chart-3: #ff8f4d;
+  --info: #c3ccd4;
+  --info-soft: #26313b;
+  --chart-1: #7fb0de;
+  --chart-2: #ff8f4d;
+  --chart-3: #4fd1a5;
   --chart-4: #e3a3c8;
-  --chart-5: #4fd1a5;
+  --chart-5: #8fd0f5;
   --chart-6: #f0b552;
   --shadow: 0 1px 2px rgba(0,0,0,.4);
   color-scheme: dark;
@@ -97,15 +104,16 @@
   --surface: #ffffff;
   --surface-2: #eeeeee;
   --border: #5a5a5a;
+  --field: #4a5560;
   --text: #000000;
-  --muted: #262626;
-  --brand: #00483f;
+  --muted: #1f2933;
+  --brand: #123f66;
   --brand-ink: #ffffff;
-  --brand-soft: #d2e8e1;
-  --side: #00231e;
+  --brand-soft: #d6e4f2;
+  --side: #1b2530;
   --side-text: #ffffff;
-  --side-muted: #d9ece6;
-  --side-active: #7fe3cc;
+  --side-muted: #d5dce2;
+  --side-active: #ffd166;
   --bad: #8f1d17;
   --bad-soft: #fde3e0;
   --bad-line: #8f1d17;
@@ -115,11 +123,11 @@
   --warn-border: #5c3500;
   --ok: #0b5d2e;
   --ok-soft: #e1f3e8;
-  --info: #123f7a;
-  --info-soft: #e3ecf8;
-  --chart-1: #00483f;
-  --chart-2: #005a8c;
-  --chart-3: #a84500;
+  --info: #1f2933;
+  --info-soft: #e8edf1;
+  --chart-1: #123f66;
+  --chart-2: #a84500;
+  --chart-3: #006b4f;
   --border-w: 2px;
   --shadow: none;
   color-scheme: light;
@@ -382,7 +390,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field > span { font-size: 12px; font-weight: 560; color: var(--muted); }
-.input, .select, .textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.input, .select, .textarea { width: 100%; padding: 7px 10px; border: 1px solid var(--field); border-radius: 8px; background: var(--surface); }
 .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--brand); outline-offset: -1px; border-color: var(--brand); }
 .textarea { min-height: 80px; resize: vertical; }
 .check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
@@ -402,7 +410,7 @@ table.t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .notice.ok { background: var(--ok-soft); color: var(--ok); }
 
 .toasts { position: fixed; inset-block-end: 16px; inset-inline-end: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; max-width: 380px; }
-.toast { display: flex; gap: 12px; align-items: center; background: #12352e; color: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: 13px; border-inline-start: 4px solid #5fcf8c; }
+.toast { display: flex; gap: 12px; align-items: center; background: #2e3a46; color: #fff; padding: 10px 14px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); font-size: 13px; border-inline-start: 4px solid #5fcf8c; }
 .toast-action { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 6px; padding: 4px 10px; font-weight: 600; cursor: pointer; min-height: 32px; }
 .toast.warn { border-inline-start-color: #e8a33d; }
 

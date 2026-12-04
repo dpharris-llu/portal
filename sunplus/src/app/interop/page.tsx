@@ -112,7 +112,7 @@ export default function InteropPage() {
           </select>
         </Field>
       }>
-        <pre dir="ltr" className="mono" style={{ background: "#0f1f1b", color: "#d5efe6", padding: 14, borderRadius: 8, overflow: "auto", maxHeight: 420, margin: 0 }}>{json}</pre>
+        <pre dir="ltr" className="mono" style={{ background: "#1b2530", color: "#e9eef2", padding: 14, borderRadius: 8, overflow: "auto", maxHeight: 420, margin: 0 }}>{json}</pre>
         <p className="small muted" style={{ marginBlock: "8px 0" }}>{t("fhir.sampleNote")}</p>
       </Card>
     </Screen>

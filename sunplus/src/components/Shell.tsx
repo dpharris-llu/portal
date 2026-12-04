@@ -19,13 +19,20 @@ import { fullName } from "@/data/people";
 import { CommandPalette } from "./CommandPalette";
 import { Icon } from "./icons";
 
+/**
+ * Draft Elevate mark (placeholder until a designer finalizes it): a sunrise
+ * over a hill, with a path climbing to a subtle cross at the summit and a
+ * leaf where the path begins. Drawn for the dark sidebar: the hill is light
+ * and the path is cut out in the sidebar color.
+ */
 function Logo() {
   return (
-    <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden>
-      <circle cx="16" cy="18" r="8" fill="#e0a526" />
-      <path d="M2 22h28" stroke="#fff" strokeWidth="2" />
-      <path d="M16 3v4M6 8l3 3M26 8l-3 3" stroke="#e0a526" strokeWidth="2" strokeLinecap="round" />
-      <path d="M13 26h6M16 23v6" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+    <svg className="brand-mark" viewBox="0 0 32 32" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4.2 17.5 A11.8 11.8 0 0 1 27.8 17.5" stroke="var(--gold)" strokeWidth="2.4" />
+      <path d="M2.5 28 C8.5 26.5 10.5 11.5 16 10.5 C21.5 11.5 23.5 26.5 29.5 28 Z" fill="#ffffff" />
+      <path d="M15.2 28 C14.8 24.6 18.4 23.4 17.9 20.4 C17.5 18 15.4 17.4 16 14.8" stroke="var(--side)" strokeWidth="1.9" />
+      <path d="M14.1 16.5 H18.1" stroke="var(--side)" strokeWidth="1.7" />
+      <path d="M15.2 27.4 C12.6 27.6 10.6 26 10.2 23.4 C12.8 23.2 14.8 24.8 15.2 27.4 Z" fill="var(--green)" />
     </svg>
   );
 }

@@ -71,7 +71,7 @@ export default function Telemedicine() {
             <Card title={`${t(cur.specialty)} · ${cur.consultant}`} actions={
               <label className="check small"><input type="checkbox" checked={lowBw} onChange={(e) => setLowBw(e.target.checked)} /> {t("tele.lowBw")}</label>
             }>
-              <div style={{ aspectRatio: "16 / 9", background: "#10201c", borderRadius: 8, display: "grid", placeItems: "center", color: "#cfe3dc", textAlign: "center", padding: 16 }}>
+              <div style={{ aspectRatio: "16 / 9", background: "#1b2530", borderRadius: 8, display: "grid", placeItems: "center", color: "#d5dce2", textAlign: "center", padding: 16 }}>
                 {!internet ? t("tele.videoOffline")
                   : lowBw || cur.mode === "audio" ? <div>🎧<br />{t("tele.audioOnly")}</div>
                   : cur.mode === "storeForward" ? <div>🖼<br />{t("tele.sfBody")}</div>
