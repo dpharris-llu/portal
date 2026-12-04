@@ -6,7 +6,7 @@
 import { useMemo } from "react";
 import { useApp } from "@/lib/store";
 import type { SiteId } from "@/lib/sites";
-import { SITES } from "@/lib/sites";
+import { ARCHETYPES, SITES } from "@/lib/sites";
 import { DRUGS } from "./reference";
 import { doctors, patients, type Patient } from "./people";
 import { daysAgo, int, pick, rng } from "./rng";
@@ -330,7 +330,7 @@ export interface Labour {
 export function labourBoard(site: SiteId): Labour[] {
   const r = rng(`labour-${site}`);
   const women = patients(site).filter((p) => p.sex === "F" && p.age >= 17 && p.age <= 42 && !p.duplicateOf);
-  const n = site === "bouake" ? 2 : site === "kisii" ? 4 : 5;
+  const n = ARCHETYPES[SITES[site].archetype].laborBeds;
   return women.slice(0, n).map((p, i) => {
     const slow = i === 1; // one labour crosses the action line, for the demo
     const start = int(r, 4, 5);
@@ -394,7 +394,8 @@ const PROCS: { name: string; anaes: OtCase["anaesthesia"][]; min: number; side?:
 ];
 
 export function theatreRooms(site: SiteId): string[] {
-  return site === "manila" ? ["OR 1", "OR 2", "OR 3", "OR 4"] : site === "kisii" ? ["OR 1", "OR 2"] : ["Minor room"];
+  const n = ARCHETYPES[SITES[site].archetype].operatingRooms;
+  return n ? Array.from({ length: n }, (_, i) => `OR ${i + 1}`) : ["Minor room"];
 }
 
 export function theatreCases(site: SiteId): OtCase[] {
@@ -407,7 +408,7 @@ export function theatreCases(site: SiteId): OtCase[] {
   for (let day = 0; day < 3; day++) {
     for (const room of rooms) {
       let t = 8 * 60;
-      const n = site === "bouake" ? 2 : int(r, 2, 4);
+      const n = SITES[site].archetype === "A" ? 2 : int(r, 2, 4);
       for (let k = 0; k < n; k++) {
         let proc = pick(r, room === "Minor room" ? PROCS.filter((x) => x.min <= 40) : PROCS);
         const p = pts[pi++ % pts.length];

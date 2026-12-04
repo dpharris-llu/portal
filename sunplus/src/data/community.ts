@@ -147,6 +147,8 @@ export interface Camp {
 const VILLAGES: Record<SiteId, string[]> = {
   manila: ["Barangay San Isidro, Rodriguez", "Sitio Malinis, Tanay", "Barangay Bagong Silang, Caloocan", "Isla Puting Bato, Tondo"],
   kisii: ["Nyakoe village", "Ibeno market center", "Bomorenda church grounds", "Gesusu primary school"],
+  kisumu: ["Kadibo village", "Kajulu hills", "Nyang'oma market", "Seme church grounds"],
+  cebu: ["Barangay Pung-ol, Sibonga", "Sitio Kalunasan, Cebu City", "Barangay Tabunok, Talisay", "Olango Island"],
   bouake: ["Village de Kongodékro", "Quartier Sokoura", "Village de Lokapli", "Marché de Djébonoua"],
 };
 

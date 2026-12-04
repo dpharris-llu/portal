@@ -19,7 +19,7 @@ export default function Claims() {
   const t = app.t;
   const site = app.site;
   const all = useAllPatients();
-  const channel = site.id === "manila" ? "PhilHealth eClaims" : site.id === "kisii" ? t("claim.channel.sha") : t("claim.channel.cmu");
+  const channel = site.template === "manila" ? "PhilHealth eClaims" : site.template === "kisii" ? t("claim.channel.sha") : t("claim.channel.cmu");
   const submissions = app.list<Submission>("claimSubmissions").filter((s) => s.siteId === app.siteId);
   const submittedIds = useMemo(() => new Set(submissions.flatMap((s) => s.claimIds)), [submissions]);
 

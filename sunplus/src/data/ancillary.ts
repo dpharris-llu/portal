@@ -1,7 +1,7 @@
 // Synthetic worklists for laboratory, pharmacy and radiology.
 // Deterministic per site; no real data.
 
-import type { SiteId } from "@/lib/sites";
+import { ARCHETYPES, SITES, sizeScale, type SiteId } from "@/lib/sites";
 import { patients } from "./people";
 import { DRUGS, LAB_TESTS } from "./reference";
 import { daysAgo, daysAhead, int, pick, rng } from "./rng";
@@ -42,7 +42,7 @@ export function labFlag(test: string, v: number | undefined): "" | "L" | "H" | "
 export function labOrders(site: SiteId): LabOrder[] {
   const r = rng(`lab-${site}`);
   const ps = patients(site);
-  const tests = site === "bouake" ? LAB_TESTS.filter((t) => !["GXP", "DENGNS1", "LIPID"].includes(t.code)) : LAB_TESTS;
+  const tests = SITES[site].archetype === "A" ? LAB_TESTS.filter((t) => !["GXP", "DENGNS1", "LIPID"].includes(t.code)) : LAB_TESTS;
   return Array.from({ length: 18 }, (_, i) => {
     const test = pick(r, tests).code;
     const status = LAB_STATUSES[i % 5];
@@ -109,7 +109,7 @@ export interface StockLot {
 
 export function stock(site: SiteId): StockLot[] {
   const r = rng(`stock-${site}`);
-  const scale = site === "manila" ? 1 : site === "kisii" ? 0.4 : 0.1;
+  const scale = Math.max(0.1, sizeScale(SITES[site]));
   return DRUGS.flatMap((d) => {
     const lots = r() < 0.4 ? 2 : 1;
     return Array.from({ length: lots }, (_, k) => ({
@@ -169,7 +169,7 @@ const EXAMS: Record<Modality, string[]> = {
 export function radOrders(site: SiteId): RadOrder[] {
   const r = rng(`rad-${site}`);
   const ps = patients(site);
-  const mods: Modality[] = site === "bouake" ? ["XR", "US"] : site === "kisii" ? ["XR", "US", "XR", "CT"] : ["XR", "US", "CT"];
+  const mods: Modality[] = ARCHETYPES[SITES[site].archetype].ct ? ["XR", "US", "CT"] : ["XR", "US", "XR"];
   const statuses: RadStatus[] = ["scheduled", "arrived", "acquired", "acquired", "reported"];
   return Array.from({ length: 12 }, (_, i) => {
     const modality = pick(r, mods);

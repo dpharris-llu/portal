@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/lib/store";
+import { SITES, type SiteId } from "@/lib/sites";
 import { patients, type Patient } from "./people";
 
 /** Link to a patient's chart. A query parameter (not a path segment) so
@@ -12,7 +13,7 @@ export function chartHref(id: string): string {
 }
 
 export function mrnPrefix(siteId: string): string {
-  return siteId === "manila" ? "SAMC" : siteId === "kisii" ? "HVAH" : "CSA";
+  return SITES[siteId as SiteId]?.mrnPrefix ?? "EL";
 }
 
 /** Synthetic patients for the current site plus any registered on this device. */

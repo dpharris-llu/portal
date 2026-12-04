@@ -46,11 +46,11 @@ export interface Account {
 }
 
 export function nationalInsurer(site: SiteProfile): string {
-  return site.id === "manila" ? "PhilHealth" : site.id === "kisii" ? "SHA (national insurance)" : "CMU (couverture maladie universelle)";
+  return site.template === "manila" ? "PhilHealth" : site.template === "kisii" ? "SHA (national insurance)" : "CMU (couverture maladie universelle)";
 }
 
 export function receiptPrefix(site: SiteId): string {
-  return site === "manila" ? "OR" : site === "kisii" ? "RCT" : "REC";
+  return SITES[site].receiptPrefix;
 }
 
 const DX = ["J18.9", "A90", "O80", "O82", "K35.8", "I10", "E11.9", "A09", "N39.0", "B50.9"];
@@ -149,7 +149,7 @@ export function claims(siteId: SiteId): Claim[] {
     const payer = r() < 0.7 ? national : pick(r, site.payers.filter((x) => x !== national && x !== "Self-pay" && x !== "Charity" && x !== "Corporate"));
     const icd = status === "draft" && i % 2 === 0 ? undefined : pick(r, DX);
     const age = status === "paid" ? int(r, 20, 75) : status === "draft" || status === "ready" ? int(r, 1, 25) : int(r, 5, 130);
-    const docNames = site.id === "manila" ? ["CF1", "CF2", "CF4", "SOA"] : site.id === "kisii" ? ["Claim form", "Discharge summary", "Invoice"] : ["Feuille de soins", "Facture"];
+    const docNames = site.template === "manila" ? ["CF1", "CF2", "CF4", "SOA"] : site.template === "kisii" ? ["Claim form", "Discharge summary", "Invoice"] : ["Feuille de soins", "Facture"];
     const docs = docNames.map((name, k) => ({ name, attached: !(status === "draft" && k === docNames.length - 1 && i % 3 !== 0) }));
     out.push({
       id: `clm-${siteId}-${i + 1}`,
@@ -190,7 +190,7 @@ export interface ShiftPayment {
 }
 
 export function tenders(siteId: SiteId): string[] {
-  const mobile = siteId === "manila" ? "GCash" : siteId === "kisii" ? "M-Pesa" : "Orange Money";
+  const mobile = SITES[siteId].template === "manila" ? "GCash" : SITES[siteId].template === "kisii" ? "M-Pesa" : "Orange Money";
   return ["cash", "card", mobile, "bank"];
 }
 

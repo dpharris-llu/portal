@@ -18,6 +18,18 @@ const NAMES: Record<SiteId, { f: string[]; m: string[]; last: string[]; places: 
     last: ["Onchiri", "Nyakundi", "Mogaka", "Ombati", "Momanyi", "Otieno", "Kemunto", "Ondieki", "Masese", "Nyabuto", "Kiprono", "Wanjiru"],
     places: ["Kisii town", "Nyamache", "Ogembo", "Keroka", "Suneka", "Marani", "Nyamira", "Masimba"],
   },
+  kisumu: {
+    f: ["Achieng", "Akinyi", "Atieno", "Awino", "Adhiambo", "Anyango", "Grace", "Mercy", "Janet", "Lucy"],
+    m: ["Otieno", "Odhiambo", "Ochieng", "Onyango", "Omondi", "Owino", "George", "Collins", "Victor", "Kevin"],
+    last: ["Otieno", "Odhiambo", "Ouma", "Okoth", "Oduor", "Ogola", "Owuor", "Omolo", "Wekesa", "Barasa", "Wanyama", "Akoth"],
+    places: ["Kisumu city", "Ahero", "Maseno", "Kombewa", "Muhoroni", "Kondele", "Nyalenda", "Bondo"],
+  },
+  cebu: {
+    f: ["Maricel", "Rhea", "Jennifer", "Lovely", "Cristina", "Rowena", "Angeline", "Mae", "Jocelyn", "Princess"],
+    m: ["Junrey", "Ramil", "Jessie", "Romeo", "Christian", "Dante", "Jerson", "Rolando", "Bryan", "Ariel"],
+    last: ["Cabahug", "Uy", "Villamor", "Abellana", "Sanchez", "Ybañez", "Gonzales", "Labra", "Cuizon", "Pepito", "Alcoseba", "Rosales"],
+    places: ["Cebu City", "Talisay", "Mandaue", "Lapu-Lapu", "Minglanilla", "Consolacion", "Liloan", "Naga"],
+  },
   bouake: {
     f: ["Aya", "Adjoua", "Mariam", "Fatou", "Akissi", "Affoué", "Clarisse", "Bintou", "Estelle", "Amenan"],
     m: ["Kouassi", "Konan", "Yao", "Moussa", "Koffi", "Ibrahim", "Serge", "Drissa", "Arsène", "N'Guessan"],
@@ -60,7 +72,8 @@ export function patients(site: SiteId): Patient[] {
   if (hit) return hit;
   const pool = NAMES[site];
   const r = rng(`patients-${site}`);
-  const prefix = site === "manila" ? "SAMC" : site === "kisii" ? "HVAH" : "CSA";
+  const prefix = SITES[site].mrnPrefix;
+  const tpl = SITES[site].template;
   const out: Patient[] = [];
   // Enough synthetic people to fill a realistic share of the site's beds.
   const count = Math.max(48, Math.round(SITES[site].beds * 1.1));
@@ -71,8 +84,8 @@ export function patients(site: SiteId): Patient[] {
     const given = pick(r, sex === "F" ? pool.f : pool.m);
     const family = pick(r, pool.last);
     const payer =
-      site === "manila" ? pick(r, ["PhilHealth", "PhilHealth", "PhilHealth", "Maxicare HMO (fictional)", "Intellicare HMO (fictional)", "Self-pay", "Corporate"])
-      : site === "kisii" ? pick(r, ["SHA (national insurance)", "SHA (national insurance)", "Private insurer", "Self-pay", "Self-pay", "Corporate"])
+      tpl === "manila" ? pick(r, ["PhilHealth", "PhilHealth", "PhilHealth", "Maxicare HMO (fictional)", "Intellicare HMO (fictional)", "Self-pay", "Corporate"])
+      : tpl === "kisii" ? pick(r, ["SHA (national insurance)", "SHA (national insurance)", "Private insurer", "Self-pay", "Self-pay", "Corporate"])
       : pick(r, ["CMU (couverture maladie universelle)", "Mutuelle", "Self-pay", "Self-pay"]);
     const nProblems = age > 40 ? int(r, 1, 3) : int(r, 0, 1);
     const problems = Array.from(new Set(Array.from({ length: nProblems }, () => pick(r, PROBLEMS))));
@@ -85,7 +98,7 @@ export function patients(site: SiteId): Patient[] {
       sex,
       birthDate: `${birthYear}-${String(int(r, 1, 12)).padStart(2, "0")}-${String(int(r, 1, 28)).padStart(2, "0")}`,
       age,
-      phone: site === "manila" ? `+63 9${int(r, 10, 99)} ${int(r, 100, 999)} ${int(r, 1000, 9999)}` : site === "kisii" ? `+254 7${int(r, 10, 99)} ${int(r, 100, 999)} ${int(r, 100, 999)}` : `+225 07 ${int(r, 10, 99)} ${int(r, 10, 99)} ${int(r, 10, 99)}`,
+      phone: tpl === "manila" ? `+63 9${int(r, 10, 99)} ${int(r, 100, 999)} ${int(r, 1000, 9999)}` : tpl === "kisii" ? `+254 7${int(r, 10, 99)} ${int(r, 100, 999)} ${int(r, 100, 999)}` : `+225 07 ${int(r, 10, 99)} ${int(r, 10, 99)} ${int(r, 10, 99)}`,
       address: pick(r, pool.places),
       nationalId: r() < 0.7 ? `${int(r, 1000, 9999)}-${int(r, 1000, 9999)}-${int(r, 1000, 9999)}` : undefined,
       payer,

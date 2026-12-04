@@ -4,7 +4,7 @@ Elevate is an offline-first hospital information system for Seventh-day Adventis
 
 This folder holds the **first deliverable**:
 
-1. **Architecture.** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) covers the target design: on-premises, offline-first, FHIR, GDPR, multi-currency and multilingual. [`docs/MODULES.md`](docs/MODULES.md) is the module map. [`docs/DECISIONS.md`](docs/DECISIONS.md) logs the decisions made so far and the questions still open.
+1. **Architecture.** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) covers the target design: on-premises, offline-first, FHIR, GDPR, multi-currency and multilingual. [`docs/MODULES.md`](docs/MODULES.md) is the module map. [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) states the ten design principles, [`docs/MODULE-CATALOG.md`](docs/MODULE-CATALOG.md) lists every module by product area and archetype, and [`docs/DECISIONS.md`](docs/DECISIONS.md) logs the decisions made so far and the questions still open.
 2. **A clickable prototype.** About 35 screens across all seven modules, built with **synthetic data only**.
 
 > No real patient data is used anywhere in this folder, and none may be added. All names, hospitals and numbers are invented.
@@ -34,7 +34,7 @@ Other commands: `npm test` runs the unit tests (the billing rules engine and cou
 | **Connection indicator** (top right) | One status for the hospital server, the internet and the outbox. Open it to switch either link off: work continues, and changes queue and sync when the link returns. |
 | **Language button** (文A, top right) | Six languages plus an Arabic right-to-left preview. Each language is listed in its own name, so anyone can find theirs whatever language the screen is in. |
 | **User menu** (your name, top right) | Currency display, Day/Night theme, table density. Under **Demo controls**: the site and the role. |
-| **Site** (demo controls) | Three fictional installations: a 320-bed teaching hospital in Manila (PHP, PhilHealth/DOH), a 90-bed district hospital in Kisii, Kenya (KES, DHIS2), and a 12-bed clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer modules). |
+| **Site** (demo controls) | Five fictional installations, one per institutional archetype: **A** a 12-bed rural clinic in Bouaké, Côte d'Ivoire (XOF, French, fewer screens); **B** a 90-bed mission hospital in Kisii, Kenya; **C** a 200-bed regional hospital in Kisumu, Kenya (KES, DHIS2); **D** a 320-bed tertiary hospital in Manila (PHP, PhilHealth/DOH; barcode medication checks); **E** a 600-bed academic medical center in Cebu, Philippines. |
 | **Role** (demo controls) | Twelve roles. Each sees its own workspace: its everyday screens pinned under "Your work", and only the areas its role allows. On a phone, its top screens sit in the bottom bar. |
 
 The dashboard lists a short guided tour.

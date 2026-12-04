@@ -90,7 +90,8 @@ function AccountDetail({ acc }: { acc: Account }) {
   const [woAmount, setWoAmount] = useState("");
   const [woReason, setWoReason] = useState("charity");
   const s = useSplit(acc, pwd);
-  const { current: rules } = useBillingConfig();
+  const { current: rules, pack } = useBillingConfig();
+  const hasCardDiscount = pack.steps.some((x) => x.kind === "statutoryDiscount" && x.disabilityCard);
   if (!s || !p) return null;
   const m = (amount: number): Money => ({ amount, currency: base });
   const foreign = acc.lines.filter((l) => l.unit.currency !== base);
@@ -163,7 +164,8 @@ function AccountDetail({ acc }: { acc: Account }) {
             {t("rules.appliedFrom", { pack: s.packVersion, v: s.configVersion })}{" "}
             <Link href="/settings/billing/">{t("rules.edit")}</Link>
           </p>
-          {site.id === "manila" ? (
+          {/* Shown wherever the country pack has a disability-card statutory discount. */}
+          {hasCardDiscount ? (
             <label className="check" style={{ marginBlockStart: 12 }}>
               <input type="checkbox" checked={pwd || p.age >= 60} disabled={p.age >= 60} onChange={(e) => setPwd(e.target.checked)} />
               <span>{p.age >= 60 ? t("bill.seniorAuto", { age: p.age }) : t("bill.pwdCheck")}</span>

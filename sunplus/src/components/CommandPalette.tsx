@@ -7,7 +7,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/lib/store";
-import { allItems } from "@/lib/nav";
+import { NAV } from "@/lib/nav";
+import { routeEnabled } from "@/lib/sites";
 import { can } from "@/lib/rbac";
 import { chartHref, useAllPatients } from "@/data/hooks";
 import { fullName } from "@/data/people";
@@ -48,8 +49,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const patients = n
       ? all.filter((p) => [fullName(p), p.mrn, p.phone, p.nationalId ?? ""].some((f) => norm(f).includes(n))).slice(0, 7)
       : recentIds.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p).slice(0, 5);
-    const screens = allItems()
-      .filter((it) => app.site.modules.length && (!n || norm(t(it.key)).includes(n)))
+    const screens = NAV.flatMap((g) => g.items.filter((it) => routeEnabled(app.site, g.module, it.href)))
+      .filter((it) => !n || norm(t(it.key)).includes(n))
       .slice(0, n ? 8 : 6);
     return [
       ...patients.map((p) => ({
@@ -62,7 +63,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         sub: it.href, href: it.href, locked: !can(app.role, it.area),
       })),
     ];
-  }, [q, all, app.recent, app.siteId, app.site.modules, app.role, t]);
+  }, [q, all, app.recent, app.siteId, app.site, app.role, t]);
 
   if (!open) return null;
 

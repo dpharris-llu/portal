@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useApp } from "@/lib/store";
 import { NAV } from "@/lib/nav";
+import { routeEnabled } from "@/lib/sites";
 import { can } from "@/lib/rbac";
 import { Badge, Card, Grid, Screen, Stat } from "@/components/ui";
 import { localPrice } from "@/data/reference";
@@ -22,6 +23,7 @@ export default function Home() {
   const cash = localPrice(int(r, 14000, 19000) * scale, s.baseCurrency);
 
   const shortcuts = NAV.filter((g) => s.modules.includes(g.module) && g.module !== "home")
+    .map((g) => ({ ...g, items: g.items.filter((it) => routeEnabled(s, g.module, it.href)) }))
     .flatMap((g) => g.items)
     .filter((it) => can(app.role, it.area));
 
@@ -59,7 +61,8 @@ export default function Home() {
         </Card>
         <Card title={t("home.site")}>
           <dl className="kv">
-            <dt>{t("home.size")}</dt><dd>{t(`home.size.${s.size}`)} · {app.num(s.beds)} {t("home.beds")}</dd>
+            <dt>{t("home.archetype")}</dt><dd>{s.archetype} · {t(`arch.${s.archetype}`)} · {app.num(s.beds)} {t("home.beds")}</dd>
+            <dt>{t("home.connectivity")}</dt><dd>{t(`arch.conn.${s.connectivity}`)} · {t(`arch.it.${s.itCapacity}`)}</dd>
             <dt>{t("home.baseCur")}</dt><dd>{s.baseCurrency} <span className="muted">({s.currencies.join(", ")})</span></dd>
             <dt>{t("home.tax")}</dt><dd>{s.vat.name} {app.num(s.vat.rate, { style: "percent" })}</dd>
             <dt>{t("home.gov")}</dt><dd>{s.gov === "dhis2" ? "DHIS2" : "DOH · PhilHealth"}</dd>

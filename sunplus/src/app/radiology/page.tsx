@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/lib/store";
+import { ARCHETYPES } from "@/lib/sites";
 import { Badge, Button, Card, Field, Grid, PatientBanner, Screen, Stat, Table, type Tone } from "@/components/ui";
 import { radOrders, type Modality, type RadOrder, type RadStatus } from "@/data/ancillary";
 import { fullName } from "@/data/people";
@@ -68,7 +69,7 @@ export default function Radiology() {
         <Stat label={t("rad.toReport")} value={count("acquired")} tone={count("acquired") ? "warn" : undefined} />
         <Stat label={t("rad.st.reported")} value={count("reported")} tone="ok" />
       </Grid>
-      {app.siteId === "bouake" ? <div className="notice small">{t("rad.smallSite")}</div> : null}
+      {!ARCHETYPES[app.site.archetype].ct ? <div className="notice small">{t("rad.smallSite")}</div> : null}
       <Grid side>
         <Card flush title={t("rad.worklist")} actions={
           <select className="select" value={mod} onChange={(e) => setMod(e.target.value as Modality | "all")} style={{ width: "auto" }}>

@@ -37,7 +37,9 @@ export default function SettingsPage() {
                 <dt>{t("c.name")}</dt><dd>{s.name}</dd>
                 <dt>{t("set.location")}</dt><dd>{s.city}, {s.country}</dd>
                 <dt>{t("set.timezone")}</dt><dd className="mono">{s.timeZone}</dd>
-                <dt>{t("home.size")}</dt><dd>{t(`home.size.${s.size}`)} · {s.beds} {t("home.beds")}</dd>
+                <dt>{t("home.archetype")}</dt><dd>{s.archetype} · {t(`arch.${s.archetype}`)} · {s.beds} {t("home.beds")}</dd>
+                <dt>{t("home.connectivity")}</dt><dd>{t(`arch.conn.${s.connectivity}`)}</dd>
+                <dt>{t("home.itCapacity")}</dt><dd>{t(`arch.it.${s.itCapacity}`)}</dd>
                 <dt>{t("home.gov")}</dt><dd>{s.gov === "dhis2" ? "DHIS2" : "DOH · PhilHealth"}</dd>
                 <dt>{t("set.payers")}</dt><dd>{s.payers.join(" · ")}</dd>
               </dl>

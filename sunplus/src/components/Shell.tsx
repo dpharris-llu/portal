@@ -12,7 +12,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useApp } from "@/lib/store";
 import { allItems, NAV, ROLE_FAVOURITES, type NavItem } from "@/lib/nav";
 import { can, ROLES, type Role } from "@/lib/rbac";
-import { SITE_LIST, type SiteId } from "@/lib/sites";
+import { routeEnabled, SITE_LIST, type SiteId } from "@/lib/sites";
 import { LANGS, langInfo } from "@/i18n/langs";
 import { chartHref, useAllPatients } from "@/data/hooks";
 import { fullName } from "@/data/people";
@@ -91,7 +91,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   // Workspace: only what the role can open, in this site's modules.
   const allowedGroups = NAV.filter((g) => app.site.modules.includes(g.module))
-    .map((g) => ({ ...g, items: g.items.filter((it) => can(app.role, it.area)) }))
+    .map((g) => ({ ...g, items: g.items.filter((it) => can(app.role, it.area) && routeEnabled(app.site, g.module, it.href)) }))
     .filter((g) => g.items.length);
   const byHref = new Map(allItems().map((it) => [it.href, it]));
   const favourites = (ROLE_FAVOURITES[app.role] ?? [])
@@ -289,7 +289,7 @@ export function Shell({ children }: { children: ReactNode }) {
                   <h3 className="demo-head">{t("shell.demo")}</h3>
                   <label className="pref">{t("shell.site")}
                     <select className="select" value={app.siteId} onChange={(e) => app.setSite(e.target.value as SiteId)}>
-                      {SITE_LIST.map((s) => <option key={s.id} value={s.id}>{s.shortName} · {s.country} · {s.beds}</option>)}
+                      {SITE_LIST.map((s) => <option key={s.id} value={s.id}>{s.archetype} · {t(`arch.${s.archetype}`)} · {s.shortName}, {s.country}</option>)}
                     </select>
                   </label>
                   <label className="pref">{t("shell.role")}

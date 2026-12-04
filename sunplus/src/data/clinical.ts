@@ -1,7 +1,7 @@
 // Synthetic clinical data: outpatient queue, emergency board, encounters,
 // results, vitals and medications. Deterministic per site and patient.
 
-import type { SiteId } from "@/lib/sites";
+import { SITES, type SiteId } from "@/lib/sites";
 import { daysAgo, int, pick, rng } from "./rng";
 import { doctors, patients, type Patient } from "./people";
 import { DRUGS, LAB_TESTS } from "./reference";
@@ -139,7 +139,7 @@ export function chartData(site: SiteId, p: Patient): ChartData {
   const encounters: Encounter[] = Array.from({ length: n }, (_, i) => ({
     id: `e${i}`,
     at: daysAgo(i * int(r, 20, 70) + int(r, 0, 5)),
-    type: i === 2 ? "er" : i === 4 ? "ipd" : i === 3 && site !== "bouake" ? "tele" : "opd",
+    type: i === 2 ? "er" : i === 4 ? "ipd" : i === 3 && SITES[site].archetype !== "A" ? "tele" : "opd",
     clinician: pick(r, docs).name,
     dept: pick(r, ["Outpatient", "Internal medicine", "Family medicine"]),
     diagnosis: dx[i % dx.length],

@@ -8,6 +8,8 @@ Status: **draft for review** by the General Conference development team, LLUH an
 
 ## 1. What shapes the design
 
+The ten foundational design principles are in [`PRINCIPLES.md`](PRINCIPLES.md); the constraints below come from the brief.
+
 | Constraint | Consequence |
 |---|---|
 | Each hospital installs Elevate on its own servers, with no central cloud | One self-contained installation per hospital: application, database, files and backups all on site. No shared multi-tenant service. |
@@ -253,11 +255,13 @@ Country adapters are plug-ins behind a common interface: `ClaimsChannel`, `Gover
 
 ## 11. Deployment and operations
 
-| Site size | Suggested hardware | Notes |
+| Archetype | Suggested hardware | Notes |
 |---|---|---|
-| Clinic (≤ 20 beds) | One small server or mini-PC, 16 GB RAM, mirrored SSDs, UPS | Can also run on a good laptop in an emergency. |
-| District hospital (50–150 beds) | One server, 32–64 GB RAM, RAID 1, UPS; optional standby | |
-| Teaching hospital (300+ beds) | Primary and standby servers with PostgreSQL streaming replication; separate PACS storage | |
+| A · Rural clinic | Laptop or mini-PC, 16 GB RAM, mirrored SSDs, UPS; solar backup where power is unreliable | Runs as one device; updates can arrive by USB. Whether it runs alone or as a site of its parent hospital is open question 10 in `DECISIONS.md`. |
+| B · Small mission hospital | One server, 32 GB RAM, RAID 1, UPS | One IT technician can run it. |
+| C · Regional hospital | Server plus warm standby, 64 GB RAM, RAID 1, UPS and generator | |
+| D · Urban tertiary hospital | Primary and standby servers with PostgreSQL streaming replication; separate PACS storage | |
+| E · Academic medical center | As D, plus a reporting and research data environment kept apart from the clinical database | De-identified data extracts for research go through approval and audit. |
 
 - Installed with Docker Compose. Configuration is one file per site.
 - Updates are signed release bundles, downloaded when the internet is up or carried on USB. Database migrations run forward only and are tested against an anonymized copy first.

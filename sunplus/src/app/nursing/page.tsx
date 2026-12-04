@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useApp } from "@/lib/store";
+import { ARCHETYPES } from "@/lib/sites";
 import { Badge, Button, Card, Field, Grid, PatientBanner, Screen, Sparkline, Table, Tabs } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { useAllPatients } from "@/data/hooks";
@@ -11,7 +12,7 @@ import { rng } from "@/data/rng";
 import { baselineVitals, medsFor, news2, useBeds, wards, WARD_NOW, type Bed, type MarLine, type Vitals } from "@/data/inpatient";
 
 /** One recorded action on the MAR. "undone" reverts the previous action; both stay in the audit trail. */
-interface MarRec { siteId: string; patientId: string; key: string; status: "given" | "held" | "refused" | "undone"; at: string; witness?: string }
+interface MarRec { siteId: string; patientId: string; key: string; status: "given" | "held" | "refused" | "undone"; at: string; witness?: string; verified?: "barcode" | "override" }
 interface VitalsRec extends Vitals { siteId: string; patientId: string; score: number; at: string }
 interface NoteRec { siteId: string; patientId: string; text: string; author: string; at: string }
 
@@ -193,6 +194,20 @@ function Mar({ bed, patient, status }: { bed: Bed; patient: Patient; status: (pi
   const nurses = staff(app.siteId).filter((s) => s.role === "Nurse" || s.role === "Midwife");
   const [witnessFor, setWitnessFor] = useState<string | null>(null);
   const [witness, setWitness] = useState("");
+  // Barcode verification: a feature switched on by archetype (D and E by default).
+  const barcode = ARCHETYPES[app.site.archetype].features.includes("mar.barcode");
+  const [scanFor, setScanFor] = useState<string | null>(null);
+  const [scan, setScan] = useState<{ wrist: boolean; med: boolean }>({ wrist: false, med: false });
+  const [verified, setVerified] = useState<Record<string, "barcode" | "override">>({});
+  const startGiven = (l: MarLine, tm: string, key: string) => {
+    if (barcode && !verified[key]) { setScanFor(key); setScan({ wrist: false, med: false }); return; }
+    if (l.highRisk) setWitnessFor(key); else record(l, tm, key, "given");
+  };
+  const afterScan = (l: MarLine, tm: string, key: string, how: "barcode" | "override") => {
+    setVerified((v) => ({ ...v, [key]: how }));
+    setScanFor(null);
+    if (l.highRisk) setWitnessFor(key); else record(l, tm, key, "given", undefined, how);
+  };
 
   const doses = lines
     .flatMap((l) => l.times.map((tm) => ({ l, tm, key: `${l.code}@${tm}` })))
@@ -200,11 +215,12 @@ function Mar({ bed, patient, status }: { bed: Bed; patient: Patient; status: (pi
 
   const tone = (s: DoseStatus) => (s === "given" ? "ok" : s === "due" ? "warn" : s === "overdue" || s === "held" || s === "refused" ? "bad" : undefined);
 
-  const record = (l: MarLine, tm: string, key: string, s: "given" | "held" | "refused", witnessName?: string) => {
+  const record = (l: MarLine, tm: string, key: string, s: "given" | "held" | "refused", witnessName?: string, how?: "barcode" | "override") => {
+    const check = how ?? verified[key];
     app.save<MarRec>(
       "mar",
-      { siteId: app.siteId, patientId: patient.id, key, status: s, at: new Date().toISOString(), witness: witnessName },
-      { kind: "Medication administration", summary: `${t(`nurse.dose.${s}`)}: ${l.drug} ${tm} · ${fullName(patient)}${witnessName ? ` · ${t("nurse.witnessBy", { name: witnessName })}` : ""}` },
+      { siteId: app.siteId, patientId: patient.id, key, status: s, at: new Date().toISOString(), witness: witnessName, verified: s === "given" ? check : undefined },
+      { kind: "Medication administration", summary: `${t(`nurse.dose.${s}`)}: ${l.drug} ${tm} · ${fullName(patient)}${witnessName ? ` · ${t("nurse.witnessBy", { name: witnessName })}` : ""}${s === "given" && check ? ` · ${t(`nurse.scan.${check}`)}` : ""}` },
     );
     setWitnessFor(null);
     setWitness("");
@@ -257,7 +273,22 @@ function Mar({ bed, patient, status }: { bed: Bed; patient: Patient; status: (pi
                   <td><Badge tone={tone(s)}>{t(`nurse.dose.${s}`)}</Badge></td>
                   <td style={{ minWidth: 260 }}>
                     {open && !l.allergyClash ? (
-                      asking ? (
+                      scanFor === key ? (
+                        <div className="stack" style={{ gap: 6 }}>
+                          <span className="small"><b>{t("nurse.scan.title")}</b></span>
+                          <Button onClick={() => setScan((x) => ({ ...x, wrist: true }))} disabled={scan.wrist}>
+                            {scan.wrist ? `✓ ${t("nurse.scan.wristOk", { mrn: patient.mrn })}` : `▮▯▮ ${t("nurse.scan.wrist")}`}
+                          </Button>
+                          <Button onClick={() => setScan((x) => ({ ...x, med: true }))} disabled={scan.med}>
+                            {scan.med ? `✓ ${t("nurse.scan.medOk", { drug: l.drug })}` : `▮▯▮ ${t("nurse.scan.med")}`}
+                          </Button>
+                          <div className="row">
+                            <Button variant="primary" disabled={!scan.wrist || !scan.med} onClick={() => afterScan(l, tm, key, "barcode")}>{t("nurse.scan.continue")}</Button>
+                            <Button small onClick={() => afterScan(l, tm, key, "override")}>{t("nurse.scan.cantScan")}</Button>
+                            <Button small onClick={() => setScanFor(null)}>{t("c.cancel")}</Button>
+                          </div>
+                        </div>
+                      ) : asking ? (
                         <div className="stack" style={{ gap: 6 }}>
                           <span className="small">{t("nurse.witnessHint")}</span>
                           <select className="select" aria-label={t("nurse.witness")} value={witness} onChange={(e) => setWitness(e.target.value)} style={{ minHeight: "var(--target)" }}>
@@ -271,7 +302,7 @@ function Mar({ bed, patient, status }: { bed: Bed; patient: Patient; status: (pi
                         </div>
                       ) : (
                         <div className="row" style={{ gap: 6 }}>
-                          <Button variant="primary" onClick={() => (l.highRisk ? setWitnessFor(key) : record(l, tm, key, "given"))}>{t("nurse.dose.given")}</Button>
+                          <Button variant="primary" onClick={() => startGiven(l, tm, key)}>{t("nurse.dose.given")}</Button>
                           <Button onClick={() => record(l, tm, key, "held")}>{t("nurse.dose.held")}</Button>
                           <Button variant="danger" onClick={() => record(l, tm, key, "refused")}>{t("nurse.dose.refused")}</Button>
                         </div>
@@ -285,6 +316,7 @@ function Mar({ bed, patient, status }: { bed: Bed; patient: Patient; status: (pi
         </table>
       </div>
       <p className="small muted" style={{ margin: 0 }}>{t("nurse.marNote")}</p>
+      {barcode ? <p className="small muted" style={{ margin: 0 }}>▮▯▮ {t("nurse.scan.featureNote", { a: app.site.archetype })}</p> : null}
     </div>
   );
 }
