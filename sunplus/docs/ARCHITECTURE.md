@@ -202,6 +202,7 @@ Three themes: **Day** (default), **Night** (wards at night) and **High contrast*
 ## 7. Data model principles
 
 - **One patient, one record** within a hospital, kept by a master patient index (MPI) with probabilistic duplicate detection and a merge/unmerge workflow. The registration and patient search screens show this.
+- **Patients and staff are separate records.** A patient lives in the patient index (FHIR Patient); an employee lives in HR (FHIR Practitioner). When an employee is also a patient, the two are linked through one person identity (FHIR Person) but never merged. The clinical record gets a restricted-access flag: colleagues must give a reason to open it, and every view is audited. Mission hospitals often treat their own staff, so this protects them.
 - **FHIR-shaped core entities** (Patient, Encounter, Observation, Condition, MedicationRequest, ServiceRequest, DiagnosticReport, Claim, Coverage, Consent). They are stored relationally, with FHIR JSON produced at the boundary. Internal names follow FHIR, so mapping stays trivial.
 - **Money** is always `(amount numeric(18,4), currency char(3))`, plus `(base_amount, rate, rate_date)` on posting. No floating-point arithmetic.
 - **Time** is stored in UTC and shown in the site's time zone.
