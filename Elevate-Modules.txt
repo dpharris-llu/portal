@@ -1,0 +1,313 @@
+PROJECT ELEVATE: ALL MODULES
+
+221 modules in 31 product areas and 8 domains. From docs/catalog in the elevate repository, 2026-12-05.
+
+Archetype defaults: ● core  ◐ simplified  ○ optional  — not typical
+A rural clinic · B small mission hospital · C regional hospital · D urban tertiary hospital · E academic medical center
+
+PATIENT AND COMMUNITY
+=====================
+
+1. Patient access and records
+  PC-ACC-01  Registration and master patient index             A● B● C● D● E●  Draft
+  PC-ACC-02  Patient appointments                              A◐ B● C● D● E●  Not written
+  PC-ACC-03  Referrals                                         A● B● C● D● E●  Not written
+  PC-ACC-04  Health information management                     A◐ B● C● D● E●  Not written
+  PC-ACC-05  Clinical coding                                   A— B○ C● D● E●  Not written
+  PC-ACC-06  Document scanning                                 A○ B● C● D● E●  Not written
+  PC-ACC-07  National ID and insurer lookup                    A— B— C○ D○ E○  Not written
+  PC-ACC-08  Visitor management                                A— B— C○ D● E●  Not written
+  PC-ACC-09  Queue management                                  A● B● C● D● E●  Draft
+
+2. Patient engagement and virtual care
+  PC-ENG-01  Patient portal and app                            A— B— C○ D● E●  Not written
+  PC-ENG-02  Telemedicine                                      A● B● C● D● E●  Not written
+  PC-ENG-03  Asynchronous specialist consultation              A○ B● C● D● E●  Not written
+  PC-ENG-04  Remote patient monitoring                         A— B○ C○ D○ E●  Not written
+  PC-ENG-05  Patient messages and reminders                    A◐ B● C● D● E●  Not written
+
+3. Community and population health ★
+  PC-COM-01  Community outreach and mobile clinics             A● B● C● D● E●  Not written
+  PC-COM-02  Community health workers                          A● B● C○ D○ E○  Not written
+  PC-COM-03  Home-based care                                   A○ B○ C● D● E●  Not written
+  PC-COM-04  Health education and wellness                     A● B● C● D● E●  Not written
+  PC-COM-05  Chronic disease programs                          A● B● C● D● E●  Not written
+  PC-COM-06  Household registry                                A● B● C○ D○ E○  Not written
+  PC-COM-07  Disease registries                                A◐ B● C● D● E●  Not written
+  PC-COM-08  Care gaps and recall                              A◐ B● C● D● E●  Not written
+  PC-COM-09  Risk stratification                               A— B○ C○ D● E●  Not written
+
+CLINICAL CARE
+=============
+
+4. Clinical record
+  CC-REC-01  Clinical documentation                            A● B● C● D● E●  Draft
+  CC-REC-02  Orders                                            A◐ B● C● D● E●  Draft
+  CC-REC-03  Results review                                    A◐ B● C● D● E●  Draft
+  CC-REC-04  Clinical decision support                         A◐ B◐ C● D● E●  Not written
+  CC-REC-05  Problems, allergies and medicines list            A● B● C● D● E●  Draft
+  CC-REC-06  Care plans and clinical pathways                  A— B○ C● D● E●  Draft
+  CC-REC-07  Restricted records                                A○ B● C● D● E●  Not written
+
+5. Ambulatory care
+  CC-AMB-01  Outpatient clinics                                A● B● C● D● E●  Draft
+  CC-AMB-02  Day procedures                                    A— B○ C● D● E●  Not written
+
+6. Emergency care
+  CC-EMR-01  Triage                                            A◐ B● C● D● E●  Draft
+  CC-EMR-02  Emergency department board                        A— B● C● D● E●  Draft
+  CC-EMR-03  Unidentified patients                             A○ B● C● D● E●  Draft
+  CC-EMR-04  Resuscitation record                              A— B○ C● D● E●  Not written
+  CC-EMR-05  Pre-hospital handover                             A— B— C○ D● E●  Not written
+  CC-EMR-06  Mass-casualty mode                                A— B○ C● D● E●  Not written
+  CC-EMR-07  Emergency observation                             A— B○ C● D● E●  Not written
+
+7. Inpatient care
+  CC-INP-01  Admission, transfer and discharge                 A○ B● C● D● E●  Draft
+  CC-INP-02  Nursing documentation                             A○ B● C● D● E●  Draft
+  CC-INP-03  Medication administration record                  A○ B● C● D● E●  Draft
+  CC-INP-04  Intensive care                                    A— B— C○ D● E●  Not written
+  CC-INP-05  Discharge planning and summaries                  A○ B● C● D● E●  Draft
+  CC-INP-06  Palliative care                                   A○ B○ C○ D● E●  Not written
+  CC-INP-07  Death and mortuary                                A◐ B● C● D● E●  Draft
+
+8. Perioperative care
+  CC-PER-01  Operating room scheduling                         A— B◐ C● D● E●  Not written
+  CC-PER-02  WHO Surgical Safety Checklist                     A— B● C● D● E●  Not written
+  CC-PER-03  Anesthesia record                                 A— B◐ C● D● E●  Not written
+  CC-PER-04  Recovery room                                     A— B◐ C● D● E●  Not written
+
+9. Maternal and child health
+  CC-MCH-01  Antenatal care                                    A● B● C● D● E●  Not written
+  CC-MCH-02  Labor and delivery                                A● B● C● D● E●  Not written
+  CC-MCH-03  Postnatal care                                    A● B● C● D● E●  Not written
+  CC-MCH-04  Newborn and neonatal care                         A◐ B● C● D● E●  Not written
+  CC-MCH-05  Pediatrics and growth                             A● B● C● D● E●  Not written
+  CC-MCH-06  Immunization                                      A● B● C● D● E●  Not written
+
+10. Specialty care
+  CC-SPC-01  Specialty clinics                                 A— B○ C● D● E●  Not written
+  CC-SPC-02  Dental care                                       A○ B● C● D● E●  Not written
+  CC-SPC-03  Eye care                                          A○ B● C● D● E●  Not written
+  CC-SPC-04  Cardiology                                        A— B○ C● D● E●  Not written
+  CC-SPC-05  Oncology                                          A— B— C○ D● E●  Not written
+  CC-SPC-06  Dialysis                                          A— B— C○ D● E●  Not written
+
+11. Behavioral and mental health
+  CC-MHL-01  Mental health screening                           A● B● C● D● E●  Not written
+  CC-MHL-02  Counseling                                        A◐ B● C● D● E●  Not written
+  CC-MHL-03  Psychiatric care                                  A— B○ C● D● E●  Not written
+  CC-MHL-04  Substance use care                                A○ B○ C● D● E●  Not written
+
+12. Rehabilitation and allied health
+  CC-REH-01  Physiotherapy                                     A○ B● C● D● E●  Not written
+  CC-REH-02  Occupational therapy                              A— B○ C● D● E●  Not written
+  CC-REH-03  Speech and language therapy                       A— B— C○ D● E●  Not written
+  CC-REH-04  Respiratory therapy                               A— B— C○ D● E●  Not written
+  CC-REH-05  Prosthetics and orthotics                         A— B— C○ D○ E●  Not written
+
+13. Whole-person care ★
+  CC-WPC-01  Lifestyle medicine                                A● B● C● D● E●  Not written
+  CC-WPC-02  Chaplaincy and spiritual care                     A● B● C● D● E●  Not written
+  CC-WPC-03  Social work and charity assessment                A◐ B● C● D● E●  Not written
+
+CLINICAL ANCILLARY SERVICES
+===========================
+
+14. Diagnostics
+  AS-DXS-01  Laboratory                                        A◐ B● C● D● E●  Draft
+  AS-DXS-02  Lab analyzer interfaces                           A— B○ C● D● E●  Not written
+  AS-DXS-03  Microbiology                                      A— B— C○ D● E●  Not written
+  AS-DXS-04  Blood bank and transfusion                        A— B◐ C● D● E●  Not written
+  AS-DXS-05  Pathology                                         A— B— C○ D● E●  Not written
+  AS-DXS-06  Radiology                                         A— B● C● D● E●  Not written
+  AS-DXS-07  Imaging archive (PACS) link                       A— B○ C● D● E●  Not written
+  AS-DXS-08  Point-of-care testing                             A● B● C● D● E●  Not written
+  AS-DXS-09  Cardiopulmonary tests                             A○ B● C● D● E●  Not written
+
+15. Pharmacy
+  AS-PHA-01  Dispensing                                        A● B● C● D● E●  Draft
+  AS-PHA-02  Pharmacy stock                                    A● B● C● D● E●  Draft
+  AS-PHA-03  Formulary                                         A◐ B● C● D● E●  Not written
+  AS-PHA-04  Controlled drugs register                         A◐ B● C● D● E●  Draft
+  AS-PHA-05  Antimicrobial stewardship                         A— B— C○ D● E●  Not written
+
+16. Therapeutic support services
+  AS-TSS-01  Dietetics and nutrition                           A— B○ C● D● E●  Not written
+  AS-TSS-02  Sterile supplies (CSSD)                           A— B○ C● D● E●  Not written
+
+REVENUE AND FINANCE
+===================
+
+17. Revenue cycle (patient accounting)
+  RF-REV-01  Price list and charge capture                     A● B● C● D● E●  Draft
+  RF-REV-02  Patient accounts and billing                      A◐ B● C● D● E●  Draft
+  RF-REV-03  Billing rules and contracts                       A◐ B● C● D● E●  Not written
+  RF-REV-04  Cashier and receipts                              A● B● C● D● E●  Draft
+  RF-REV-05  Mobile money                                      A● B● C● D● E●  Not written
+  RF-REV-06  Eligibility and pre-authorization                 A— B○ C● D● E●  Not written
+  RF-REV-07  Claims                                            A◐ B● C● D● E●  Not written
+  RF-REV-08  Denials and collections                           A— B◐ C● D● E●  Not written
+  RF-REV-09  Packages                                          A— B● C● D● E●  Not written
+  RF-REV-10  Corporate and employer accounts                   A— B○ C● D● E●  Not written
+  RF-REV-11  Charity, discounts and write-offs                 A● B● C● D● E●  Not written
+
+18. Finance (complete financial accounting)
+  RF-FIN-01  General ledger                                    A◐ B● C● D● E●  Not written
+  RF-FIN-02  Accounts payable                                  A— B● C● D● E●  Not written
+  RF-FIN-03  Accounts receivable (non-patient)                 A— B● C● D● E●  Not written
+  RF-FIN-04  Cash and bank                                     A● B● C● D● E●  Not written
+  RF-FIN-05  Petty cash and expense claims                     A● B● C● D● E●  Not written
+  RF-FIN-06  Currencies                                        A— B○ C● D● E●  Not written
+  RF-FIN-07  Budgeting and forecasting                         A◐ B● C● D● E●  Not written
+  RF-FIN-08  Fixed asset accounting                            A— B● C● D● E●  Not written
+  RF-FIN-09  Restricted and donor funds                        A◐ B● C● D● E●  Not written
+  RF-FIN-10  Grants                                            A○ B○ C○ D● E●  Not written
+  RF-FIN-11  Cost accounting                                   A— B— C○ D● E●  Not written
+  RF-FIN-12  Tax                                               A◐ B● C● D● E●  Not written
+  RF-FIN-13  Payroll journal interface                         A◐ B● C● D● E●  Not written
+  RF-FIN-14  Treasury and loans                                A— B— C○ D● E●  Not written
+  RF-FIN-15  Financial close                                   A◐ B● C● D● E●  Not written
+  RF-FIN-16  Financial statements and management accounts      A◐ B● C● D● E●  Not written
+  RF-FIN-17  Denominational reporting                          A● B● C● D● E●  Not written
+
+19. Advancement and development
+  RF-ADV-01  Donor relationships                               A○ B● C● D● E●  Not written
+  RF-ADV-02  Gifts and acknowledgments                         A○ B● C● D● E●  Not written
+  RF-ADV-03  Campaigns and appeals                             A— B○ C● D● E●  Not written
+  RF-ADV-04  Sponsored patient care                            A○ B● C● D● E●  Not written
+  RF-ADV-05  Donor impact reporting                            A○ B● C● D● E●  Not written
+
+INSTITUTIONAL OPERATIONS
+========================
+
+20. Human resources
+  IO-HRM-01  Staff records                                     A● B● C● D● E●  Not written
+  IO-HRM-02  Licenses and credentials                          A● B● C● D● E●  Not written
+  IO-HRM-03  Medical staff privileges                          A— B○ C● D● E●  Not written
+  IO-HRM-04  Workforce scheduling                              A◐ B● C● D● E●  Not written
+  IO-HRM-05  Time and attendance                               A— B○ C● D● E●  Not written
+  IO-HRM-06  Leave                                             A◐ B● C● D● E●  Not written
+  IO-HRM-07  Recruitment and onboarding                        A— B○ C○ D● E●  Not written
+  IO-HRM-08  Performance appraisal                             A— B○ C● D● E●  Not written
+  IO-HRM-09  Occupational health                               A— B○ C● D● E●  Not written
+  IO-HRM-10  Volunteers and mission teams                      A○ B● C● D● E●  Not written
+  IO-HRM-11  Staff housing                                     A○ B● C● D○ E○  Not written
+  IO-HRM-12  Payroll                                           A○ B○ C○ D○ E○  Not written
+
+21. Supply chain
+  IO-SUP-01  Item master                                       A◐ B● C● D● E●  Not written
+  IO-SUP-02  Inventory and stores                              A◐ B● C● D● E●  Not written
+  IO-SUP-03  Requisitions and distribution                     A— B● C● D● E●  Draft
+  IO-SUP-04  Purchasing                                        A◐ B● C● D● E●  Not written
+  IO-SUP-05  Suppliers                                         A◐ B● C● D● E●  Not written
+  IO-SUP-06  Tenders and supply contracts                      A— B— C○ D● E●  Not written
+  IO-SUP-07  Expiry and recalls                                A● B● C● D● E●  Draft
+  IO-SUP-08  Donated goods                                     A● B● C● D● E●  Not written
+  IO-SUP-09  Demand forecasting                                A— B○ C● D● E●  Not written
+
+22. Facilities and support services
+  IO-FAC-01  Bed management                                    A○ B● C● D● E●  Not written
+  IO-FAC-02  Biomedical engineering                            A— B○ C● D● E●  Not written
+  IO-FAC-03  Facilities and estates                            A— B○ C● D● E●  Not written
+  IO-FAC-04  Power and water                                   A○ B○ C● D● E●  Not written
+  IO-FAC-05  Housekeeping and linen                            A— B○ C● D● E●  Not written
+  IO-FAC-06  Food service                                      A— B○ C○ D● E●  Not written
+  IO-FAC-07  Transport and ambulance fleet                     A○ B○ C● D● E●  Not written
+  IO-FAC-08  Waste management                                  A◐ B● C● D● E●  Not written
+  IO-FAC-09  Security and access                               A— B— C○ D● E●  Not written
+  IO-FAC-10  Space and rooms                                   A— B— C○ D● E●  Not written
+  IO-FAC-11  Service desk and work orders                      A◐ B● C● D● E●  Not written
+
+EDUCATION AND RESEARCH
+======================
+
+23. Education
+  ER-EDU-01  Students and rotations                            A— B○ C○ D● E●  Not written
+  ER-EDU-02  Competencies and logbooks                         A— B○ C○ D○ E●  Not written
+  ER-EDU-03  Continuing professional development               A◐ B● C● D● E●  Not written
+  ER-EDU-04  Simulation and skills training                    A— B— C— D○ E●  Not written
+  ER-EDU-05  Library and learning resources                    A— B○ C○ D● E●  Not written
+  ER-EDU-06  Graduate medical education                        A— B— C○ D○ E●  Not written
+  ER-EDU-07  Learning management link                          A○ B○ C○ D● E●  Not written
+
+24. Research
+  ER-RES-01  Study register                                    A— B— C○ D○ E●  Not written
+  ER-RES-02  Ethics review                                     A— B— C○ D○ E●  Not written
+  ER-RES-03  Research consent                                  A— B— C○ D○ E●  Not written
+  ER-RES-04  Research data extracts                            A— B— C○ D○ E●  Not written
+  ER-RES-05  Research grants                                   A— B— C○ D○ E●  Not written
+  ER-RES-06  Clinical trial management                         A— B— C— D○ E●  Not written
+
+INTELLIGENCE AND GOVERNANCE
+===========================
+
+25. Quality and patient safety
+  IG-QPS-01  Incident reporting                                A● B● C● D● E●  Not written
+  IG-QPS-02  Patient safety alerts                             A— B○ C● D● E●  Not written
+  IG-QPS-03  Infection prevention and control                  A◐ B● C● D● E●  Not written
+  IG-QPS-04  Clinical audit                                    A— B○ C● D● E●  Not written
+  IG-QPS-05  Morbidity and mortality reviews                   A— B○ C● D● E●  Not written
+  IG-QPS-06  Patient feedback and complaints                   A● B● C● D● E●  Not written
+  IG-QPS-07  Quality indicators                                A◐ B● C● D● E●  Not written
+  IG-QPS-08  Accreditation                                     A— B○ C● D● E●  Not written
+
+26. Governance, risk and compliance
+  IG-GRC-01  Board and committees                              A— B○ C● D● E●  Not written
+  IG-GRC-02  Policies and documents                            A◐ B● C● D● E●  Not written
+  IG-GRC-03  Risk register                                     A— B○ C● D● E●  Not written
+  IG-GRC-04  Compliance register                               A◐ B● C● D● E●  Not written
+  IG-GRC-05  Contracts register                                A— B○ C● D● E●  Not written
+  IG-GRC-06  Privacy program                                   A◐ B● C● D● E●  Not written
+  IG-GRC-07  Internal audit                                    A— B— C○ D● E●  Not written
+  IG-GRC-08  Delegation of authority                           A◐ B● C● D● E●  Not written
+  IG-GRC-09  Clinical ethics committee                         A— B— C○ D● E●  Not written
+  IG-GRC-10  Mission integration                               A● B● C● D● E●  Not written
+
+27. Analytics and intelligence
+  IG-ANL-01  KPI dashboards                                    A◐ B● C● D● E●  Not written
+  IG-ANL-02  Bed capacity dashboard                            A— B● C● D● E●  Not written
+  IG-ANL-03  Government reports                                A● B● C● D● E●  Not written
+  IG-ANL-04  Disease surveillance                              A● B● C● D● E●  Not written
+  IG-ANL-05  Report builder and data warehouse                 A— B○ C● D● E●  Not written
+  IG-ANL-06  Board reporting                                   A— B○ C● D● E●  Not written
+  IG-ANL-07  Mission intelligence                              A● B● C● D● E●  Not written
+  IG-ANL-08  Network comparisons                               A○ B○ C● D● E●  Not written
+  IG-ANL-09  Predictive analytics                              A— B— C○ D○ E●  Not written
+
+DIGITAL FOUNDATION
+==================
+
+28. Core platform
+  DF-PLT-01  Sign-in, roles and permissions                    A● B● C● D● E●  Not written
+  DF-PLT-02  Person identity                                   A● B● C● D● E●  Not written
+  DF-PLT-03  Audit trail                                       A● B● C● D● E●  Not written
+  DF-PLT-04  Configuration                                     A● B● C● D● E●  Not written
+  DF-PLT-05  Master data                                       A● B● C● D● E●  Not written
+  DF-PLT-06  Terminology                                       A● B● C● D● E●  Not written
+  DF-PLT-07  Languages and translation                         A● B● C● D● E●  Not written
+  DF-PLT-08  Themes and accessibility                          A● B● C● D● E●  Not written
+  DF-PLT-09  Notifications                                     A● B● C● D● E●  Not written
+  DF-PLT-10  Printing, labels and barcodes                     A◐ B● C● D● E●  Not written
+  DF-PLT-11  Scheduling engine                                 A◐ B● C● D● E●  Not written
+  DF-PLT-12  Form and workflow designer                        A— B○ C● D● E●  Not written
+  DF-PLT-13  Mobile apps                                       A● B○ C● D● E●  Not written
+  DF-PLT-14  Consent and privacy controls                      A● B● C● D● E●  Not written
+
+29. Integration and data
+  DF-INT-01  Interoperability                                  A◐ B● C● D● E●  Not written
+  DF-INT-02  Offline sync                                      A● B● C● D● E●  Not written
+  DF-INT-03  Medical device integration                        A— B○ C○ D● E●  Not written
+  DF-INT-04  Documents and media                               A● B● C● D● E●  Not written
+  DF-INT-05  Data governance and lifecycle                     A◐ B● C● D● E●  Not written
+
+30. Deployment, lifecycle and enablement
+  DF-DLE-01  Backup and monitoring                             A● B● C● D● E●  Not written
+  DF-DLE-02  Upgrades and configuration migration              A● B● C● D● E●  Not written
+  DF-DLE-03  Extensions and developer kit                      A○ B○ C○ D● E●  Not written
+  DF-DLE-04  Implementation tools                              A● B● C● D● E●  Not written
+
+31. AI services
+  DF-AIS-01  Documentation assistance                          A○ B○ C○ D● E●  Not written
+  DF-AIS-02  Search and summaries                              A○ B○ C● D● E●  Not written
+  DF-AIS-03  AI oversight                                      A● B● C● D● E●  Not written
