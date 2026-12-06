@@ -18,6 +18,7 @@ The Source column shows where a capability's features came from:
 - **FHIR**: an HL7 FHIR R4 resource that the capability records or exchanges.
 - **Accounting** and **Clinical standard**: an accounting practice, such as double-entry bookkeeping, or a clinical standard, such as ICD-10.
 - **Law**: a legal requirement, such as data protection or medical record retention.
+- **Bahmni comparison**: a feature found in the Bahmni hospital system's source code that Elevate's catalog lacked, added as a candidate for the product team to confirm (see the Bahmni comparison).
 - **Elevate exploratory work**: Elevate's own exploratory work, where no source document covers the capability.
 
 A capability may have more than one source. Institutional applicability (archetypes A to E) and development priorities are set by the Product team and are not marked in this catalog.
@@ -26,12 +27,12 @@ A capability may have more than one source. Institutional applicability (archety
 
 | Component | Product areas | Modules | Capabilities |
 |---|--:|--:|--:|
-| Patient Access, Billing and Revenue Cycle | 3 | 25 | 91 |
-| Clinical Operations | 14 | 76 | 325 |
-| Hospital Operations | 8 | 68 | 211 |
+| Patient Access, Billing and Revenue Cycle | 3 | 25 | 96 |
+| Clinical Operations | 14 | 76 | 331 |
+| Hospital Operations | 8 | 68 | 214 |
 | Financial Management and Accounting | 1 | 18 | 51 |
 | Common Digital Foundation | 5 | 35 | 100 |
-| **Total** | **31** | **222** | **778** |
+| **Total** | **31** | **222** | **792** |
 
 ## 4. Patient Access, Billing and Revenue Cycle
 
@@ -51,6 +52,7 @@ One record per person; duplicate detection, merge and unmerge; consent at regist
 | Link family members | Link family members and households, register children and newborns from a parent's record, and show next of kin. | FHIR RelatedPerson; FHIR Patient |
 | Record consent and preferences | Record privacy consent, SMS consent, guardian consent, family sharing and optional spiritual care preferences. | FHIR Consent; Law: data protection |
 | Record the payment category | Record whether the patient pays cash or is covered, keep payer details with history, and keep ability to pay off clinical screens. | AHI 4.1.1.6, 4.1.1.8; FHIR Coverage |
+| Record names in local script | Record names in a local script, such as Amharic or Arabic, alongside the Latin spelling, and search by either. | Bahmni comparison |
 
 #### PC-ACC-02 Patient appointments
 
@@ -198,6 +200,7 @@ Prices per hospital; charges created automatically from care.
 | Capture charges | Create charges automatically from visits, orders, dispensing, doses, bed days and procedures, with manual and offline charges where needed. | FHIR ChargeItem |
 | Correct charges | Reverse a charge with a reason and cancel a charge together with its request. | FHIR ChargeItem |
 | Check charge capture | Never block care for a missing price, and list charges with no price and care given without a charge. | Elevate exploratory work |
+| Set prices by markup | Set the selling prices of medicines and supplies from their purchase cost by a markup rule for each category, review the resulting price changes before they apply, and keep charity and contract prices separate. | Bahmni comparison |
 
 #### RF-REV-02 Patient accounts and billing
 
@@ -213,6 +216,7 @@ Charges, VAT, payer split, deposits, balance.
 | Manage balances and plans | Record balances owed with payment plans and send polite reminders. | AHI 4.3.6, 4.6.4; Law: data protection |
 | Apply adjustments | Apply approved charity, discounts and waivers, and handle the accounts of patients who have died. | FHIR Account |
 | Work the billing list | Show billing's work list of open accounts and discharges awaiting a bill. | Elevate exploratory work |
+| Estimate costs before care | Give the patient or family a written cost estimate before an operation or admission, take a deposit against it, and compare the final bill with the estimate. | Bahmni comparison |
 
 #### RF-REV-03 Billing rules and contracts
 
@@ -236,6 +240,8 @@ Payments in several currencies, numbered receipts, shift close.
 | Close the shift | Count the float and the drawer by currency, record differences, and produce the daily cash report and deposit slip. | Elevate exploratory work |
 | Reconcile receipts | Match payments and receipts, report receipt number gaps, and flag double payments across devices. | Law: tax receipts |
 | Work offline | Keep the cashier working without a network, manage receipt number blocks, and record handwritten receipts. | Elevate exploratory work |
+| Show the previous balance | Show the patient's outstanding balance from earlier visits on each new bill and at the cashier's window. | Bahmni comparison |
+| Round the amount due | Round the amount due to the smallest coin in use, record the rounding separately, and include it in the cash count. | Bahmni comparison |
 
 #### RF-REV-05 Mobile money
 
@@ -426,6 +432,7 @@ Lab, imaging, medicine, diet and nursing orders, order sets.
 | Change an order | Cancel, change or stop an order with a reason, keeping the original and recording items declined for cost. | AHI 4.6.2; FHIR MedicationRequest |
 | Track orders | Route each order to its department, show its status, changes and holds, and print slips for orders stuck during downtime. | AHI 5.4.2; FHIR ServiceRequest |
 | Charge for orders | Create a charge for each ordered item and flag items that must be paid first. | FHIR ChargeItem |
+| Order tapering doses | Order a medicine on a tapering or stepped schedule, such as a steroid taper, shown day by day on the medicine chart. | Bahmni comparison |
 
 #### CC-REC-03 Results review
 
@@ -630,6 +637,7 @@ Observations, early-warning scores, nursing notes, handover.
 | Hand over the shift | Write a handover for each patient from the record, mark it given and received, and produce a ward handover sheet. | Elevate exploratory work |
 | Manage nursing workload | Assign patients to nurses for the shift, show each nurse's load, and let a nurse ask a clinician to see a patient. | FHIR Task |
 | Write the supervisor's report | Build the nursing supervisor's report from the shift's records, send its parts to the right people, and carry open problems forward. | Elevate exploratory work |
+| Create routine tasks automatically | Create routine nursing tasks automatically on admission, at the start of each shift and on transfer, from the ward's settings. | Bahmni comparison |
 
 #### CC-INP-03 Medication administration record
 
@@ -645,6 +653,7 @@ Scheduled doses, double checks for high-risk medicines, Undo.
 | Change or correct an entry | Apply changed or ending orders without losing the old ones, and undo mistaken entries as recorded corrections. | AHI 5.4.2; FHIR MedicationRequest |
 | Review administration | Show the administration history and report late, missed and refused doses and overrides for nurse managers. | FHIR MedicationAdministration |
 | Work on devices offline | Keep the task list, doses and safety checks working offline on devices, and warn when records have not synced. | Elevate exploratory work |
+| Confirm nurse-given doses | Have a doctor review and acknowledge as-needed and emergency doses a nurse gave under standing orders, and list confirmations that are overdue. | Bahmni comparison |
 
 #### CC-INP-04 Intensive care
 
@@ -705,6 +714,7 @@ Lists by room and day, case status.
 | Record the operation | Record times, room, team and delays for each operation and produce the theater register. | AHI 4.9.1, 7.10.1; FHIR Procedure |
 | Report theater activity | Count operations, emergencies and cancellations, and show late starts, turnaround times and incidents. | Elevate exploratory work |
 | Work offline | Store the day's list, patient summaries, checklist, counts and register on the device for use without a network. | Elevate exploratory work |
+| Schedule theater blocks | Allocate theater time in blocks for each surgeon or team, cancel or move a whole block, and keep a note for each theater day. | Bahmni comparison |
 
 #### CC-PER-02 WHO Surgical Safety Checklist
 
@@ -1027,6 +1037,7 @@ Specimens, worklists, results, verification, LOINC codes.
 | Control quality | Record quality control runs, external quality assessment, equipment temperatures and reagent lots, and hold results until controls have passed. | Elevate exploratory work |
 | Charge for tests | Create the test charge when a test is ordered or done, as the hospital sets. | Elevate exploratory work |
 | Work offline | Keep worklists, result entry, verification and printing working during an outage, then send held results in the order they were verified. | Elevate exploratory work |
+| Attach outside reports | Attach a reference laboratory's report to the result it supports, and record why a test was referred out, such as reagent out of stock. | Bahmni comparison |
 
 #### AS-DXS-02 Lab analyzer interfaces
 
@@ -1121,6 +1132,7 @@ Prescriptions to dispense, allergy hard stops, labels.
 | Track stock and charges | Reduce stock by batch as items are dispensed, charge each item, handle returns and refunds, and reconcile the day's dispensing with charges and payments. | AHI 4.7.3; FHIR ChargeItem |
 | Link dispensing cabinets | Support automated dispensing cabinets on wards through a supplier integration. | Elevate exploratory work |
 | Work offline | Keep dispensing, labels and stock counts working on the pharmacy computer without a network. | Elevate exploratory work |
+| Dispense and take payment in one step | At small sites, let one person dispense, invoice and take payment in one step, as a setting, with the same checks as the full process. | Bahmni comparison |
 
 #### AS-PHA-02 Pharmacy stock
 
@@ -1396,6 +1408,7 @@ Stock by store, reorder levels, stock counts.
 | Track implants | Record each implant used with its batch and count loose implants like instruments. | Elevate exploratory work |
 | Value stock | Show the value of stock issued and received and post it to the ledger. | AHI 9.1.1 |
 | Work offline | Keep issuing, receiving and counting without a network. | Elevate exploratory work |
+| Forecast stock by batch | Forecast stock by batch and expiry date, and show what will expire before it is used. | Bahmni comparison |
 
 #### IO-SUP-03 Requisitions and distribution
 
@@ -1419,6 +1432,7 @@ Purchase orders, approvals, goods received.
 | Raise orders | Turn approved requests, work orders and stock-out warnings into purchase orders. | Elevate exploratory work |
 | Approve orders | Route orders to approvers by amount and allow recorded emergency purchases. | Elevate exploratory work |
 | Receive goods | Receive deliveries line by line against the order, warn on short expiry, and record deliveries offline. | AHI 8.6.2.1; FHIR SupplyDelivery |
+| Compare supplier prices | Compare suppliers' prices for an item, and keep purchase and purchase-return registers. | Bahmni comparison |
 
 #### IO-SUP-05 Suppliers
 
@@ -1484,6 +1498,7 @@ Bed board, bed status, transfers, isolation, discharge-today list.
 | Track boarders and outliers | Admit patients to another team's ward and show which team is caring for each outlier. | Elevate exploratory work |
 | Show bed pressure | Show bed demand against expected discharges and record patients who could not get a bed. | Elevate exploratory work |
 | Work offline | Keep the day's bed state on the supervisor's device during an outage. | Elevate exploratory work |
+| Tag beds and patients | Show tags such as isolation, fall risk or special care on beds and the bed board, set and cleared by authorized staff, without showing diagnoses. | Bahmni comparison |
 
 #### IO-FAC-02 Biomedical engineering
 
