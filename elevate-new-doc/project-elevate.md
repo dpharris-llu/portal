@@ -4,21 +4,21 @@
 
 ## 1. Background
 
-The Seventh-day Adventist Church operates one of the largest networks of hospital systems and clinics in the world. Most of these hospitals are mission hospitals, many located in remote portions of the world.
+The Seventh-day Adventist Church operates one of the largest networks of hospitals and clinics in the world. Most are mission hospitals, many of them in remote parts of the world.
 
-For years various hospitals have set out to license or develop hospital systems and electronic medical records. These initiatives have been met with various levels of success. Most have languished for lack of staff or lack of a sustainable support model.
+Over the years, a number of these hospitals have set out to license or develop a hospital information system or electronic medical record. Their success has varied. Most of these efforts have languished for lack of staff or of a sustainable support model.
 
-The most consistent model to date has come from the SunPlus arm of the General Conference.
+The most consistent model to date has come from SunPlus, an arm of the General Conference.
 
 ## 2. Spark
 
-For the past couple of years, organizations around the world have begun taking advantage of the power of artificial intelligence to do AI-assisted coding.
+Over the past few years, organizations around the world have begun to use artificial intelligence to help write software, a practice known as AI-assisted coding.
 
-AI-assisted coding differs from vibe coding in that it is a disciplined practice that automates various aspects of the DevOps pipeline. That means that developers can focus on business operations and needs, and let their AI agents assist them with repetitive technical tasks.
+AI-assisted coding is not "vibe coding." It is a disciplined practice in which AI agents automate much of the development pipeline, from writing and testing code to deploying it. Developers can focus on the needs of the organization and the people it serves, while their AI agents take on repetitive technical work.
 
-For the latter part of this year, the SunPlus software developers, along with many other church-affiliated software engineers, have begun to explore and exploit the power of AI-assisted coding.
+In the second half of 2026, SunPlus software developers and many other church-affiliated software engineers began to explore AI-assisted coding and put it to work.
 
-In December 2026, many of us put our heads together and decided that the time has come to take on the significant task of developing a church-owned hospital information ecosystem.
+In December 2026, many of us came together and decided that the time had come to take on a significant task: developing a church-owned hospital information ecosystem.
 
 Project Elevate was born.
 
