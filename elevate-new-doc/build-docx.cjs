@@ -50,9 +50,12 @@ function table(rows) {
   const n = rows[0].length;
   const first = rows[0][0];
   const widths = first === "Team Name" ? [1900, 2500, TEXT_W - 4400]
-    : first === "Document" ? [2000, TEXT_W - 5000, 1600, 1400]
+    : first === "Document" ? [2000, TEXT_W - 5200, 1600, 1600]
     : first === "Dimension" && n === 3 ? [3600, 1000, TEXT_W - 4600]
     : first === "Dimension" ? [2600, TEXT_W - 2600]
+    : first === "Tier" ? [1100, 2300, TEXT_W - 3400]
+    : first === "Severity" ? [1100, TEXT_W - 4600, 1600, 1900]
+    : first === "Element" ? [2100, TEXT_W - 5700, 1700, 1900]
     : first === "Situation" ? [3400, TEXT_W - 3400]
     : n === 3 ? [1300, 2500, TEXT_W - 3800]
     : n === 2 ? [1300, TEXT_W - 1300]
@@ -152,7 +155,8 @@ for (let i = 0; i < md.length; i++) {
   } else if (l.startsWith("*First roll-out personas:*")) {
     children.push(new Paragraph({ style: "PersonaList", children: runs(l) }));
   } else {
-    children.push(new Paragraph({ style: "Normal", children: runs(l) }));
+    const nextLine = md.slice(i + 1).find(x => x.trim() !== "") || "";
+    children.push(new Paragraph({ style: "Normal", keepNext: nextLine.startsWith("|"), children: runs(l) }));
   }
 }
 

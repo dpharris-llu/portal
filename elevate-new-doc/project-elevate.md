@@ -162,7 +162,129 @@ Implementation begins no earlier than July 2027, with the first go-lives in Janu
 - **Go** when the institution's readiness assessment meets the agreed ratings, staff are trained, data has been migrated and checked, devices, power and network are in place, downtime procedures are agreed and support is ready.
 - **No-go** when any of these is not met. The institution's leadership and clinical safety lead may also say no-go for their site.
 
-## 7. Supporting Documents
+## 7. Maintenance and Support
+
+Elevate is one shared product, used by many institutions. It is supported centrally by SunPlus and locally by each hospital. Support begins at the first go-live in January 2028 and is in place before it.
+
+### 7.1 Support Model
+
+| Tier | Who | Handles |
+|---|---|---|
+| Tier 1 | Hospital support staff and super users | First response to users: access, passwords, devices, printers, local network, local configuration and how-to questions. Logs every issue it cannot resolve. |
+| Tier 2 | SunPlus central support | Issues the hospital cannot resolve: application faults, data corrections, interfaces, configuration beyond local rights, and recovery. Coordinates across hospitals. |
+| Tier 3 | SunPlus product engineering | Defects in the product, performance and security problems, and changes that need a new release. |
+
+Any issue that could harm a patient, or expose patient data, goes at once to Quality and Safety, whatever its tier. Quality and Safety may suspend a function at one site or across all sites, and issues a notice to every institution affected.
+
+### 7.2 Service Levels
+
+The following targets are proposed. They will be agreed by Mission and Implementation, and written into each institution's support agreement.
+
+| Severity | Meaning | First response | Resolution or workaround |
+|---|---|---|---|
+| Critical | Patient safety at risk, or the hospital cannot work in Elevate | 1 hour, at any time | 4 hours |
+| High | A department or an essential function cannot work | 4 hours | 1 working day |
+| Medium | A function is impaired, and a workaround exists | 1 working day | Next scheduled release |
+| Low | A question, a cosmetic fault or a request for change | 3 working days | Considered for the roadmap |
+
+### 7.3 Releases and Upgrades
+
+- **One product.** Every institution runs the same product. Differences between institutions are held in configuration, not in separate versions of the code.
+- **Scheduled releases.** New releases follow a published calendar. Urgent safety and security fixes are released when needed.
+- **Release go/no-go.** Every release passes the same go/no-go as the first release (section 5.1), scaled to its size.
+- **Adoption by each institution.** Each institution validates a release before adopting it, and its configuration carries forward. Older releases are supported for an agreed period, after which the institution must upgrade.
+- **Change requests.** Requests from hospitals go to the Product team, which decides whether and when they enter the roadmap.
+
+### 7.4 Monitoring, Backup and Recovery
+
+- **Monitoring.** SunPlus monitors the availability, performance and security of every installation, and of the central services.
+- **Backup.** Data is backed up daily or more often, with a copy held away from the hospital. Restores are tested on a schedule.
+- **Recovery.** Each installation has a written recovery plan, with targets for how quickly service returns and how much data may be lost.
+- **Downtime.** Each hospital keeps downtime procedures and forms, and practices them. Work recorded on paper during downtime is entered once service returns.
+- **Security.** Security updates are applied on a schedule, and access is reviewed regularly.
+
+### 7.5 Hospital Responsibilities
+
+- **Local support.** Name a support lead and enough super users to cover every department and shift.
+- **Infrastructure.** Keep devices, power, backup power and the local network in working order.
+- **Users.** Add and remove users promptly, and train new staff before they use the system.
+- **Configuration.** Maintain local settings such as prices, services, staff and rooms within agreed rights.
+- **Reporting.** Report issues through the agreed channel, and report every safety concern at once.
+- **Upgrades.** Validate and adopt new releases within the agreed period.
+
+### 7.6 Country and Regulatory Updates
+
+Each country in which Elevate is used has a country pack holding its national codes, reporting requirements, tax rules and statutory forms. SunPlus keeps each pack up to date with a partner in that country. When a regulation changes, the update is released in time for the date it takes effect.
+
+## 8. Cost
+
+The amounts in this section are still to be estimated. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
+
+### 8.1 Development
+
+Development covers the work from December 2026 to the first release, and the continued development of the product after it.
+
+| Element | What drives it | Who bears it | Estimate |
+|---|---|---|---|
+| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | To be estimated |
+| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | To be estimated |
+| Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | To be estimated |
+| Platform and tools | Licenses, development and test environments, hosting during development | SunPlus | To be estimated |
+| Country packs | Number of countries; national codes, reports and forms for each | SunPlus, with partners | To be estimated |
+| Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | To be estimated |
+| Contingency | A share of the total held against risk | SunPlus | To be estimated |
+
+### 8.2 Implementation (per Hospital)
+
+Implementation cost differs from hospital to hospital. It depends mostly on the institution's archetype, its network connectivity, its technical capacity and its operational readiness, as assessed in the Institutional Readiness document. A hospital that scores lower on readiness will need more preparation, equipment and support.
+
+| Element | What drives it | Who bears it | Estimate |
+|---|---|---|---|
+| Readiness assessment and planning | Archetype and size; distance from the implementation team | To be decided | To be estimated |
+| Devices and equipment | Number of workstations, tablets, printers and scanners needed | Hospital | To be estimated |
+| Server and network | Local server or cloud; network cabling, wireless and internet connection | Hospital | To be estimated |
+| Power | Backup power and protection for servers and network | Hospital | To be estimated |
+| Configuration | Services, prices, staff, rooms, forms and local settings | To be decided | To be estimated |
+| Data migration | Volume and quality of the data in the systems being replaced | To be decided | To be estimated |
+| Training | Number of staff, number of shifts and time away from work | Hospital, with SunPlus | To be estimated |
+| Go-live support | Size of the go-live team and how long it stays on site | To be decided | To be estimated |
+| Travel and accommodation | Location of the hospital and length of the visits | To be decided | To be estimated |
+
+### 8.3 Maintenance
+
+Maintenance has two parts: the cost of keeping the shared system running for everyone, and the cost each hospital carries for its own use of it.
+
+**System (central):**
+
+| Element | What drives it | Who bears it | Estimate |
+|---|---|---|---|
+| Central support | Number of institutions and users; service levels agreed | SunPlus | To be estimated |
+| Continued development | Releases, fixes, change requests and new capabilities | SunPlus | To be estimated |
+| Hosting and central services | Data volume, number of institutions, backup and monitoring | SunPlus | To be estimated |
+| Security | Security updates, testing and reviews | SunPlus | To be estimated |
+| Country packs | Regulatory changes in each country | SunPlus, with partners | To be estimated |
+| Licenses | Third-party software, terminologies and code sets | SunPlus | To be estimated |
+
+**Hospital (local):**
+
+| Element | What drives it | Who bears it | Estimate |
+|---|---|---|---|
+| Local support staff | Size of the hospital and number of shifts covered | Hospital | To be estimated |
+| Device replacement | Number of devices and their expected life | Hospital | To be estimated |
+| Network and internet | Connection type and bandwidth | Hospital | To be estimated |
+| Power | Fuel and maintenance for backup power | Hospital | To be estimated |
+| Training of new staff | Staff turnover | Hospital | To be estimated |
+| Subscription or support fee | The funding model chosen by Mission | Hospital | To be decided |
+
+### 8.4 Funding Questions for Mission
+
+- How is development funded, and over what period?
+- What share of implementation does SunPlus bear, and what share does each hospital bear? Is it the same for every archetype?
+- Do hospitals pay a subscription or support fee? If so, is it scaled to the size of the hospital or its ability to pay?
+- Is there a fund to help less ready hospitals reach readiness?
+- When must the product cover its own maintenance cost, and from what sources?
+
+## 9. Supporting Documents
 
 The following documents support this one. Each is maintained by the team that owns it.
 
