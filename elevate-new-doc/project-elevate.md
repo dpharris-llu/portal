@@ -24,6 +24,21 @@ Project Elevate was born.
 
 ## 3. Project
 
+Project Elevate will build a hospital information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, and the running of the institution.
+
+SunPlus owns and leads the project. Its first focus is Adventist hospitals and clinics outside the United States, supported by Adventist Health International. Church-affiliated software engineers, clinicians and hospital leaders contribute alongside SunPlus.
+
+Project Elevate is built on four commitments:
+
+- **Built for mission conditions.** It must serve hospitals and clinics with unreliable internet, few IT staff and small budgets. These are the conditions of the institutions it is for, and most commercial systems were not built for them.
+- **Safe and private.** It must keep patients safe and protect their privacy, under each country's law. A hospital system that harms patients or exposes their information fails, however well it does everything else.
+- **One shared product.** It is one product for many institutions, not a separate system for each hospital. Few institutions could build and maintain a system alone. Sharing is the reason for the project.
+- **Sustainable.** It must be supported for the long term, with a support model and funding that do not depend on a few individuals. This is the lesson of earlier efforts.
+
+AI-assisted coding makes it possible for a small, disciplined team to build and maintain a system of this breadth. The technology does not replace the people who use the system. Clinicians, hospital staff and patients define what it must do, and they decide whether it is safe and ready to use.
+
+The rest of this document sets out the scope of Project Elevate, the teams that will lead it, the plan to the first go-lives in January 2028, and how it will be supported and paid for.
+
 ## 4. Scope
 
 Project Elevate encompasses three integrated functional components, supported by a common digital foundation.
