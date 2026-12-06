@@ -36,6 +36,7 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 - **Plan for review.** Agents write code faster than people can review it. Review time is planned into every engineer's week.
 - **The same environment for everyone.** Staff and volunteers use the same approved tools and a shared, reproducible working environment.
 - **Learn once, teach every agent.** When a mistake is found, the fix goes into the shared instructions, so that no agent repeats it.
+- **Use what has already been built.** Extend what exists when necessary. Create something new only when the existing foundation cannot meet the requirement. Agents use the approved shared implementations, such as the patient banner or date entry, rather than writing their own (12 Elevate Build Standards).
 - **SunPlus owns the code.** The code, its history and the design system are held in an account SunPlus controls, for example on GitHub.
 
 ## 3. Due at the January 2027 Gate
@@ -83,6 +84,7 @@ Each answer names a product, for example GitHub, Vue.js or React, Python, Postgr
 | Which sign-in and identity service (for example Keycloak, or the framework's own)? | | | |
 | Where are secrets and keys kept, for development and at each hospital? | | | |
 | Which tools scan code and its dependencies for vulnerabilities and license problems? | | | |
+| Which tool produces the software bill of materials (SBOM) with every release, and in which format (SPDX or CycloneDX)? | | | |
 
 *Testing*
 
@@ -190,7 +192,11 @@ Each answer names a product, for example GitHub, Vue.js or React, Python, Postgr
 |---|---|---|---|
 | Does the first release include any AI services for users? If so, which, where do they run, and how does a person check their output? | | | |
 
-## 6. Sign-off
+## 6. What Follows
+
+The agreed answers become the Elevate Build Standards (12): the Engineering Standards and the Design System, with the Engineering Library and UI Component Library that implement them.
+
+## 7. Sign-off
 
 | Role | Decision | Date | Notes |
 |---|---|---|---|
