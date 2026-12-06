@@ -16,8 +16,8 @@ Titles are widely used terms; each country supplies its local job titles.
 |---|--:|--:|
 | Patient | 3 | 1 |
 | Community | 5 | 0 |
-| Patient access and revenue cycle | 9 | 5 |
-| Clinical care: outpatient | 7 | 3 |
+| Patient access and revenue cycle | 10 | 5 |
+| Clinical care: outpatient | 9 | 3 |
 | Dental care | 3 | 0 |
 | Eye care | 9 | 0 |
 | Clinical care: inpatient | 8 | 4 |
@@ -28,10 +28,10 @@ Titles are widely used terms; each country supplies its local job titles.
 | Patient support | 4 | 1 |
 | Finance and supply chain | 6 | 3 |
 | Operations and support | 14 | 0 |
-| Information technology | 8 | 3 |
-| Management and oversight | 16 | 5 |
+| Information technology | 9 | 3 |
+| Management and oversight | 17 | 5 |
 | SunPlus (central) | 3 | 2 |
-| **Total** | **127** | **42** |
+| **Total** | **132** | **42** |
 
 ## 3. Personas by Group
 
@@ -66,6 +66,7 @@ Titles are widely used terms; each country supplies its local job titles.
 | Revenue cycle manager | Patient Access, Billing and Revenue Cycle |  |
 | Clinical coder | Patient Access, Billing and Revenue Cycle |  |
 | Health records officer | Patient Access, Billing and Revenue Cycle | Yes |
+| Data-entry clerk (candidate from the Bahmni comparison) | Patient Access, Billing and Revenue Cycle |  |
 
 ### Clinical care: outpatient
 
@@ -78,6 +79,8 @@ Titles are widely used terms; each country supplies its local job titles.
 | Mental health counselor | Clinical Operations |  |
 | Psychiatrist | Clinical Operations |  |
 | Psychologist | Clinical Operations |  |
+| HIV and TB program clinician (candidate from the Bahmni comparison) | Clinical Operations |  |
+| Program counselor (candidate from the Bahmni comparison) | Clinical Operations |  |
 
 ### Dental care
 
@@ -217,6 +220,7 @@ Titles are widely used terms; each country supplies its local job titles.
 | Information security officer | Common Digital Foundation |  |
 | Application analyst | Common Digital Foundation | Yes |
 | Integration analyst | Common Digital Foundation |  |
+| Implementation specialist (candidate from the Bahmni comparison) | Common Digital Foundation |  |
 
 ### Management and oversight
 
@@ -238,6 +242,7 @@ Titles are widely used terms; each country supplies its local job titles.
 | Research coordinator | Hospital Operations |  |
 | Mission director | Hospital Operations |  |
 | Development officer | Hospital Operations |  |
+| Program data clerk or monitoring and evaluation officer (candidate from the Bahmni comparison) | Hospital Operations |  |
 
 ### SunPlus (central)
 
@@ -246,6 +251,8 @@ Titles are widely used terms; each country supplies its local job titles.
 | Product owner | Common Digital Foundation |  |
 | Elevate clinical safety officer | Common Digital Foundation | Yes |
 | SunPlus support agent | Common Digital Foundation | Yes |
+
+Five personas are marked as candidates from the Bahmni comparison: roles Bahmni ships that Elevate had not named. Each has an outline walkthrough to be written, and the product team decides whether to keep it.
 
 ## 4. Not Listed as Personas
 
