@@ -144,7 +144,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Month | Activities |
 |---|---|
-| December 2026 | Appoint the technical lead and first engineers. Set out options for the platform, offline approach, data standard, deployment model and security baseline |
+| December 2026 | Appoint the technical lead and first engineers. Set out options for the platform, offline approach, data standard, deployment model and security baseline. Review the Bahmni comparison, and check its list of findings on a running copy of Bahmni, so that the build-or-adopt decision rests on evidence |
 | January 2027 | Agree the technical foundations and write them down. Set up the development environment and the AI-assisted coding practice. Gate 1 |
 | February to June 2027 | Detailed architecture with Product. Build the shared foundation: identity and access, configuration, offline working, interoperability, security and audit. Recruit the rest of the engineering team |
 | March to November 2027 | Build and test the first-release capabilities, area by area, as requirements are agreed |
@@ -191,13 +191,15 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 **Objective.** Define what the first release must do for the first roll-out personas, and confirm with users that it does it.
 
+**Validation.** Elevate's catalog has already been checked against two outside sources: the 2016 AHI specification, written after visits to mission hospitals, and the Bahmni hospital system's code. Together they confirm what Elevate covers. They do not confirm what hospitals need first, how the work is done locally, or whether the screens work for staff. Those are the product teams' to confirm, by walking the first-release walkthroughs with the core SMEs; by having the SMEs rate the capabilities that come only from Elevate's own drafting, and the differentiators, as must-have, should-have or later before the June gate; and by user testing from September.
+
 **Activities by month**
 
 | Month | Activities |
 |---|---|
 | January 2027 | Appoint the product lead. Recruit or secure a product owner for each of the six product teams: a paid product engineer, or a hospital-committed product owner paired with an engineer. Secure signed commitment letters for the core SMEs. Agree how requirements are written and approved |
 | February 2027 | The three product teams on the walk-in outpatient path start: Patient Access and Revenue Cycle, Outpatient and Emergency Care, Diagnostics and Pharmacy. User experience designer starts the design system. Review the Product Catalog and the Personas. Agree the first-release personas |
-| March to June 2027 | By April, the other three product teams start: Inpatient, Maternal and Child Health; Surgery and Anesthesia; Hospital Operations and Financial Management. Write the first-release requirements with the product teams. Prioritize. Gate 3 |
+| March to June 2027 | By April, the other three product teams start: Inpatient, Maternal and Child Health; Surgery and Anesthesia; Hospital Operations and Financial Management. Write the first-release requirements with the product teams. Prioritize. Gate 3. Core SMEs rate the capabilities that come only from Elevate's own drafting, and the differentiators, before the June gate |
 | July to August 2027 | Refine requirements with Technical as the build proceeds. Prepare the country pack content for the first countries |
 | September to November 2027 | User testing in the users' own work. Agree workarounds for known gaps |
 | November to December 2027 | Product readiness. Gate 4 |

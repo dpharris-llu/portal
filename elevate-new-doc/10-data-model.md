@@ -434,3 +434,18 @@ The full field lists for each table are kept with the data model files in the pr
 - **Finance.** Does the ledger follow an accounting standard, and how are charges, payments and stock movements posted to it?
 - **Validation.** Many fields come from no source document. How are they reviewed by domain experts before they are built?
 - **Data migration.** How is data from the systems each hospital replaces mapped into these tables?
+
+## 25. Candidates from the Bahmni Comparison
+
+Comparing this model with Bahmni's (see the Bahmni comparison) found seven things Elevate's model lacks. They are candidates for the Technical team to accept, change or reject. They are not yet counted in the 267 tables.
+
+| Candidate | Table or field | FHIR | Why |
+|---|---|---|---|
+| Who gave, witnessed or verified a dose | medication_administration_performer: the dose, the person, and their role (gave, witnessed, verified) | MedicationAdministration.performer | Records the second-nurse check for high-risk medicines as data, not a note. Bahmni keeps a separate performer table |
+| A bed's place on the ward | Row and column fields on the location of each bed | Location.position (Elevate's own fields) | Lets the bed board be drawn as the ward is laid out. Bahmni keeps a bed grid |
+| Status history of an episode of care | episode_of_care_status: status, from and to | EpisodeOfCare.statusHistory | Shows when a pregnancy or a program episode changed state. Bahmni keeps an episode status history |
+| Program workflow states | program_workflow and program_state, with each patient's state and dates | EpisodeOfCare, or Elevate's own | Follows a patient through a program's stages, such as enrolled, on treatment, stable, transferred out. OpenMRS and Bahmni use these for HIV and TB programs |
+| Saved patient groups | cohort and cohort_member | Group | Fixed lists of patients for follow-up, research or outreach. OpenMRS keeps cohorts |
+| Form versions | form and form_version, with the version each record was made with | Questionnaire | Records which version of a form produced each record, so old records still read correctly. Bahmni's Form Builder versions every form |
+| Outgoing event log | integration_event: each change sent to another system, its status, retries and failures | Elevate's own (AuditEvent or Subscription for exchange) | Lets integrations catch up after an outage and shows failures. Bahmni's change feeds keep event records and a failed-event list |
+

@@ -161,12 +161,14 @@ Use of the data model (10 Data Model), naming, code systems, validation and exch
 | Answer the data model's open questions, in its section 24. | Answered question by question in 10 Data Model, section 24 | | |
 | Which code systems for diagnoses, tests and medicines, supplied how by each country pack? | A shared clinical vocabulary, such as CIEL, that screens record in, mapped to ICD, LOINC and SNOMED CT, with national codes in each country pack; ICD-10 or ICD-11 for diagnoses; LOINC for tests; national medicine lists or the WHO ATC classification; SNOMED CT where licensed; code lists and mappings carried in each country pack | | |
 | How are dates and times stored, calculated and shown? | Timestamps in UTC; dates as plain dates | **Timestamps** (when something happened or is booked for a set time): stored in UTC, and shown in the time zone of the site where the event happened, labeled when it differs from the viewer's. Intervals such as "every 4 hours" are calculated in UTC. **Dates** (birth, expected delivery, a follow-up or vaccination due, an appointment day): stored as plain dates with no time zone, and never converted. **Estimated dates**, such as "about 1980", are stored and marked as estimated | A timestamp means one moment everywhere. A date such as a birthday is the same day everywhere: converting it through UTC can move it by a day. The site's local time is the clinical truth for whoever reviews the record |
+| How is money stored and calculated? | Whole numbers of the currency's smallest unit, with the currency; fixed-point decimals; floating-point numbers | **Exact, as whole numbers of the currency's smallest unit, always with the currency. Never floating-point numbers** | Floating-point numbers cannot hold most amounts exactly, so totals drift and ledgers stop agreeing. Bahmni's Odoo layer stores prices as floating-point numbers |
 
 *Configuration: March 2027*
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
 | How are country and institution differences held as settings, without separate versions? | Layered settings: product, country pack, institution, role; versioned settings in the database; feature switches; one code base with no copies | | |
+| How are a hospital's settings kept from becoming a separate version of the product? | One product with layered settings; a copy of the configuration for each hospital | **Every hospital runs the same product. Its differences are settings within declared limits, never a copy of the product's configuration or code** | Bahmni tells each site to copy its configuration and build its own, so sites drift apart and upgrades get harder |
 
 *Connections: March 2027*
 
@@ -174,7 +176,10 @@ Use of the data model (10 Data Model), naming, code systems, validation and exch
 |---|---|---|---|
 | Which outside systems does the first release exchange data with: national reporting, insurers, laboratory instruments, referral partners? | DHIS2 for national reporting; national insurance formats; HL7 version 2 or ASTM for laboratory instruments; FHIR for referral partners; SunPlus financial accounting | | |
 | Does Elevate extend SunPlus financial accounting, integrate with it, or rebuild it, and how are postings reconciled? | Extend SunPlus; integrate with SunPlus through postings; rebuild within Elevate | | |
+| How do charges and payments reach SunPlus? | Daily summary journals sent to SunPlus; each transaction posted as it happens; a monthly upload | | |
+| How is the ledger kept balanced? | A balance check that cannot be switched off; a check that can be configured | **Every journal entry balances, debits equal credits, and the check is locked: no setting or add-on can switch it off** | Bahmni's accounting add-on appears to disable the ledger's balance check, which should never be possible |
 | How do exchanges queue and retry over poor connections? | An outgoing queue that retries until delivered; a message broker such as RabbitMQ; scheduled batch exchange; export and import by hand for rarely connected sites | | |
+| How does anyone know when a link to another system fails? | An alert to central support and the hospital's IT officer; a dashboard only; retry silently | **Failed exchanges are retried, and a failure that persists alerts central support and the hospital's IT officer, with what is waiting** | Bahmni retries failed messages but alerts no one, so a broken link can go unnoticed |
 | How is data exported in bulk for analysis or a national repository? | FHIR Bulk Data export; database extracts; DHIS2 exchange | | |
 | How are incoming results and messages from outside systems adapted before they reach the record? | Configurable mapping and transformation hooks, as Bahmni does for laboratory results; an adapter for each system; none | | |
 
@@ -189,6 +194,8 @@ Sign-in, permissions, audit, encryption and secrets, meeting Quality and Safety'
 | Which sign-in and identity service (for example Keycloak, or the framework's own)? | Keycloak; the framework's own sign-in; Authentik; Microsoft Entra ID where institutions already use it; a church single sign-on if one exists | | |
 | Where are secrets and keys kept, for development and at each hospital? | Files kept out of the repository; the pipeline's encrypted secrets; OpenBao or HashiCorp Vault; encrypted files (SOPS) | | |
 | Which tools scan code and its dependencies for vulnerabilities and license problems? | GitHub Dependabot and code scanning; OSV-Scanner; Trivy; OWASP Dependency-Check; Snyk (free tier, then paid) | | |
+| How is the audit trail recorded? | On the server, tamper-evident; in the application database; by the browser | **On the server, for every view and change of a patient's record, tamper-evident, and impossible to switch off from any setting** | Bahmni's audit events are sent by the browser, kept as ordinary records, and can be switched off by an administrator |
+| What security does every installation have on day one? | Secure defaults enforced at installation; hardening left to each site | **No sample or shared passwords; secrets kept out of files and the repository; encrypted connections everywhere, including between services; installation refuses to finish until defaults are changed** | Bahmni ships sample passwords, plain-text secrets and unencrypted connections between its services |
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
@@ -294,6 +301,52 @@ A standard set for the Design System, for the team to confirm. Every person land
 - **Different landings for different users:** leaders land on a dashboard of the hospital's day, which is their My Work; patients land on their own home in the patient app (appointments, results, bills); kiosks and wall screens, such as a bed board or a queue display, open straight onto that one screen.
 
 One My Work design serves every persona, differing by configuration, not by code (section 2).
+
+### 6.2 Interaction Patterns: Page, Drawer, Modal or Accordion
+
+Starting standards for the team to confirm. Each pattern tells the user something different about where they are and what they must do.
+
+| Situation | Use |
+|---|---|
+| A substantial task: a consultation, an admission, a long form | A page of its own |
+| Seeing or acting on details while keeping your place in a list or worklist | A drawer that slides in from the right, full screen on phones. Bahmni's consultation panel is a working example |
+| A decision or safety stop that must happen before anything else, such as an allergy override, a second-person check or a signature | A modal: short, and rare. For most important warnings, use an interruption page instead |
+| Optional detail or long content on the same page | An accordion or a details section |
+| Anything safety-critical: allergies, alerts, critical results | Always visible. Never folded away, and never only in a drawer |
+
+Four rules apply to all of them:
+
+- **Never lose work.** A drawer or modal closed by accident, or interrupted by a power cut or a lost connection, keeps its draft.
+- **Accessible.** Each opens and closes from the keyboard, Escape closes it, focus moves in when it opens and back when it closes, and screen readers announce it.
+- **One way to do each job.** The same kind of interaction always uses the same pattern, implemented once in the UI Component Library.
+- **Small screens.** On tablets and phones, drawers become full-screen panels, modals stay short, and accordions work as they are.
+
+### 6.3 Clinical Display Rules
+
+- **Two identifiers on every patient screen:** the full name and the hospital number with its check digit.
+- **Allergy status always shown in the patient banner:** an allergy, no known allergies, or not yet asked.
+- **Color has fixed meanings:** red only for allergies and hard stops; amber only for out-of-range or overdue; triage colors only for triage. Color is never the only signal, and an empty list is never shown in red.
+- **Every measured value has its unit,** and medicine doses are structured: medicine and strength, dose with unit, route and frequency.
+- **No diagnosis on lists seen by porters, kitchens, community workers or the public.**
+- **Dates and times follow section 5.3,** in the site's local format, never a format that can be misread.
+
+### 6.4 Screen Standards
+
+- **Body text at 16 pixels or larger,** and hints at 14 pixels or larger.
+- **No disabled buttons for errors.** Keep the action available and, when it is pressed, show an error summary at the top that links to each problem.
+- **Status messages are announced** to screen readers when they change.
+- **Important confirmations stay on screen** until read; brief messages are only for trivial saves.
+- **Check answers** before signing substantial work, such as an admission, a discharge or a claim.
+- **One visual generation at a time.** New and old screens are never mixed in the same workflow. Bahmni's mix of old and new screens shows the same patient with different layouts, date formats and allergy placement.
+
+### 6.5 Reference Sources
+
+- **Must meet:** WCAG 2.2 at level AA; the WAI-ARIA Authoring Practices for how each component behaves; EN 301 549 version 4.1.1 as the accessibility checklist for installed software.
+- **Model the patterns on:** the NHS design system, which since 2026 also covers staff-facing services, and the GOV.UK Design System.
+- **Keep design values in:** the Design Tokens format, version 2025.10, so that design tools, code and AI agents share the same values.
+- **Borrow from:** Material 3 Expressive for adaptive layouts, IBM Carbon for dense screens, and the Apple Human Interface Guidelines if tablets from Apple are used.
+- **Check against:** Nielsen Norman Group research.
+- **For safety-relevant screens:** IEC 62366-1 usability engineering, and the NHS Digital Technology Assessment Criteria as a checklist, with Quality and Safety.
 
 ## 7. Shared Libraries
 

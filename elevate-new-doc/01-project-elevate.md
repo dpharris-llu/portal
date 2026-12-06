@@ -485,6 +485,7 @@ The risks below are those that could stop Project Elevate or seriously delay it.
 | **The first sites are not ready** in January 2028 | Assess readiness early, keep backup sites, and move a go-live rather than go live unready | Implementation |
 | **Staff do not adopt the system** and return to paper or old systems | Users define and test what they need. Super users in every department. Training scheduled around shifts | Implementation |
 | **Support depends on a few people**, as in earlier efforts | Support tiers, staffing that grows with the number of hospitals, written procedures and local capability at each hospital | Implementation |
+| **Over-specifying:** building features mission hospitals will not use. Comparison with Bahmni and the AHI specification confirms what Elevate covers, but not what hospitals need first | Core SMEs rate the capabilities that come only from Elevate's own drafting, and the differentiators, as must-have, should-have or later, before the first-release scope is set in June | Product |
 
 ## 11. Success Measures
 
