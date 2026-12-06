@@ -4,6 +4,12 @@
 
 ## 1. Background
 
+The Seventh-day Adventist Church operates one of the largest networks of hospital systems and clinics in the world. Most of these hospitals are mission hospitals, many located in remote portions of the world.
+
+For years various hospitals have set out to license or develop hospital systems and electronic medical records. These initiatives have been met with various levels of success. Most have languished for lack of staff or lack of a sustainable support model.
+
+The most consistent model to date has come from the SunPlus arm of the General Conference.
+
 ## 2. Spark
 
 ## 3. Project
