@@ -40,14 +40,69 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 
 ## 3. Due at the January 2027 Gate
 
-**1. Platform and technology stack**
+**1. Technology stack**
+
+Each answer names a product, for example GitHub, Vue.js or React, Python, PostgreSQL, Claude Code or Visual Studio Code. Name the version where it matters, and note its cost and whether it is already used in the Adventist technology ecosystem.
+
+*Development tools*
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| What languages, frameworks and database is Elevate built with, at the hospital and on devices? | | | |
-| Browser, installed application, or both? | | | |
-| Is the stack well suited to AI-assisted coding, and easy to recruit for? | | | |
-| What licenses are needed, and what do they cost per hospital? | | | |
+| Where is the code held, and under whose account (for example GitHub)? | | | |
+| Where is work planned and tracked: tasks, defects, specifications (for example GitHub Issues and Projects)? | | | |
+| Which service runs the automatic checks and builds on every change (for example GitHub Actions)? | | | |
+| Which AI coding tools do engineers use (for example Claude Code or GitHub Copilot)? | | | |
+| Which code editor is standard (for example Visual Studio Code)? | | | |
+| How does every engineer get the same working environment (for example development containers)? | | | |
+
+*The application*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which front-end framework builds the screens (for example Vue.js or React)? | | | |
+| Which component library or styling system carries the design system? | | | |
+| How do tablets and phones run Elevate: in the browser, as an installable web app, or as a native app? | | | |
+| Which back-end language and framework (for example Python with Django or FastAPI, or another)? | | | |
+| What style of programming interface between screens and server, and for outside systems (for example REST and FHIR)? | | | |
+| Which library or server handles FHIR exchange (for example HAPI FHIR or a Python FHIR library)? | | | |
+
+*Data*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which database at the hospital and centrally (for example PostgreSQL)? | | | |
+| Which storage on devices for offline work (for example the browser's own database, or SQLite)? | | | |
+| What synchronizes devices, hospital servers and the center? Built, or an existing open-source engine? | | | |
+| Which reporting and analytics tool (for example Metabase or Apache Superset)? | | | |
+| Which tool manages changes to the database structure at upgrade? | | | |
+
+*Security and identity*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which sign-in and identity service (for example Keycloak, or the framework's own)? | | | |
+| Where are secrets and keys kept, for development and at each hospital? | | | |
+| Which tools scan code and its dependencies for vulnerabilities and license problems? | | | |
+
+*Testing*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which test frameworks for the back end, the front end and end to end (for example pytest, Vitest and Playwright)? | | | |
+| Which tools check style, formatting and types on every change? | | | |
+| How are slow and interrupted networks simulated in testing? | | | |
+
+*Running it*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which server operating system at the hospital (for example Ubuntu Server, long-term support)? | | | |
+| How is the application packaged and installed (for example Docker containers)? | | | |
+| Where are central services and test environments hosted, and at what cost? | | | |
+| Which tools monitor installations and collect errors (for example Prometheus and Grafana)? | | | |
+| Which tool takes and verifies backups? | | | |
+| Which service sends text messages and email to patients and staff? | | | |
+| Which tool manages translations of the screens? | | | |
 
 **2. Deployment**
 
@@ -88,10 +143,9 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
 | Adopt, change or add to the best practices in section 2? | | | |
-| Which AI coding tools are approved, at what cost per engineer, and do volunteers use the same tools? | | | |
+| Do volunteers from church-affiliated teams use the same tools and rules as staff? | | | |
 | How is every change reviewed by a second engineer, and safety-relevant changes flagged to Quality and Safety? | | | |
 | How do product teams' specifications become code, tests and walkthroughs? | | | |
-| Where are the code and design system held, so that SunPlus controls them? | | | |
 
 ## 4. Due in March 2027
 
