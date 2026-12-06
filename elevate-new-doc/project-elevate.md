@@ -78,25 +78,25 @@ The high-level plan runs from December 2026 to the first go-lives in January 202
 | Technical foundations | = | = | | | | | | |
 | Technical foundations agreed | | ◆ | | | | | | |
 | Detailed architecture, with Product | | | = | = | = | = | = | |
-| Build and test | | | | = | = | = | = | Continues to November |
+| Build and test | | | | - | = | = | = | = Continues to November |
 | **Quality and Safety** | | | | | | | | |
-| Quality and Safety lead and approach | | = | | | | | | |
-| Safety baseline | | = | = | = | | | | |
+| Quality and Safety lead and approach | | - | | | | | | |
+| Safety baseline | | - | = | = | | | | |
 | Safety baseline agreed | | | | ◆ | | | | |
-| Safety review of requirements | | | | | = | = | = | Continues |
-| Release safety clearance | | | | | | | | November to December |
+| Safety review of requirements | | | | | = | = | = | = Continues |
+| Release safety clearance | | | | | | | | = November to December |
 | **Product** | | | | | | | | |
-| Product area owners named | | = | | | | | | |
-| Product team starts, then ramps up | | = | = | | | | | |
-| First-release requirements and catalog | | | = | = | = | = | = | |
+| Product area owners named | | - | | | | | | |
+| Product team starts, then ramps up | | - | = | | | | | |
+| First-release requirements and catalog | | | - | = | = | = | = | |
 | First-release scope agreed | | | | | | | ◆ | |
 | **Implementation** | | | | | | | | |
-| Implementation lead appointed | | | | | = | = | | |
-| First sites chosen and readiness assessed | | | | | = | = | = | |
-| Implementation begins | | | | | | | | July |
+| Implementation lead appointed | | | | | - | - | | |
+| First sites chosen and readiness assessed | | | | | - | - | - | |
+| Implementation | | | | | | | | = From July |
 | First go-lives | | | | | | | | ◆ January 2028 |
 
-**Key:** a shaded cell is a month of work; ◆ marks a decision or milestone.
+**Key:** light shading marks preparation and ramp-up; dark shading marks primary work; ◆ marks a decision or milestone.
 
 ### 6.1 Mission
 

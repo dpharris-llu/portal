@@ -73,22 +73,24 @@ function table(rows) {
   });
 }
 
-const TEAM = { "Mission": NAVY, "Technical": TEAL, "Quality and Safety": "D9901F", "Product": "3F6FAE", "Implementation": "4E8B3A" };
+// Each team: [dark for primary work, light for preparation and ramp-up]
+const TEAM = { "Mission": [NAVY, "C9D5E6"], "Technical": [TEAL, "B9DDE0"], "Quality and Safety": ["D9901F", "F6DDB4"], "Product": ["3F6FAE", "C9D8EE"], "Implementation": ["4E8B3A", "CFE3C6"] };
 function gantt(rows) {
   const n = rows[0].length;
   const monthW = 560, firstW = 3160, lastW = TEXT_W - firstW - monthW * (n - 2);
   const widths = [firstW, ...Array(n - 2).fill(monthW), lastW];
   const thin = { style: BorderStyle.SINGLE, size: 2, color: LINE };
   const borders = { top: thin, bottom: thin, left: thin, right: thin };
-  let color = NAVY;
+  let color = NAVY, light = "C9D5E6";
   const out = rows.map((r, ri) => {
     const head = ri === 0;
     const teamRow = !head && /^\*\*.+\*\*$/.test(r[0]);
-    if (teamRow) color = TEAM[r[0].slice(2, -2)] || NAVY;
+    if (teamRow) [color, light] = TEAM[r[0].slice(2, -2)] || [NAVY, "C9D5E6"];
     return new TableRow({ tableHeader: head, cantSplit: true, children: r.map((c, i) => {
-      const bar = c === "=" || c.startsWith("◆");
-      const fill = head ? NAVY : teamRow ? "EEF2F6" : (bar && i > 0 && i < n - 1) ? color : (c.startsWith("◆") ? "FFF4DC" : undefined);
-      const txt = c === "=" ? "" : (c.startsWith("◆") && i < n - 1 ? "◆" : c);
+      const dark = c === "=" || c.startsWith("= ") || c.startsWith("◆");
+      const lite = c === "-" || c.startsWith("- ");
+      const fill = head ? NAVY : teamRow ? "EEF2F6" : dark && i > 0 ? color : lite && i > 0 ? light : undefined;
+      const txt = (c === "=" || c === "-") ? "" : (c.startsWith("= ") || c.startsWith("- ")) ? c.slice(2) : (c.startsWith("◆") && i < n - 1 ? "◆" : c);
       const style = head ? "TableHeader" : teamRow ? "TableFirstColumn" : "TableText";
       const runColor = (fill === color && !head && !teamRow) ? "FFFFFF" : undefined;
       return new TableCell({
