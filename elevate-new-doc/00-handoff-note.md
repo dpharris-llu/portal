@@ -24,8 +24,7 @@ The files are numbered in the order to read them. Start with the main document, 
 | 08 Personas | 127 personas in 17 groups; 42 marked for the first roll-out | Product | Draft |
 | 09 Product Catalog | 222 modules and 778 capabilities, by functional component, with sources | Product | Draft |
 | 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
-| 11 Technical Foundations | Template for the Technical team to complete: the decisions due at the January gate and after | Technical | Template |
-| 12 Elevate Build Standards | The rules and shared implementations by which Elevate is built, for engineers and AI agents alike | Technical, with Product | Outline |
+| 11 Elevate Build Standards | The rules, patterns and shared libraries by which Elevate is built, for engineers and AI agents alike, with the technology decisions that set them | Technical, with Product | Template |
 
 ## 3. Positions Taken in This Draft
 
