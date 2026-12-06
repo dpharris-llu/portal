@@ -12,6 +12,8 @@
 
 Project Elevate encompasses three integrated functional components, supported by a common digital foundation.
 
+### 4.1 Functional Components
+
 **Patient Access, Billing and Revenue Cycle**
 Capabilities that manage the patient's administrative and financial journey, from registration, scheduling and access to services through billing, payment, insurance claims and revenue realization.
 *First roll-out personas:* ***Patient*** · ***Registration clerk*** · ***Cashier*** · ***Billing clerk*** · ***Insurance claims officer*** · ***Health records officer***
@@ -28,11 +30,43 @@ Capabilities that support the management and stewardship of the institution's pe
 Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all three functional components are built.
 *First roll-out personas:* ***IT officer*** · ***Systems administrator*** · ***Application analyst*** · ***Elevate clinical safety officer*** · ***SunPlus support agent***
 
-These components constitute one integrated, modular product, configurable to meet the needs of institutions ranging from rural clinics to urban hospitals and academic medical centers.
-
 The detailed functional scope, institutional applicability and development priorities are maintained in the supporting product catalog.
 
 The personas listed are those targeted for the first roll-out. The complete list of personas in scope, grouped by area, is maintained in the supporting personas document.
+
+### 4.2 Institutional Archetypes
+
+These components constitute one integrated, modular product, configurable to meet the needs of institutions ranging from rural clinics to urban hospitals and academic medical centers.
+
+Each institution is described by three independent dimensions: its complexity, its network connectivity and its technical capacity. Together they set the institution's starting configuration, and guide its infrastructure, implementation, training and support.
+
+**Institutional complexity**
+
+| Archetype | Institution | Typical scope |
+|---|---|---|
+| A | Rural clinic | Primary care, basic diagnostics, dispensing, maternal health, community outreach |
+| B | Small mission hospital | Ambulatory and basic inpatient care, maternity, emergency, laboratory, pharmacy, basic surgery |
+| C | Regional hospital | Several specialties, inpatient departments, surgery, advanced diagnostics, full business operations |
+| D | Urban tertiary hospital | Complex and specialized care, intensive care, sophisticated revenue cycle, advanced operations |
+| E | Academic medical center | Tertiary care with health professions education, clinical research and advanced analytics |
+
+**Network connectivity**
+
+| Level | Connectivity |
+|---|---|
+| N1 | Rarely connected |
+| N2 | Intermittent |
+| N3 | Reliable |
+
+**Technical capacity**
+
+| Level | Local IT capacity |
+|---|---|
+| T1 | No dedicated IT staff |
+| T2 | A single technician |
+| T3 | An established IT team |
+
+The dimensions vary independently: an urban hospital may have worse internet than a rural clinic elsewhere. A regional hospital that is rarely connected and has one IT technician, for example, has the profile C-N1-T2.
 
 ## 5. Product Team
 

@@ -46,20 +46,24 @@ function image(file, widthIn, alt) {
 
 function table(rows) {
   const n = rows[0].length;
-  const widths = n === 3 ? [1900, 2500, TEXT_W - 4400] : Array(n).fill(Math.floor(TEXT_W / n));
+  const first = rows[0][0];
+  const widths = first === "Team Name" ? [1900, 2500, TEXT_W - 4400]
+    : n === 3 ? [1300, 2500, TEXT_W - 3800]
+    : n === 2 ? [1300, TEXT_W - 1300]
+    : Array(n).fill(Math.floor(TEXT_W / n));
   const border = { style: BorderStyle.SINGLE, size: 4, color: LINE };
   const borders = { top: border, bottom: border, left: border, right: border };
-  const cell = (text, i, head) => new TableCell({
+  const cell = (text, i, head, keep) => new TableCell({
     width: { size: widths[i], type: WidthType.DXA },
     borders,
     shading: head ? { type: ShadingType.CLEAR, color: "auto", fill: NAVY } : undefined,
     margins: { top: 80, bottom: 80, left: 120, right: 120 },
-    children: [new Paragraph({ style: head ? "TableHeader" : (i === 0 ? "TableFirstColumn" : "TableText"), children: runs(text) })],
+    children: [new Paragraph({ style: head ? "TableHeader" : (i === 0 ? "TableFirstColumn" : "TableText"), keepNext: keep, children: runs(text) })],
   });
   return new Table({
     width: { size: TEXT_W, type: WidthType.DXA },
     columnWidths: widths,
-    rows: rows.map((r, ri) => new TableRow({ tableHeader: ri === 0, cantSplit: true, children: r.map((c, i) => cell(c, i, ri === 0)) })),
+    rows: rows.map((r, ri) => new TableRow({ tableHeader: ri === 0, cantSplit: true, children: r.map((c, i) => cell(c, i, ri === 0, rows.length <= 8 && ri < rows.length - 1)) })),
   });
 }
 
