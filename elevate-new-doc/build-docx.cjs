@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType,
-  ShadingType, AlignmentType, BorderStyle, HeadingLevel, LineRuleType, LevelFormat,
+  ShadingType, AlignmentType, BorderStyle, HeadingLevel, LineRuleType, LevelFormat, PageBreak,
 } = require("docx");
 
 const dir = __dirname;
@@ -74,7 +74,7 @@ function table(rows) {
 }
 
 // Each team: [dark for primary work, light for preparation and ramp-up]
-const TEAM = { "Mission": [NAVY, "C9D5E6"], "Technical": [TEAL, "B9DDE0"], "Quality and Safety": ["D9901F", "F6DDB4"], "Product": ["3F6FAE", "C9D8EE"], "Implementation": ["4E8B3A", "CFE3C6"] };
+const TEAM = { "Mission": [NAVY, "C9D5E6"], "Technical": [TEAL, "B9DDE0"], "Quality and Safety": ["D9901F", "F6DDB4"], "Product": ["3F6FAE", "C9D8EE"], "Implementation": ["4E8B3A", "CFE3C6"], "Go/No-Go gates": ["5A2A82", "E2D6EC"] };
 function gantt(rows) {
   const n = rows[0].length;
   const monthW = 560, firstW = 3160, lastW = TEXT_W - firstW - monthW * (n - 2);
@@ -98,7 +98,7 @@ function gantt(rows) {
         shading: fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
         margins: { top: 40, bottom: 40, left: 80, right: 80 },
         verticalAlign: "center",
-        children: [new Paragraph({ style, keepNext: true, alignment: (i > 0 && i < n - 1) ? AlignmentType.CENTER : AlignmentType.LEFT,
+        children: [new Paragraph({ style, keepNext: head || teamRow, alignment: (i > 0 && i < n - 1) ? AlignmentType.CENTER : AlignmentType.LEFT,
           children: txt.startsWith("**") ? [new TextRun({ text: txt.slice(2, -2), bold: true, color: teamRow ? color : undefined })]
             : [new TextRun({ text: txt, color: runColor, size: 18 })] })],
       });
@@ -122,6 +122,8 @@ for (let i = 0; i < md.length; i++) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: runs(l.slice(4)) }));
   } else if (l.startsWith("## ")) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: runs(l.slice(3)) }));
+  } else if (l.trim() === "<!-- page break -->") {
+    children.push(new Paragraph({ children: [new PageBreak()] }));
   } else if (l.trim() === "<!-- gantt -->") {
     const rows = [];
     i++;

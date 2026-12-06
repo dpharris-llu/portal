@@ -62,6 +62,19 @@ Project Elevate is organized around five teams, each with a designated owner and
 | Product | Product Lead | Product capabilities, functional requirements, clinical and institutional workflows, user experience, product catalog, configurability, localization and roadmap sequencing. |
 | Implementation | Implementation Lead | Institutional readiness, deployment, local configuration, data migration, training, adoption, go-live and ongoing operational support. |
 
+### 5.1 Go/No-Go
+
+Each team holds a go/no-go decision at the gates that fall within its decision scope. A no-go stops the project at that gate until it is resolved.
+
+- **Within scope only.** A team may say no-go only for reasons within its own decision scope.
+- **Reason and remedy.** A no-go states its reason and what would turn it into a go.
+- **Time-bound.** A no-go is reviewed within an agreed period, not left open.
+- **Escalation.** Disagreements about a no-go go to Mission, which decides. A Quality and Safety no-go cannot be overruled by any team, including Mission.
+- **Recorded.** Every go or no-go is recorded in the decision log, with its reason.
+
+There are two levels of go-live. The **release** go-live is decided by all five teams for the product as a whole. Each **site** go-live is decided by all five teams together with the institution's own leadership and clinical safety lead, who may also say no-go for their site.
+
+<!-- page break -->
 ## 6. Decisions and Timelines
 
 The high-level plan runs from December 2026 to the first go-lives in January 2028. Mission and the technical foundations are settled first, by the end of January 2027. Quality and Safety starts in January. Product starts in late January, with product area owners named early, and ramps up in February. Implementation begins no earlier than July 2027, with the first go-lives in January 2028.
@@ -95,28 +108,59 @@ The high-level plan runs from December 2026 to the first go-lives in January 202
 | First sites chosen and readiness assessed | | | | | - | - | - | |
 | Implementation | | | | | | | | = From July |
 | First go-lives | | | | | | | | ◆ January 2028 |
+| **Go/No-Go gates** | | | | | | | | |
+| Gates | | ◆ | | ◆ | | | ◆ | ◆ Release Nov to Dec; sites Jan 2028 |
 
-**Key:** light shading marks preparation and ramp-up; dark shading marks primary work; ◆ marks a decision or milestone.
+**Key:** light shading marks preparation and ramp-up; dark shading marks primary work; ◆ marks a decision or milestone. The gates are: Mission and technical foundations (January), safety baseline (March), first-release scope (June), release (November to December) and site go-live (January 2028).
 
 ### 6.1 Mission
 
 Purpose, principles, scope, participating institutions and investment are settled by the end of January 2027, through steering committee decision meetings in December and January.
 
+**Go/No-Go:** The steering committee decides at the end of January whether the project proceeds as defined.
+
+- **Go** when the purpose, principles, scope, participating institutions and investment are agreed, funded and recorded in the decision log.
+- **No-go** when any of these is still open, or when the investment does not match the scope. The no-go names what is missing and when it will be settled.
+- At later gates, Mission says no-go only when the project no longer fits its purpose, scope or investment.
+
 ### 6.2 Quality and Safety
 
 Quality and Safety starts in January 2027 and agrees the safety baseline by March. It reviews requirements as they are written, and clears the first release for safety in November and December 2027.
+
+**Go/No-Go:** The Quality and Safety lead decides at the safety baseline in March, and at release and each site go-live.
+
+- **Go** at the baseline when the mandatory product safeguards are agreed, and the hazards of the first release have been identified with an owner for each.
+- **Go** at release when every safety-relevant requirement has been tested, no serious hazard is left without a control, and privacy has been assessed.
+- **No-go** when any of these is not met. A Quality and Safety no-go cannot be overruled.
 
 ### 6.3 Technical
 
 The technical foundations are agreed by the end of January 2027. Detailed architecture continues alongside Product from February, and the build runs from March to November 2027.
 
+**Go/No-Go:** The Technical lead decides when the technical foundations are agreed in January, and at release.
+
+- **Go** in January when the development environment, platform, offline approach, data standard, deployment model and security baseline are agreed and written down.
+- **Go** at release when the system has passed testing for performance, security, offline work, backup and recovery, with no critical defects open, and it can be installed and supported at the first sites.
+- **No-go** when any of these is not met, with the defects or gaps listed.
+
 ### 6.4 Product
 
 Product area owners are named in January 2027. The product team starts in late January and ramps up in February, and the scope of the first release is agreed by June.
 
+**Go/No-Go:** The Product lead decides with the product area owners when the first-release scope is agreed in June, and at release.
+
+- **Go** in June when every product area has an owner, and the capabilities for the first-release personas are written, agreed and prioritized.
+- **Go** at release when those capabilities are complete, users have tested them in their own work, and any known gap has an agreed workaround.
+- **No-go** when a first-release persona cannot do essential work, with the missing capabilities named.
+
 ### 6.5 Implementation
 
 Implementation begins no earlier than July 2027, with the first go-lives in January 2028. Its lead is appointed and the first sites are chosen and assessed for readiness from April.
+
+**Go/No-Go:** The Implementation lead decides with each institution before its go-live.
+
+- **Go** when the institution's readiness assessment meets the agreed ratings, staff are trained, data has been migrated and checked, devices, power and network are in place, downtime procedures are agreed and support is ready.
+- **No-go** when any of these is not met. The institution's leadership and clinical safety lead may also say no-go for their site.
 
 ## 7. Supporting Documents
 

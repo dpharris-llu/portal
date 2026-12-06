@@ -18,7 +18,7 @@ while i < len(lines):
         out.append(f'<img class="{cls}" src="data:image/png;base64,{data}" alt="{html.escape(alt)}">')
     elif l.startswith('### '): out.append(f'<h3>{inline(l[4:])}</h3>')
     elif l.startswith('## '): out.append(f'<h2>{inline(l[3:])}</h2>')
-    elif l.strip() == '<!-- gantt -->':
+    elif l.strip() in ('<!-- gantt -->', '<!-- page break -->'):
         pass
     elif l.startswith('|'):
         rows = []
