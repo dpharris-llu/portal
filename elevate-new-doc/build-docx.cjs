@@ -73,6 +73,37 @@ function table(rows) {
   });
 }
 
+const TEAM = { "Mission": NAVY, "Technical": TEAL, "Quality and Safety": "D9901F", "Product": "3F6FAE", "Implementation": "4E8B3A" };
+function gantt(rows) {
+  const n = rows[0].length;
+  const monthW = 560, firstW = 3160, lastW = TEXT_W - firstW - monthW * (n - 2);
+  const widths = [firstW, ...Array(n - 2).fill(monthW), lastW];
+  const thin = { style: BorderStyle.SINGLE, size: 2, color: LINE };
+  const borders = { top: thin, bottom: thin, left: thin, right: thin };
+  let color = NAVY;
+  const out = rows.map((r, ri) => {
+    const head = ri === 0;
+    const teamRow = !head && /^\*\*.+\*\*$/.test(r[0]);
+    if (teamRow) color = TEAM[r[0].slice(2, -2)] || NAVY;
+    return new TableRow({ tableHeader: head, cantSplit: true, children: r.map((c, i) => {
+      const bar = c === "=" || c.startsWith("◆");
+      const fill = head ? NAVY : teamRow ? "EEF2F6" : (bar && i > 0 && i < n - 1) ? color : (c.startsWith("◆") ? "FFF4DC" : undefined);
+      const txt = c === "=" ? "" : (c.startsWith("◆") && i < n - 1 ? "◆" : c);
+      const style = head ? "TableHeader" : teamRow ? "TableFirstColumn" : "TableText";
+      const runColor = (fill === color && !head && !teamRow) ? "FFFFFF" : undefined;
+      return new TableCell({
+        width: { size: widths[i], type: WidthType.DXA }, borders,
+        shading: fill ? { type: ShadingType.CLEAR, color: "auto", fill } : undefined,
+        margins: { top: 40, bottom: 40, left: 80, right: 80 },
+        verticalAlign: "center",
+        children: [new Paragraph({ style, keepNext: true, alignment: (i > 0 && i < n - 1) ? AlignmentType.CENTER : AlignmentType.LEFT,
+          children: txt.startsWith("**") ? [new TextRun({ text: txt.slice(2, -2), bold: true, color: teamRow ? color : undefined })]
+            : [new TextRun({ text: txt, color: runColor, size: 18 })] })],
+      });
+    }) });
+  });
+  return new Table({ width: { size: TEXT_W, type: WidthType.DXA }, columnWidths: widths, rows: out });
+}
 const children = [];
 const bullet = (text) => new Paragraph({ numbering: { reference: "bullets", level: 0 }, style: "Normal", spacing: { after: 60 }, children: runs(text) });
 for (let i = 0; i < md.length; i++) {
@@ -89,6 +120,17 @@ for (let i = 0; i < md.length; i++) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: runs(l.slice(4)) }));
   } else if (l.startsWith("## ")) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: runs(l.slice(3)) }));
+  } else if (l.trim() === "<!-- gantt -->") {
+    const rows = [];
+    i++;
+    while (i < md.length && md[i].startsWith("|")) {
+      const cells = md[i].trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      if (!cells.every((c) => /^:?-+:?$/.test(c))) rows.push(cells);
+      i++;
+    }
+    i--;
+    children.push(gantt(rows));
+    children.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
   } else if (l.startsWith("|")) {
     const rows = [];
     while (i < md.length && md[i].startsWith("|")) {

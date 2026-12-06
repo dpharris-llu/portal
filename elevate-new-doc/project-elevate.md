@@ -64,15 +64,59 @@ Project Elevate is organized around five teams, each with a designated owner and
 
 ## 6. Decisions and Timelines
 
+The high-level plan runs from December 2026 to the first go-lives in January 2028. Mission and the technical foundations are settled first, by the end of January 2027. Quality and Safety starts in January. Product starts in late January, with product area owners named early, and ramps up in February. Implementation begins no earlier than July 2027, with the first go-lives in January 2028.
+
+<!-- gantt -->
+| Workstream | Dec | Jan | Feb | Mar | Apr | May | Jun | Jul 2027 to Jan 2028 |
+|---|---|---|---|---|---|---|---|---|
+| **Mission** | | | | | | | | |
+| Purpose, principles and scope | = | = | | | | | | |
+| Participating institutions and investment | = | = | | | | | | |
+| Steering committee decision meetings | ◆ | ◆ | | | | | | |
+| Mission agreed | | ◆ | | | | | | |
+| **Technical** | | | | | | | | |
+| Technical foundations | = | = | | | | | | |
+| Technical foundations agreed | | ◆ | | | | | | |
+| Detailed architecture, with Product | | | = | = | = | = | = | |
+| Build and test | | | | = | = | = | = | Continues to November |
+| **Quality and Safety** | | | | | | | | |
+| Quality and Safety lead and approach | | = | | | | | | |
+| Safety baseline | | = | = | = | | | | |
+| Safety baseline agreed | | | | ◆ | | | | |
+| Safety review of requirements | | | | | = | = | = | Continues |
+| Release safety clearance | | | | | | | | November to December |
+| **Product** | | | | | | | | |
+| Product area owners named | | = | | | | | | |
+| Product team starts, then ramps up | | = | = | | | | | |
+| First-release requirements and catalog | | | = | = | = | = | = | |
+| First-release scope agreed | | | | | | | ◆ | |
+| **Implementation** | | | | | | | | |
+| Implementation lead appointed | | | | | = | = | | |
+| First sites chosen and readiness assessed | | | | | = | = | = | |
+| Implementation begins | | | | | | | | July |
+| First go-lives | | | | | | | | ◆ January 2028 |
+
+**Key:** a shaded cell is a month of work; ◆ marks a decision or milestone.
+
 ### 6.1 Mission
+
+Purpose, principles, scope, participating institutions and investment are settled by the end of January 2027, through steering committee decision meetings in December and January.
 
 ### 6.2 Quality and Safety
 
+Quality and Safety starts in January 2027 and agrees the safety baseline by March. It reviews requirements as they are written, and clears the first release for safety in November and December 2027.
+
 ### 6.3 Technical
+
+The technical foundations are agreed by the end of January 2027. Detailed architecture continues alongside Product from February, and the build runs from March to November 2027.
 
 ### 6.4 Product
 
+Product area owners are named in January 2027. The product team starts in late January and ramps up in February, and the scope of the first release is agreed by June.
+
 ### 6.5 Implementation
+
+Implementation begins no earlier than July 2027, with the first go-lives in January 2028. Its lead is appointed and the first sites are chosen and assessed for readiness from April.
 
 ## 7. Supporting Documents
 
