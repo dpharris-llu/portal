@@ -5,11 +5,13 @@ const fs = require("fs");
 const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell, WidthType,
-  ShadingType, AlignmentType, BorderStyle, HeadingLevel, LineRuleType,
+  ShadingType, AlignmentType, BorderStyle, HeadingLevel, LineRuleType, LevelFormat,
 } = require("docx");
 
 const dir = __dirname;
-const md = fs.readFileSync(path.join(dir, "project-elevate.md"), "utf8").split("\n");
+const SRC = process.argv[2] || "project-elevate.md";
+const OUT = process.argv[3] || SRC.replace(/\.md$/, ".docx");
+const md = fs.readFileSync(path.join(dir, SRC), "utf8").split("\n");
 const NAVY = "0B2D55", TEAL = "0E7C86", INK = "1B2430", LINE = "C9D3DE";
 const FONT = "Calibri";
 const BODY = 22; // half-points: 11 pt
@@ -48,6 +50,10 @@ function table(rows) {
   const n = rows[0].length;
   const first = rows[0][0];
   const widths = first === "Team Name" ? [1900, 2500, TEXT_W - 4400]
+    : first === "Document" ? [2000, TEXT_W - 5000, 1600, 1400]
+    : first === "Dimension" && n === 3 ? [3600, 1000, TEXT_W - 4600]
+    : first === "Dimension" ? [2600, TEXT_W - 2600]
+    : first === "Situation" ? [3400, TEXT_W - 3400]
     : n === 3 ? [1300, 2500, TEXT_W - 3800]
     : n === 2 ? [1300, TEXT_W - 1300]
     : Array(n).fill(Math.floor(TEXT_W / n));
@@ -68,12 +74,17 @@ function table(rows) {
 }
 
 const children = [];
+const bullet = (text) => new Paragraph({ numbering: { reference: "bullets", level: 0 }, style: "Normal", spacing: { after: 60 }, children: runs(text) });
 for (let i = 0; i < md.length; i++) {
   const l = md[i];
   if (!l.trim()) continue;
   let m;
   if ((m = /^!\[(.*?)\]\((.*?)\)/.exec(l))) {
     children.push(image(m[2], m[2].includes("logo") ? 4.6 : 6.5, m[1]));
+  } else if (l.startsWith("# ")) {
+    children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: runs(l.slice(2)) }));
+  } else if (l.startsWith("#### ")) {
+    children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: runs(l.slice(5)) }));
   } else if (l.startsWith("### ")) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: runs(l.slice(4)) }));
   } else if (l.startsWith("## ")) {
@@ -88,6 +99,8 @@ for (let i = 0; i < md.length; i++) {
     i--;
     children.push(table(rows));
     children.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
+  } else if (l.startsWith("- ")) {
+    children.push(bullet(l.slice(2)));
   } else if (/^\*\*[^*]+\*\*$/.test(l.trim())) {
     children.push(new Paragraph({ style: "ComponentTitle", children: [new TextRun(l.trim().slice(2, -2))] }));
   } else if (l.startsWith("*First roll-out personas:*")) {
@@ -98,8 +111,10 @@ for (let i = 0; i < md.length; i++) {
 }
 
 const doc = new Document({
+  numbering: { config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "\u2022", alignment: AlignmentType.LEFT,
+    style: { paragraph: { indent: { left: 360, hanging: 260 } } } }] }] },
   creator: "Project Elevate",
-  title: "Project Elevate",
+  title: (md.find((l) => l.startsWith("# ")) || "# Project Elevate").slice(2),
   styles: {
     default: {
       document: { run: { font: FONT, size: BODY, color: INK }, paragraph: { spacing: { after: 120, line: 276 } } },
@@ -107,6 +122,14 @@ const doc = new Document({
         run: { font: FONT, size: 30, bold: true, color: NAVY },
         paragraph: { spacing: { before: 360, after: 120 }, keepNext: true,
           border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: TEAL, space: 4 } } },
+      },
+      title: {
+        run: { font: FONT, size: 40, bold: true, color: NAVY },
+        paragraph: { alignment: AlignmentType.CENTER, spacing: { before: 120, after: 240 }, keepNext: true },
+      },
+      heading3: {
+        run: { font: FONT, size: BODY, bold: true, color: TEAL },
+        paragraph: { spacing: { before: 200, after: 60 }, keepNext: true },
       },
       heading2: {
         run: { font: FONT, size: 25, bold: true, color: NAVY },
@@ -137,6 +160,6 @@ const doc = new Document({
 });
 
 Packer.toBuffer(doc).then((buf) => {
-  fs.writeFileSync(path.join(dir, "project-elevate.docx"), buf);
-  console.log("Wrote project-elevate.docx");
+  fs.writeFileSync(path.join(dir, OUT), buf);
+  console.log("Wrote " + OUT);
 });

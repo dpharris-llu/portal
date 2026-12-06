@@ -75,3 +75,11 @@ Project Elevate is organized around five teams, each with a designated owner and
 ### 6.5 Implementation
 
 ## 7. Supporting Documents
+
+The following documents support this one. Each is maintained by the team that owns it.
+
+| Document | Purpose | Owner | Status |
+|---|---|---|---|
+| Product Catalog | Every module and its capabilities, with institutional applicability and development priorities | Product | To be prepared |
+| Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | To be prepared |
+| Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
