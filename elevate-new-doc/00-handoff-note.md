@@ -10,18 +10,20 @@ This note hands the Project Elevate document set to the project owner. The set i
 
 ## 2. The Document Set
 
+The files are numbered in the order to read them. Start with the main document, 01.
+
 | Document | Purpose | Owner | Status |
 |---|---|---|---|
-| Project Elevate | The main document: background, spark, project, scope, product team, decisions and timelines, maintenance and support, staffing, cost, risks, success measures | Mission | Draft for review |
-| Product Catalog | 222 modules and 778 capabilities, by functional component, with sources | Product | Draft |
-| Personas | 127 personas in 17 groups; 42 marked for the first roll-out | Product | Draft |
-| Institutional Readiness | Archetypes, network, technical, operational and financial readiness, with a self-assessment | Implementation | Draft, not yet reviewed |
-| Project Plan | The detailed plan for all five teams, with shared milestones and gates | Mission | Draft |
-| Governance | How the five teams make, record and escalate decisions | Mission | Draft |
-| Principles | The four commitments and twelve draft design principles | Mission | Draft |
-| Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
-| Staffing and Roles | A description of every role, and the commitment letter for hospitals | Mission | Draft |
-| Staffing Cost Model (spreadsheet) | Every role's FTE, where it is based, and its cash cost | Mission | Draft |
+| 01 Project Elevate | The main document: background, spark, project, scope, product team, decisions and timelines, maintenance and support, staffing, cost, risks, success measures | Mission | Draft for review |
+| 02 Principles | The four commitments and twelve draft design principles | Mission | Draft |
+| 03 Governance | How the five teams make, record and escalate decisions | Mission | Draft |
+| 04 Project Plan | The detailed plan for all five teams, with shared milestones and gates | Mission | Draft |
+| 05 Staffing and Roles | A description of every role, and the commitment letter for hospitals | Mission | Draft |
+| 06 Staffing Cost Model (spreadsheet) | Every role's FTE, where it is based, and its cash cost | Mission | Draft |
+| 07 Institutional Readiness | Archetypes, network, technical, operational and financial readiness, with a self-assessment | Implementation | Draft, not yet reviewed |
+| 08 Personas | 127 personas in 17 groups; 42 marked for the first roll-out | Product | Draft |
+| 09 Product Catalog | 222 modules and 778 capabilities, by functional component, with sources | Product | Draft |
+| 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
 
 ## 3. Positions Taken in This Draft
 
@@ -49,7 +51,7 @@ These are proposals, settled enough to plan around, for the steering committee t
 Each document is written in a plain-text Markdown file (.md) and built into Word and a PDF preview. Choose one way of working and keep to it:
 
 - **Edit in Word.** Simplest. The Word files become the master copies, and the Markdown files are no longer used.
-- **Edit the Markdown and rebuild.** Keeps every document in the same format. Run `./update.sh` in the folder to rebuild every document, or `./update.sh project-elevate` for one.
+- **Edit the Markdown and rebuild.** Keeps every document in the same format. Run `./update.sh` in the folder to rebuild every document, or `./update.sh 01-project-elevate` for one.
 
 The staffing figures in sections 8.7 and 9.1 come from the Staffing Cost Model. After changing the spreadsheet, open and save it in Excel so its totals are calculated, then run `python3 sync-cost.py` and rebuild the main document.
 

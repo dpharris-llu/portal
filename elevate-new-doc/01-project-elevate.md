@@ -525,12 +525,12 @@ The following documents support this one. Each is maintained by the team that ow
 
 | Document | Purpose | Owner | Status |
 |---|---|---|---|
-| Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
-| Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
-| Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
-| Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | Draft |
-| Governance | How the five teams make, record and escalate decisions: forums, the decision log, approvals in proportion to risk, emergencies and deputies | Mission | Draft |
-| Principles | The four commitments and the design principles against which every design decision is tested | Mission | Draft |
-| Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |
-| Staffing and Roles | A description of every role: purpose, responsibilities, decisions, time, where it is based and what to look for, with the commitment letter hospitals sign to release staff | Mission | Draft |
-| Staffing Cost Model (spreadsheet) | Every role, where it is based, its FTE and its cost: paid by SunPlus Global, or donated by US-based and hospital-based staff | Mission | Draft |
+| 02 Principles | The four commitments and the design principles against which every design decision is tested | Mission | Draft |
+| 03 Governance | How the five teams make, record and escalate decisions: forums, the decision log, approvals in proportion to risk, emergencies and deputies | Mission | Draft |
+| 04 Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | Draft |
+| 05 Staffing and Roles | A description of every role: purpose, responsibilities, decisions, time, where it is based and what to look for, with the commitment letter hospitals sign to release staff | Mission | Draft |
+| 06 Staffing Cost Model (spreadsheet) | Every role, where it is based, its FTE and its cost: paid by SunPlus Global, or donated by US-based and hospital-based staff | Mission | Draft |
+| 07 Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
+| 08 Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
+| 09 Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
+| 10 Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |

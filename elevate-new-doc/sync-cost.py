@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy the staffing cost figures from elevate-staffing-cost.xlsx into project-elevate.md.
+"""Copy the staffing cost figures from 06-staffing-cost-model.xlsx into 01-project-elevate.md.
 
 Replaces the text between <!-- cost:start --> and <!-- cost:end -->.
 The workbook must have been recalculated (values cached) after its last change.
@@ -9,7 +9,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 D = Path(__file__).resolve().parent
-wb = load_workbook(D / "elevate-staffing-cost.xlsx", data_only=True)
+wb = load_workbook(D / "06-staffing-cost-model.xlsx", data_only=True)
 sm, y1, ph = wb["Summary"], wb["Year 1"], wb["Per Hospital"]
 
 
@@ -86,7 +86,7 @@ out.append(
     f"about {allh[5]:.0f} FTE-months for {n_h} hospitals in the first go-live."
 )
 
-p = D / "project-elevate.md"
+p = D / "01-project-elevate.md"
 s = p.read_text()
 a, b = "<!-- cost:start -->", "<!-- cost:end -->"
 i, j = s.index(a) + len(a), s.index(b)

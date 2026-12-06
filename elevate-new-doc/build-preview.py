@@ -1,7 +1,7 @@
-# Render project-elevate.md to project-elevate.html, with the logo embedded, for previewing.
+# Render 01-project-elevate.md to 01-project-elevate.html, with the logo embedded, for previewing.
 import base64, html, re, pathlib
 d = pathlib.Path(__file__).parent
-md = (d / 'project-elevate.md').read_text()
+md = (d / '01-project-elevate.md').read_text()
 logo = base64.b64encode((d / 'project-elevate-logo.png').read_bytes()).decode()
 def inline(s):
     s = html.escape(s)
@@ -47,5 +47,5 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
 th{background:#0b2d55;color:#fff;text-align:left;padding:8px}
 td{border-bottom:1px solid #dde3ea;padding:8px;vertical-align:top}
 .tbl{overflow-x:auto}table{min-width:560px}td:first-child{font-weight:700;color:#0b2d55;white-space:nowrap}"""
-(d / 'project-elevate.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Elevate</title><style>{css}</style></head><body><main>{"".join(out)}</main></body></html>')
+(d / '01-project-elevate.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Elevate</title><style>{css}</style></head><body><main>{"".join(out)}</main></body></html>')
 print('ok')

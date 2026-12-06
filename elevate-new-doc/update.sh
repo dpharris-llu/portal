@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuild the Word document and its PDF preview from project-elevate.md.
+# Rebuild the Word document and its PDF preview from each .md source.
 # Usage: ./update.sh [name ...]   (run from anywhere; no names rebuilds every .md)
 set -e
 D="$(cd "$(dirname "$0")" && pwd)"
