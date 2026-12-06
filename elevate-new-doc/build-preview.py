@@ -19,7 +19,7 @@ while i < len(lines):
             rows.append([c.strip() for c in lines[i].strip().strip('|').split('|')]); i += 1
         t = '<table><thead><tr>' + ''.join(f'<th>{inline(c)}</th>' for c in rows[0]) + '</tr></thead><tbody>'
         t += ''.join('<tr>' + ''.join(f'<td>{inline(c)}</td>' for c in r) + '</tr>' for r in rows[2:]) + '</tbody></table>'
-        out.append(t); continue
+        out.append('<div class="tbl">' + t + '</div>'); continue
     elif l.strip():
         para = [l]
         while i + 1 < len(lines) and lines[i + 1].strip() and not re.match(r'^(#|\||!\[)', lines[i + 1]):
@@ -35,6 +35,6 @@ strong{color:#0b2d55}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
 th{background:#0b2d55;color:#fff;text-align:left;padding:8px}
 td{border-bottom:1px solid #dde3ea;padding:8px;vertical-align:top}
-@media (max-width:600px){table,thead,tbody,tr,th,td{display:block}thead{display:none}td{border:0;padding:2px 0}tr{border-bottom:1px solid #dde3ea;padding:8px 0}td:first-child{font-weight:700;color:#0b2d55}}"""
+.tbl{overflow-x:auto}table{min-width:560px}td:first-child{font-weight:700;color:#0b2d55;white-space:nowrap}"""
 (d / 'project-elevate.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Elevate</title><style>{css}</style></head><body><main>{"".join(out)}</main></body></html>')
 print('ok')
