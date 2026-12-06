@@ -253,6 +253,8 @@ Each country in which Elevate is used has a country pack holding its national co
 
 ## 8. Cost
 
+While Project Elevate is sponsored and supported by SunPlus and the General Conference, it is anticipated that other church entities, such as Adventist Health International, will continue to fund parts of this initiative, as they have in the past.
+
 The amounts in this section are still to be estimated. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
 
 ### 8.1 Development
