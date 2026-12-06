@@ -182,7 +182,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 | Engineers cannot be recruited in time | Start with a small core team; use contributors from church-affiliated software teams |
 | AI-generated code is not reviewed well enough | Every change is reviewed and tested; standards agreed in January |
 
-**Staffing.** Technical lead, full time from December 2026; software engineers, 1 to 2 from December rising to 4 to 6 from February; infrastructure and security engineer; test engineers.
+**Staffing.** Technical lead and two platform engineers, full time from December 2026; two church-affiliated engineers, half time, donated; infrastructure and security engineer; test engineers. The product engineers build each product area on the platform team's foundation (section 7).
 
 <!-- page break -->
 ## 7. Product
@@ -193,9 +193,9 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Month | Activities |
 |---|---|
-| January 2027 | Appoint the product lead. Name a product owner for each product team, paid or committed by a hospital. Secure written commitments for the core SMEs. Agree how requirements are written and approved |
-| February 2027 | Product team starts and ramps up. Review the Product Catalog and the Personas. Agree the first-release personas |
-| March to June 2027 | Write the first-release requirements with the product teams. Prioritize. Gate 3 |
+| January 2027 | Appoint the product lead. Recruit or secure a product owner for each of the six product teams: a paid product engineer, or a hospital-committed product owner paired with an engineer. Secure signed commitment letters for the core SMEs. Agree how requirements are written and approved |
+| February 2027 | The three product teams on the walk-in outpatient path start: Patient Access and Revenue Cycle, Outpatient and Emergency Care, Diagnostics and Pharmacy. User experience designer starts the design system. Review the Product Catalog and the Personas. Agree the first-release personas |
+| March to June 2027 | By April, the other three product teams start: Inpatient, Maternal and Child Health; Surgery and Anesthesia; Hospital Operations and Financial Management. Write the first-release requirements with the product teams. Prioritize. Gate 3 |
 | July to August 2027 | Refine requirements with Technical as the build proceeds. Prepare the country pack content for the first countries |
 | September to November 2027 | User testing in the users' own work. Agree workarounds for known gaps |
 | November to December 2027 | Product readiness. Gate 4 |
@@ -234,7 +234,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 | Requirements grow beyond the first release | Hold to the first-release personas; everything else goes on the roadmap |
 | Users are not available for testing | Schedule user testing with the first hospitals by June |
 
-**Staffing.** Product lead, full time from January 2027; eight product teams, each a product owner (paid or committed by a hospital) with two core and two reviewing SMEs; user experience designer.
+**Staffing.** Product lead, full time from January 2027; six product teams, each led by a paid product engineer or a hospital-committed product owner paired with an engineer, with core and reviewing SMEs; user experience designer, donated from the US.
 
 <!-- page break -->
 ## 8. Implementation

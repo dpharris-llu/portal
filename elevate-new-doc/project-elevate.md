@@ -275,45 +275,53 @@ The project lead runs the plan, the decision log and communication for Mission. 
 
 | Role | Team | Number | Time | From |
 |---|---|---|---|---|
-| Software engineers, working with AI-assisted coding | Technical | 1 to 2, rising to 4 to 6 | Full time | December 2026; more from February |
+| Product engineers, one for each product team (section 8.3) | Product | 6 | Full time, paid, unless a hospital commits a product owner | Three from February 2027; three more by April |
+| Platform engineers | Technical | 2 | Full time | December 2026 |
 | Infrastructure and security engineer | Technical | 1 | Full time | February 2027 |
 | Test engineers | Technical | 1, rising to 2 | Full time | March 2027; second from July |
-| User experience designer | Product | 1 | Full time | February 2027 |
-| Product owners, one for each product team (section 8.3) | Product | Up to 8 | Full time, paid, unless a hospital commits one | Named in January; from February 2027 |
-| Privacy officer | Quality and Safety | 1 | Part time | January 2027 |
+| User experience designer | Product | 1 | Donated from the US: two days a week February to April, then about one day a week | February 2027 |
+| Privacy officer | Quality and Safety | 1 | Part time, donated from the US | January 2027 |
 | Implementation specialists: configuration, data migration and training | Implementation | 2 to 4 | Full time | July 2027 |
 | Central support agents (Tier 2) | Implementation | 2 at first, then in proportion to sites | Full time | November 2027 |
 
-Engineers take turns on Tier 3 support once the first hospitals are live. The number of implementation specialists depends on how many hospitals go live at once.
+With AI-assisted coding, one person can both own a product team's requirements and build them. A **product engineer** works with the team's SMEs, writes the specifications, runs the walkthroughs, has the AI build to the specification, and shows the result back to the SMEs. Four guardrails keep this safe:
+
+- **The core SMEs accept the work,** not the product engineer who built it.
+- **Another engineer reviews every change.**
+- **Quality and Safety reviews anything safety-relevant.**
+- **The shared foundation belongs to the platform engineers:** offline working, security, the data model, sign-in and interfaces are built once for every team. Product engineers build on it and do not change it.
+
+The user experience designer builds a shared design system before the build begins, so that every team's screens look and work the same way. The designer then reviews screens and joins user testing. Engineers take turns on Tier 3 support once the first hospitals are live.
 
 ### 8.3 Product Teams
 
 A product area moves forward only when it has a product team: a product owner and a team of subject matter experts (SMEs) from the hospitals. Without a product team, its modules wait.
 
-The product owner is either paid by SunPlus, or an SME whom a hospital commits to the role. A hospital that commits a product owner agrees in writing to release them for at least half their time, and their time is donated. Each product team is costed either way in the Staffing Cost Model.
+A product team takes one of two shapes:
 
-The first release has eight product teams, built around the first roll-out personas. One product owner may lead two small teams if the product lead agrees.
+- **A paid product engineer,** who is the team's product owner and builds with AI-assisted coding.
+- **A product owner committed by a hospital:** an SME whom the hospital releases for at least half their time, paired with an engineer. Their time is donated.
+
+The first release has six product teams, built around the first roll-out personas. The three teams on the first path through the system, a walk-in outpatient visit, start in February 2027. The other three start by April.
 
 | Product team | Product areas | Subject matter experts drawn from |
 |---|---|---|
-| Patient Access and Revenue Cycle | Patient access and records; revenue cycle | Health records officer, registration clerk, cashier or billing clerk, insurance claims officer |
-| Outpatient and Emergency Care | Clinical record; ambulatory care; emergency care | Outpatient clinician, outpatient nurse, triage nurse, emergency clinical officer |
-| Inpatient Care | Inpatient care; whole-person care | Physician, ward nurse or nurse in charge, pediatric ward nurse, chaplain |
-| Maternal and Child Health | Maternal and child health | Labor ward midwife, antenatal and postnatal nurse-midwife, child health nurse |
-| Surgery and Anesthesia | Perioperative care | Surgeon, anesthesiologist or nurse anesthetist, theater nurse in charge, recovery room nurse |
-| Diagnostics and Pharmacy | Diagnostics; pharmacy | Laboratory technologist, pharmacist, pharmacy technician |
-| Hospital Operations | Supply chain; quality and patient safety; governance, risk and compliance | Storekeeper, matron, hospital administrator, clinical safety lead |
-| Financial Management and Accounting | Finance | Accountant, finance director |
+| Patient Access and Revenue Cycle (from February) | Patient access and records; revenue cycle | Health records officer, registration clerk, cashier or billing clerk, insurance claims officer |
+| Outpatient and Emergency Care (from February) | Clinical record; ambulatory care; emergency care | Outpatient clinician, outpatient nurse, triage nurse, emergency clinical officer |
+| Diagnostics and Pharmacy (from February) | Diagnostics; pharmacy | Laboratory technologist, pharmacist, pharmacy technician |
+| Inpatient, Maternal and Child Health (by April) | Inpatient care; maternal and child health; whole-person care | Physician, ward nurse or nurse in charge, pediatric ward nurse, chaplain, labor ward midwife, antenatal and postnatal nurse-midwife, child health nurse |
+| Surgery and Anesthesia (by April) | Perioperative care | Surgeon, anesthesiologist or nurse anesthetist, theater nurse in charge, recovery room nurse |
+| Hospital Operations and Financial Management (by April) | Supply chain; quality and patient safety; governance, risk and compliance; finance | Storekeeper, matron, hospital administrator, clinical safety lead, accountant, finance director |
 
 Each product team asks for the following time:
 
 | Role | Number per team | Time | Required or requested |
 |---|---|---|---|
-| Product owner | 1 | Full time if paid; at least half time if committed by a hospital. From February 2027 | Required |
-| Core SMEs | 2 | One day a week (0.2 FTE), February to December 2027; half a day a week after the first release | Required: a team cannot start without them |
-| Reviewing SMEs | 2 or more | Half a day every two weeks (0.05 FTE) | Requested |
+| Product engineer, or a product owner committed by a hospital | 1 | Full time if paid; at least half time if committed by a hospital | Required |
+| Core SMEs | 2 for each product area group; 4 in the two combined teams | One day a week (0.2 FTE) to December 2027; half a day a week after the first release | Required: a team cannot start without them |
+| Reviewing SMEs | 2 or more for each group | Half a day every two weeks (0.05 FTE) | Requested |
 
-Core SMEs describe the work, review every requirement in their area, and lead user testing from September. Reviewing SMEs check requirements from a second hospital or setting. Every SME's time is agreed in writing with their hospital before the team starts.
+Core SMEs describe the work, review every requirement in their area, accept the work, and lead user testing from September. Reviewing SMEs check requirements from a second hospital or setting. Every SME's time is agreed in writing with their hospital before the team starts, using the commitment letter in the Staffing and Roles document.
 
 ### 8.4 Contributed by Institutions
 
@@ -321,11 +329,12 @@ Many of the people Project Elevate needs work in the church's hospitals. Their t
 
 | Role | Number | Time | From |
 |---|---|---|---|
-| Subject matter experts | Four or more for each product team (section 8.3) | One day a week, or half a day every two weeks | February 2027 |
+| Subject matter experts | Four to eight for each product team (section 8.3) | One day a week, or half a day every two weeks | February or April 2027 |
 | Clinical reviewers for safety | About five | Scheduled reviews | February 2027 |
 | Users who test the system in their own work | Several for each first-release persona | Scheduled test sessions | September 2027 |
 | Country partners for national codes, reports and forms | One for each country | As needed | April 2027 |
-| Church-affiliated software engineers | About two | Half time | February 2027 |
+| Church-affiliated software engineers, who pair with hospital-committed product owners and review code | About two | Half time | February 2027 |
+| User experience designer | 1 | About a day a week on average | February 2027 |
 
 Each contribution is agreed with the contributor's institution in advance, with the time released for it written down.
 
@@ -345,10 +354,10 @@ These roles continue after go-live as the hospital's Tier 1 support and local go
 
 | Phase | Central team (paid) | From institutions |
 |---|---|---|
-| December 2026 to January 2027: foundations | About 4 to 6 people: project, technical, product and Quality and Safety leads, and 1 to 2 engineers | Steering committee members' time |
-| February to June 2027: requirements and build | About 19 to 21, if all eight product owners are paid | Subject matter experts, clinical reviewers and church-affiliated engineers |
-| July to December 2027: build, release and preparation | About 25 to 27, with implementation specialists and support agents | Subject matter experts, testers, country partners and the first hospitals' local teams |
-| From January 2028: go-live and support | About 27; implementation and support grow with the number of hospitals | Each hospital's local team; core SMEs half a day a week |
+| December 2026 to January 2027: foundations | About 5: project, technical, product and Quality and Safety leads, and 2 platform engineers | Steering committee members' time |
+| February to June 2027: requirements and build | About 11 to 14, if all six product engineers are paid | Subject matter experts, clinical reviewers and church-affiliated engineers |
+| July to December 2027: build, release and preparation | About 19 to 21, with implementation specialists and support agents | Subject matter experts, testers, country partners and the first hospitals' local teams |
+| From January 2028: go-live and support | About 22; implementation and support grow with the number of hospitals | Each hospital's local team; core SMEs half a day a week |
 
 ### 8.7 Staffing Cost
 
@@ -359,10 +368,10 @@ Each role is based in one of three places. **SunPlus Global** staff are paid by 
 
 | Based | Average FTE | Cash cost |
 |---|---|---|
-| SunPlus Global | 19.2 | $250,000 |
-| US-based | 1.4 | Donated |
-| Hospital-based | 4.5 | Donated |
-| **Total** | 25.1 | $250,000 |
+| SunPlus Global | 14.5 | $188,000 |
+| US-based | 1.7 | Donated |
+| Hospital-based | 4.1 | Donated |
+| **Total** | 20.3 | $188,000 |
 
 **Year 1 by team**
 
@@ -370,21 +379,21 @@ Each role is based in one of three places. **SunPlus Global** staff are paid by 
 |---|---|---|---|
 | Mission | 1.0 | 0.2 | $13,000 |
 | Quality and Safety | 0.6 | 0.4 | $8,000 |
-| Technical | 6.8 | 0.8 | $88,000 |
-| Product | 8.5 | 4.5 | $111,000 |
+| Technical | 5.1 | 0.8 | $66,000 |
+| Product | 5.5 | 4.4 | $72,000 |
 | Implementation | 2.3 | 0.0 | $30,000 |
-| **Total** | 19.2 | 6.0 | $250,000 |
+| **Total** | 14.5 | 5.8 | $188,000 |
 
 **Each year from 2028, by where staff are based**
 
 | Based | FTE | Cash cost per year |
 |---|---|---|
-| SunPlus Global | 27.0 | $324,000 |
-| US-based | 1.5 | Donated |
+| SunPlus Global | 22.0 | $264,000 |
+| US-based | 1.7 | Donated |
 | Hospital-based | 1.6 | Donated |
-| **Total** | 30.1 | $324,000 |
+| **Total** | 25.3 | $264,000 |
 
-The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $11,000 in cash in Year 1, and adds to the donated time.
+The cash cost assumes 6 of the 6 product engineers are paid by SunPlus. Each team led instead by a hospital-committed product owner saves about $11,000 in cash in Year 1, and adds to the donated time.
 
 Each hospital going live also gives about 25 FTE-months of its own staff's time: about 75 FTE-months for 3 hospitals in the first go-live.
 <!-- cost:end -->
@@ -401,8 +410,8 @@ Development covers the work from December 2026 to the first release, and the con
 
 | Element | What drives it | Who bears it | Estimate |
 |---|---|---|---|
-| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $111,000 in Year 1; other costs to be estimated |
-| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $88,000 in Year 1; other costs to be estimated |
+| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $72,000 in Year 1; other costs to be estimated |
+| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $66,000 in Year 1; other costs to be estimated |
 | Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | Staff $8,000 in Year 1; other costs to be estimated |
 | Platform and tools | Licenses, development and test environments, hosting during development | SunPlus | To be estimated |
 | Country packs | Number of countries; national codes, reports and forms for each | SunPlus, with partners | To be estimated |
@@ -523,4 +532,5 @@ The following documents support this one. Each is maintained by the team that ow
 | Governance | How the five teams make, record and escalate decisions: forums, the decision log, approvals in proportion to risk, emergencies and deputies | Mission | Draft |
 | Principles | The four commitments and the design principles against which every design decision is tested | Mission | Draft |
 | Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |
+| Staffing and Roles | A description of every role: purpose, responsibilities, decisions, time, where it is based and what to look for, with the commitment letter hospitals sign to release staff | Mission | Draft |
 | Staffing Cost Model (spreadsheet) | Every role, where it is based, its FTE and its cost: paid by SunPlus Global, or donated by US-based and hospital-based staff | Mission | Draft |

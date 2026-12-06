@@ -69,15 +69,15 @@ for r in block("Run rate from 2028 (per year) by where staff are based"):
         out.append(f"| {r[0]} | {fte(r[1])} | {usd(r[2]) if r[0] == 'SunPlus Global' else 'Donated'} |")
 out.append("")
 
-po = [r for r in y1.iter_rows(min_row=5, values_only=True) if r[1] and str(r[1]).startswith("Product owner:")]
+po = [r for r in y1.iter_rows(min_row=5, values_only=True) if r[1] and str(r[1]).startswith("Product engineer:")]
 po_paid = [r for r in po if r[3] == "SunPlus Global"]
 one = po_paid[0][12] if po_paid else 0
 per = [r for r in ph.iter_rows(values_only=True) if r[0] == "Per hospital"][0]
 allh = [r for r in ph.iter_rows(values_only=True) if r[0] == "All first go-live hospitals"][0]
 n_h = ph["D3"].value
 out.append(
-    f"The cash cost assumes {len(po_paid)} of the {len(po)} product owners are paid by SunPlus. "
-    f"Each product owner a hospital commits instead saves about {usd(one)} in cash in Year 1, "
+    f"The cash cost assumes {len(po_paid)} of the {len(po)} product engineers are paid by SunPlus. "
+    f"Each team led instead by a hospital-committed product owner saves about {usd(one)} in cash in Year 1, "
     f"and adds to the donated time."
 )
 out.append("")
