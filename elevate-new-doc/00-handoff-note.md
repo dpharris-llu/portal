@@ -24,6 +24,7 @@ The files are numbered in the order to read them. Start with the main document, 
 | 08 Personas | 127 personas in 17 groups; 42 marked for the first roll-out | Product | Draft |
 | 09 Product Catalog | 222 modules and 778 capabilities, by functional component, with sources | Product | Draft |
 | 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
+| 11 Technical Foundations | Template for the Technical team to complete: the decisions due at the January gate and after | Technical | Template |
 
 ## 3. Positions Taken in This Draft
 
