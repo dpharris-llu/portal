@@ -59,7 +59,7 @@ Capabilities that support the management and stewardship of the institution's pe
 
 **Financial Management and Accounting**
 Capabilities that manage the institution's finances and keep its accounts: the general ledger, payables and receivables, cash and banking, fixed assets, budgeting and costing, and financial, statutory and church reporting. Charges, payments, purchases and payroll from the other components post into it. SunPlus's financial accounting is the starting point for this component.
-*First roll-out personas:* ***Accountant*** · ***Finance officer***
+*First roll-out personas:* ***Accountant*** · ***Finance director***
 
 **Common Digital Foundation**
 Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all four functional components are built.
@@ -251,13 +251,81 @@ The following targets are proposed. They will be agreed by Mission and Implement
 
 Each country in which Elevate is used has a country pack holding its national codes, reporting requirements, tax rules and statutory forms. SunPlus keeps each pack up to date with a partner in that country. When a regulation changes, the update is released in time for the date it takes effect.
 
-## 8. Cost
+## 8. Staffing
+
+Project Elevate is led by a small central team and built with people from across the church's institutions. AI-assisted coding allows a small engineering team to build and maintain a broad product. It does not reduce the need for people who know the work of a hospital: clinicians, nurses, finance and records staff define what the system must do and test it in their own work.
+
+The roles and numbers below are proposed. Mission confirms them, and the Project Plan sets them out month by month. Staffing is the largest driver of the costs in section 9.
+
+### 8.1 Leadership
+
+| Role | Team | Time | From |
+|---|---|---|---|
+| Executive steering committee | Mission | Decision meetings in December and January, then quarterly | December 2026 |
+| Project lead | Mission | Full time | December 2026 |
+| Technical lead | Technical | Full time | December 2026 |
+| Quality and Safety lead (clinical safety officer) | Quality and Safety | Half time, full time from September | January 2027 |
+| Product lead | Product | Full time | January 2027 |
+| Implementation lead | Implementation | Half time, full time from July | April 2027 |
+
+The project lead runs the plan, the decision log and communication for Mission. Each lead names a deputy, so that no decision waits on one person.
+
+### 8.2 Central Team
+
+| Role | Team | Number | Time | From |
+|---|---|---|---|---|
+| Software engineers, working with AI-assisted coding | Technical | 1 to 2, rising to 4 to 6 | Full time | December 2026; more from February |
+| Infrastructure and security engineer | Technical | 1 | Full time | February 2027 |
+| Test engineers | Technical | 1, rising to 2 | Full time | March 2027; second from July |
+| User experience designer | Product | 1 | Full time | February 2027 |
+| Product analysts | Product | 2 | Full time | February 2027 |
+| Privacy officer | Quality and Safety | 1 | Part time | January 2027 |
+| Implementation specialists: configuration, data migration and training | Implementation | 2 to 4 | Full time | July 2027 |
+| Central support agents (Tier 2) | Implementation | 2 at first, then in proportion to sites | Full time | November 2027 |
+
+Engineers take turns on Tier 3 support once the first hospitals are live. The number of implementation specialists depends on how many hospitals go live at once.
+
+### 8.3 Contributed by Institutions
+
+Many of the people Project Elevate needs work in the church's hospitals. Their time is a real contribution, and a real cost to their hospitals.
+
+| Role | Number | Time | From |
+|---|---|---|---|
+| Product area owners | One for each product area in the first release | A day or two a week | January 2027 |
+| Domain experts and clinical reviewers: clinicians, nurses, midwives, pharmacists, laboratory, finance and records staff | As needed for each area | Scheduled reviews | February 2027 |
+| Users who test the system in their own work | Several for each first-release persona | Scheduled test sessions | September 2027 |
+| Country partners for national codes, reports and forms | One for each country | As needed | April 2027 |
+
+Each contribution is agreed with the contributor's hospital in advance, with the time released for it written down.
+
+### 8.4 Each Hospital Going Live
+
+| Role | Number | Time | From |
+|---|---|---|---|
+| Executive sponsor (hospital administrator or medical superintendent) | 1 | A few hours a week | Readiness assessment |
+| Local project manager | 1 | Half to full time | Readiness assessment |
+| Clinical safety lead | 1 | A few hours a week, more at go-live | Readiness assessment |
+| IT officer | 1 or more | Full time | Readiness assessment |
+| Super users | Enough for every department and shift | Time for training and go-live | Three months before go-live |
+
+These roles continue after go-live as the hospital's Tier 1 support and local governance (section 7.5).
+
+### 8.5 Summary by Phase
+
+| Phase | Central team | From institutions |
+|---|---|---|
+| December 2026 to January 2027: foundations | About 4 to 6 people: steering committee, project, technical, product and Quality and Safety leads, and 1 to 2 engineers | Steering committee members' time |
+| February to June 2027: requirements and build | About 13 to 16 | Product area owners, domain experts and clinical reviewers |
+| July to December 2027: build, release and preparation | About 17 to 22, with implementation specialists and support agents | Area owners, testers, country partners and the first hospitals' local teams |
+| From January 2028: go-live and support | Implementation and support grow with the number of hospitals; engineering continues | Each hospital's local team |
+
+## 9. Cost
 
 While Project Elevate is sponsored and supported by SunPlus and the General Conference, it is anticipated that other church entities, such as Adventist Health International, will continue to fund parts of this initiative, as they have in the past.
 
-The amounts in this section are still to be estimated. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
+The amounts in this section are still to be estimated. The largest driver of cost is staffing, set out in section 8. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
 
-### 8.1 Development
+### 9.1 Development
 
 Development covers the work from December 2026 to the first release, and the continued development of the product after it.
 
@@ -271,7 +339,7 @@ Development covers the work from December 2026 to the first release, and the con
 | Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | To be estimated |
 | Contingency | A share of the total held against risk | SunPlus | To be estimated |
 
-### 8.2 Implementation (per Hospital)
+### 9.2 Implementation (per Hospital)
 
 Implementation cost differs from hospital to hospital. It depends mostly on the institution's archetype, its network connectivity, its technical capacity and its operational readiness, as assessed in the Institutional Readiness document. A hospital that scores lower on readiness will need more preparation, equipment and support.
 
@@ -287,7 +355,7 @@ Implementation cost differs from hospital to hospital. It depends mostly on the 
 | Go-live support | Size of the go-live team and how long it stays on site | To be decided | To be estimated |
 | Travel and accommodation | Location of the hospital and length of the visits | To be decided | To be estimated |
 
-### 8.3 Maintenance
+### 9.3 Maintenance
 
 Maintenance has two parts: the cost of keeping the shared system running for everyone, and the cost each hospital carries for its own use of it.
 
@@ -313,7 +381,7 @@ Maintenance has two parts: the cost of keeping the shared system running for eve
 | Training of new staff | Staff turnover | Hospital | To be estimated |
 | Subscription or support fee | The funding model chosen by Mission | Hospital | To be decided |
 
-### 8.4 Funding Questions for Mission
+### 9.4 Funding Questions for Mission
 
 - How is development funded, and over what period?
 - What share of implementation does SunPlus bear, and what share does each hospital bear? Is it the same for every archetype?
@@ -321,13 +389,13 @@ Maintenance has two parts: the cost of keeping the shared system running for eve
 - Is there a fund to help less ready hospitals reach readiness?
 - When must the product cover its own maintenance cost, and from what sources?
 
-## 9. Supporting Documents
+## 10. Supporting Documents
 
 The following documents support this one. Each is maintained by the team that owns it.
 
 | Document | Purpose | Owner | Status |
 |---|---|---|---|
-| Product Catalog | Every module and its capabilities, with institutional applicability and development priorities | Product | To be prepared |
-| Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | To be prepared |
+| Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
+| Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
 | Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
-| Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | To be prepared |
+| Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | Draft |

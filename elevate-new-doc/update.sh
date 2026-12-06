@@ -1,10 +1,11 @@
 #!/bin/bash
 # Rebuild the Word document and its PDF preview from project-elevate.md.
-# Usage: ./update.sh   (run from anywhere)
+# Usage: ./update.sh [name ...]   (run from anywhere; no names rebuilds every .md)
 set -e
 D="$(cd "$(dirname "$0")" && pwd)"
 SKILL=/root/.claude/skills/synced/23cc4801-305b-4804-b6a4-e53f1dedd8ed_34a58348-f49a-43b5-ba60-efc70a224d44/docx
-for SRC in "$D"/*.md; do
+if [ $# -gt 0 ]; then FILES=(); for f in "$@"; do FILES+=("$D/${f%.md}.md"); done; else FILES=("$D"/*.md); fi
+for SRC in "${FILES[@]}"; do
   B=$(basename "$SRC" .md)
   node "$D/build-docx.cjs" "$B.md" "$B.docx" >/dev/null
   zip -d "$D/$B.docx" '*/' >/dev/null 2>&1 || true
