@@ -1,6 +1,6 @@
 ![Project Elevate: A SunPlus initiative](project-elevate-logo.png)
 
-![Project Elevate architecture: shared institutional intelligence above three functional components, built on a common digital foundation](elevate-architecture.png)
+![Project Elevate architecture: shared institutional intelligence above four functional components, built on a common digital foundation](elevate-architecture.png)
 
 ## 1. Background
 
@@ -24,7 +24,7 @@ Project Elevate was born.
 
 ## 3. Project
 
-Project Elevate will build an integrated healthcare information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, and the running of the institution.
+Project Elevate will build an integrated healthcare information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, the running of the institution, and its financial management and accounting.
 
 SunPlus owns and leads the project. Its first focus is Adventist hospitals and clinics outside the United States, supported by Adventist Health International. Church-affiliated software engineers, clinicians and hospital leaders contribute alongside SunPlus.
 
@@ -41,7 +41,7 @@ The rest of this document sets out the scope of Project Elevate, the teams that 
 
 ## 4. Scope
 
-Project Elevate encompasses three integrated functional components, supported by a common digital foundation.
+Project Elevate encompasses four integrated functional components, supported by a common digital foundation.
 
 ### 4.1 Functional Components
 
@@ -54,11 +54,15 @@ Capabilities that support the delivery, coordination, documentation and continui
 *First roll-out personas:* ***Outpatient clinician*** · ***Outpatient nurse*** · ***Child health nurse*** · ***Physician*** · ***Ward nurse*** · ***Nurse in charge*** · ***Pediatric ward nurse*** · ***Antenatal and postnatal nurse-midwife*** · ***Labor ward midwife*** · ***Triage nurse*** · ***Emergency clinical officer*** · ***Surgeon*** · ***Anesthesiologist*** · ***Nurse anesthetist*** · ***Theater nurse in charge*** · ***Circulating nurse*** · ***Scrub nurse*** · ***Recovery room nurse*** · ***Laboratory technologist*** · ***Laboratory technician*** · ***Pharmacist*** · ***Pharmacy technician*** · ***Chaplain***
 
 **Hospital Operations**
-Capabilities that support the management and stewardship of the institution's people, finances, supplies, facilities, equipment and other resources, as well as its quality, governance, education, research and mission responsibilities.
+Capabilities that support the management and stewardship of the institution's people, supplies, facilities, equipment and other resources, as well as its quality, governance, education, research and mission responsibilities.
 *First roll-out personas:* ***Hospital administrator*** · ***Medical superintendent*** · ***Matron*** · ***Clinical safety lead*** · ***Privacy officer*** · ***Storekeeper***
 
+**Financial Management and Accounting**
+Capabilities that manage the institution's finances and keep its accounts: the general ledger, payables and receivables, cash and banking, fixed assets, budgeting and costing, and financial, statutory and church reporting. Charges, payments, purchases and payroll from the other components post into it. SunPlus's financial accounting is the starting point for this component.
+*First roll-out personas:* ***Accountant*** · ***Finance officer***
+
 **Common Digital Foundation**
-Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all three functional components are built.
+Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all four functional components are built.
 *First roll-out personas:* ***IT officer*** · ***Systems administrator*** · ***Application analyst*** · ***Elevate clinical safety officer*** · ***SunPlus support agent***
 
 The detailed functional scope, institutional applicability and development priorities are maintained in the supporting product catalog.
