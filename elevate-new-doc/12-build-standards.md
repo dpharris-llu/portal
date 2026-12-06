@@ -4,96 +4,113 @@
 
 *Supporting document to Project Elevate. Outline, to be developed. Owner: Technical, with Product.*
 
-## 1. Purpose
+## 1. Elevate Build Principles
 
-The Elevate Build Standards are the common rules, patterns and practices by which Elevate is built. They apply equally to human developers and to AI coding agents. They come with **reusable implementations** that engineers and agents use directly, not only written descriptions to interpret.
+Elevate is one shared product, built upon a Common Digital Foundation and configurable to meet the needs of diverse healthcare institutions. It is one product, made of many modules, configured for each institutional archetype.
 
-This document is an outline. The Technical team develops it from February 2027, after the technical foundations are agreed at the January gate, and the Product team develops the Design System with it.
+All development, whether by human engineers or AI agents, follows the Elevate Build Standards and uses the approved shared libraries.
 
-## 2. The Foundational Principle
+- **Reuse before extending.** Use existing components and capabilities wherever they meet the requirement.
+- **Extend before creating.** Enhance a shared capability when it does not fully meet the requirement.
+- **Create deliberately.** Introduce a new component only when existing capabilities cannot reasonably meet the requirement.
+- **Contribute back.** Make generally useful enhancements available to the whole product.
+- **Differentiate by purpose, not by implementation.** Accommodate real differences between institutions and workflows through configuration, without duplicating functionality.
+- **Make conformance verifiable.** Build the standards into the development tools, automated tests, AI agent instructions and release process wherever possible.
 
-**Use what has already been built. Extend what exists when necessary. Create something new only when the existing foundation cannot meet the requirement.**
+An AI agent asked to show a patient banner, a date picker or a menu uses the approved implementation from the shared libraries. It does not write its own from a description. Ten engineers and their agents each interpreting a written standard would produce ten patient banners; one shared implementation produces one.
 
-An AI agent asked to show a patient banner, a date picker or a menu must use the approved implementation, not write its own from a description. Ten engineers and their agents each interpreting a written standard would produce ten different patient banners. One shared implementation produces one.
+**The standards are the rules. The libraries are the building blocks. The development environment reinforces both.** Together they make the Common Digital Foundation a working capability, not only an architectural idea.
 
-## 3. Five Related Artifacts
+## 2. Five Related Artifacts
 
 | Artifact | Governing question | Where it lives |
 |---|---|---|
 | Technical Foundations | What foundational decisions have we made? | 11 Technical Foundations, and the decision log |
-| Build Standards | What rules must we follow when building? | This document: Engineering Standards and Design System |
-| Shared Implementation Libraries | What reusable assets are available to build with? | The Engineering Library and UI Component Library, in the code repository |
-| Product Specifications | What are we building? | The product teams' specifications, from 09 Product Catalog |
-| Bill of Materials | What did we actually build with? | A software bill of materials (SBOM), produced automatically with every release |
+| Build Standards | What rules and patterns govern how we build? | This document: 12A Engineering Standards and 12B Design System |
+| Shared Libraries | What reusable assets do we build with? | The Engineering Library and the UI Component Library, maintained in the code repository |
+| Module Specifications | What do we intend to build? | The product teams' specifications for each module, starting from 09 Product Catalog |
+| Bill of Materials | What did we actually build with? | The software bill of materials (SBOM) produced with every release |
 
-Each answers a different question, and each is kept separate. The Technical Foundations decide; the Build Standards set the rules that follow from those decisions; the libraries implement them; the specifications say what to build with them; and the bill of materials records what each release of Elevate contains.
+## 3. How the Pieces Fit
 
-## 4. The Structure
-
-**Elevate Build Standards:** the common rules, patterns and practices by which Elevate is built.
-
-| Part | Covers |
+| Layer | What it is |
 |---|---|
-| **Engineering Standards:** how we engineer | Architecture and technology stack; coding conventions; data and interoperability; security and privacy; testing and quality assurance; AI-assisted development; deployment and maintenance; definition of done |
-| **Design System:** how users experience Elevate | Visual identity; layouts and workspaces; UI components; interaction patterns; navigation and workflows; accessibility; localization; responsive and offline behavior |
+| **Technical Foundations** | The foundational architecture and technology decisions |
+| **Common Digital Foundation** | The **Elevate Build Standards** (how we build) and the **Shared Libraries** (what we build with) |
+| **Module Specifications** | What each product team intends to build |
+| **Development** | Engineers and AI agents building modules from the foundation |
+| **Elevate** | One product: Patient Access, Billing and Revenue Cycle; Clinical Operations; Hospital Operations; Financial Management and Accounting. Consistent by design, differentiated by purpose |
+| **Release and SBOM** | What was actually built and delivered |
 
-**Shared Implementation Libraries:** what we build with.
+## 4. 12A Engineering Standards
+
+How we engineer. Maintained by the Technical team.
+
+| Area | Covers |
+|---|---|
+| Architecture and technology stack | The stack, structure and boundaries agreed in 11 Technical Foundations; what the shared foundation owns and what modules may not change |
+| Development | Coding conventions, repositories, branching, review, documentation |
+| Data and interoperability | Use of the data model (10 Data Model), naming, code systems, validation, FHIR exchange |
+| Security and privacy | Sign-in, permissions, audit, encryption, secrets, synthetic test data, meeting Quality and Safety's privacy and safety requirements |
+| AI-assisted engineering | The best practices in 11 Technical Foundations; the standing instructions every agent reads |
+| Quality and testing | What is tested and how; the automatic checks every change must pass |
+| Deployment and maintenance | Packaging, versioning, upgrades, rollback, monitoring, the software bill of materials |
+| Definition of done | What must be true before a change, a module or a release is complete |
+
+## 5. 12B Design System
+
+How users experience Elevate. Maintained by the Product team, through the user experience designer.
+
+| Area | Covers |
+|---|---|
+| Visual language | Colors, type, icons, spacing |
+| UI components | The catalog of approved components, matched one for one in the UI Component Library |
+| Interaction patterns | Forms, searches, confirmations, alerts and errors |
+| Workspaces and navigation | How each persona's workspace is arranged; menus, worklists, moving between patients and tasks |
+| Accessibility | For staff new to computers, low vision, and shared and small screens |
+| Localization | Languages, dates, numbers, currencies, names |
+| Responsive and offline behavior | Phones, tablets and computers; how working offline is shown |
+
+## 6. Shared Libraries
+
+The shared libraries are living code, maintained in the development environment, not documents.
 
 | Library | Contains |
 |---|---|
-| **Engineering Library** | Shared services, programming interfaces, utilities, templates and scaffolding for new modules |
-| **UI Component Library** | Implemented components, layouts, templates and interaction patterns, such as the patient banner, date and dose entry, worklists, alerts and offline indicators |
+| Engineering Library | Shared services, utilities, programming interfaces, frameworks, templates and scaffolding for new modules |
+| UI Component Library | Implemented components, layouts and patterns, such as the patient banner, date and dose entry, worklists, alerts and offline indicators |
 
-**Elevate modules** are built by humans and AI agents from this common foundation: consistent by design, differentiated by purpose. Elevate remains one shared product.
+## 7. Ownership
 
-## 5. Ownership
-
-| Deliverable | Accountable | Collaborating |
+| Deliverable | Accountable | Key contributors |
 |---|---|---|
-| Elevate Build Standards, overall | Technical | Product |
-| Engineering Standards | Technical | Product; Quality and Safety for security and privacy |
-| Design System | Product | Technical |
+| Technical Foundations | Technical | Product; Quality and Safety |
+| Engineering Standards (12A) | Technical | Quality and Safety |
+| Design System (12B) | Product | Technical; Quality and Safety |
+| Privacy and safety requirements | Quality and Safety | Technical; Product |
 | Engineering Library | Technical | Product |
 | UI Component Library | Technical | Product |
+| Module specifications | Product | Technical; Quality and Safety |
+| Release artifacts and SBOM | Technical | Quality and Safety |
 
-Product owns the intended user experience, through the user experience designer. Technical owns its consistent, reusable implementation, through the platform engineers. Quality and Safety sets the safety and privacy rules that the security standards must meet.
+Product owns the intended user experience. Technical owns its consistent, reusable implementation. Quality and Safety sets the privacy and safety requirements every standard must meet.
 
-## 6. Contents to Develop
+## 8. Software Bill of Materials
 
-**Engineering Standards**
+Every release of Elevate has one release-level SBOM covering the whole product. Components may have their own SBOMs, which roll up into the release-level SBOM. It is produced automatically by the release process, in a standard format (SPDX or CycloneDX, chosen in 11 Technical Foundations).
 
-- **Architecture and technology stack:** the stack, structure and boundaries agreed in 11 Technical Foundations; what the shared foundation owns and what modules may not change.
-- **Coding conventions:** languages, naming, structure, comments, error handling.
-- **Data and interoperability:** use of the data model (10 Data Model), naming, code systems, validation, FHIR exchange.
-- **Security and privacy:** sign-in, permissions, audit, encryption, secrets, synthetic test data.
-- **Testing and quality assurance:** what is tested, how, and the automatic checks every change must pass.
-- **AI-assisted development:** the best practices in 11 Technical Foundations, and the standing instructions every agent reads.
-- **Deployment and maintenance:** packaging, versioning, upgrades, rollback, monitoring, the software bill of materials.
-- **Definition of done:** what must be true before a change, a module or a release is complete.
+## 9. How the Standards Are Kept
 
-**Design System**
-
-- **Visual identity:** colors, type, icons, spacing.
-- **Layouts and workspaces:** how each persona's workspace is arranged.
-- **UI components:** the catalog of approved components, matched one for one in the UI Component Library.
-- **Interaction patterns:** forms, searches, confirmations, alerts and errors.
-- **Navigation and workflows:** menus, worklists, moving between patients and tasks.
-- **Accessibility:** for staff new to computers, low vision, shared and small screens.
-- **Localization:** languages, dates, numbers, currencies, names.
-- **Responsive and offline behavior:** phones, tablets and computers; how working offline is shown.
-
-## 7. How the Standards Are Kept
-
-- **In the repository.** The standards, the libraries and the agents' standing instructions live together in the code repository, so that engineers and agents read the same thing.
-- **Changed by review.** A change to a standard or a shared implementation is reviewed like code, by its accountable team, and announced to every engineer.
-- **Enforced by tools where possible.** Automatic checks flag code that bypasses a shared component or breaks a convention.
+- **In the repository.** The standards, the shared libraries and the agents' standing instructions live together in the code repository, so that engineers and agents read the same thing.
+- **Changed by review.** A change to a standard or a shared library is reviewed like code by its accountable team, and announced to every engineer.
+- **Enforced by tools.** Automatic checks flag code that bypasses a shared component or breaks a convention.
 - **Learned once.** When a mistake is found, the fix goes into the standards and the agents' instructions, so that it is not repeated.
 
-## 8. Timeline
+## 10. Timeline
 
 | Due | Deliverable |
 |---|---|
 | January 2027 | Technical foundations agreed (11 Technical Foundations) |
-| March 2027 | First Engineering Standards and Engineering Library, before the build begins |
-| April 2027 | First Design System and UI Component Library, built by the user experience designer and platform engineers |
-| Each release | Standards and libraries updated; software bill of materials produced |
+| March 2027 | First Engineering Standards (12A) and Engineering Library, before the build begins |
+| April 2027 | First Design System (12B) and UI Component Library |
+| Each release | Standards and libraries updated; release-level SBOM produced |
