@@ -85,6 +85,7 @@ function table(rows) {
     : first === "Option" ? [2400, 2700, 2700, TEXT_W - 7800]
     : first === "Field" ? [2600, TEXT_W - 2600]
     : first === "Measure" && n === 2 ? [5400, TEXT_W - 5400]
+    : first === "Question" ? [3900, 2060, 2060, TEXT_W - 8020]
     : first === "Tier" ? [1100, 2300, TEXT_W - 3400]
     : first === "Severity" ? [1100, TEXT_W - 4600, 1600, 1900]
     : first === "Element" ? [2100, TEXT_W - 5700, 1700, 1900]
