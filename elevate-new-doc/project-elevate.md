@@ -352,39 +352,39 @@ These roles continue after go-live as the hospital's Tier 1 support and local go
 
 ### 8.7 Staffing Cost
 
-Each role is based in one of three places. **SunPlus Global** staff are paid by the project. **US-based** and **hospital-based** staff give their time: it costs the project nothing in cash, and its value is shown as donated. The figures come from the Staffing Cost Model spreadsheet. Every pay rate in it is a placeholder for discussion, to be replaced with SunPlus's actual rates.
+Each role is based in one of three places. **SunPlus Global** staff are paid by the project. **US-based** and **hospital-based** staff give their time: it costs the project nothing in cash, and its value is shown as donated. The figures come from the Staffing Cost Model spreadsheet. SunPlus Global staff are costed at $1,000 per FTE per month. The values given to donated time are placeholders for discussion.
 
 <!-- cost:start -->
 **Year 1, December 2026 to December 2027, by where staff are based**
 
 | Based | Average FTE | Cash cost | Donated |
 |---|---|---|---|
-| SunPlus Global | 19.2 | $1,668,000 | – |
+| SunPlus Global | 19.2 | $250,000 | – |
 | US-based | 1.4 | – | $294,000 |
 | Hospital-based | 4.5 | – | $137,000 |
-| **Total** | 25.1 | $1,668,000 | $431,000 |
+| **Total** | 25.1 | $250,000 | $431,000 |
 
 **Year 1 by team**
 
 | By team | Average FTE | Cash cost | Donated |
 |---|---|---|---|
-| Mission | 1.2 | $103,000 | $54,000 |
-| Quality and Safety | 1.0 | $73,000 | $93,000 |
-| Technical | 7.6 | $608,000 | $147,000 |
-| Product | 13.1 | $719,000 | $137,000 |
-| Implementation | 2.3 | $164,000 | – |
-| **Total** | 25.1 | $1,668,000 | $431,000 |
+| Mission | 1.2 | $13,000 | $54,000 |
+| Quality and Safety | 1.0 | $8,000 | $93,000 |
+| Technical | 7.6 | $88,000 | $147,000 |
+| Product | 13.1 | $111,000 | $137,000 |
+| Implementation | 2.3 | $30,000 | – |
+| **Total** | 25.1 | $250,000 | $431,000 |
 
 **Each year from 2028, by where staff are based**
 
 | Based | FTE | Cash cost | Donated |
 |---|---|---|---|
-| SunPlus Global | 27.0 | $2,035,000 | – |
+| SunPlus Global | 27.0 | $324,000 | – |
 | US-based | 1.5 | – | $264,000 |
 | Hospital-based | 1.6 | – | $48,000 |
-| **Total** | 30.1 | $2,035,000 | $312,000 |
+| **Total** | 30.1 | $324,000 | $312,000 |
 
-The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $69,000 in cash in Year 1.
+The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $11,000 in cash in Year 1.
 
 Each hospital going live also gives about 25 FTE-months of its own staff's time, worth about $44,000. For 3 hospitals in the first go-live, that is about $133,000, donated.
 <!-- cost:end -->
@@ -401,13 +401,13 @@ Development covers the work from December 2026 to the first release, and the con
 
 | Element | What drives it | Who bears it | Estimate |
 |---|---|---|---|
-| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $719,000 in Year 1; other costs to be estimated |
-| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $608,000 in Year 1; other costs to be estimated |
-| Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | Staff $73,000 in Year 1; other costs to be estimated |
+| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $111,000 in Year 1; other costs to be estimated |
+| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $88,000 in Year 1; other costs to be estimated |
+| Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | Staff $8,000 in Year 1; other costs to be estimated |
 | Platform and tools | Licenses, development and test environments, hosting during development | SunPlus | To be estimated |
 | Country packs | Number of countries; national codes, reports and forms for each | SunPlus, with partners | To be estimated |
-| Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | Staff $103,000 in Year 1; other costs to be estimated |
-| Implementation and support team (central) | Implementation lead, implementation specialists and central support agents | SunPlus | Staff $164,000 in Year 1; other costs to be estimated |
+| Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | Staff $13,000 in Year 1; other costs to be estimated |
+| Implementation and support team (central) | Implementation lead, implementation specialists and central support agents | SunPlus | Staff $30,000 in Year 1; other costs to be estimated |
 | Contingency | A share of the total held against risk | SunPlus | To be estimated |
 
 ### 9.2 Implementation (per Hospital)
