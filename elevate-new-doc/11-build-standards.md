@@ -253,7 +253,7 @@ How users experience Elevate. Accountable: Product, through the user experience 
 | Visual language | Colors, type, icons, spacing |
 | UI components | The catalog of approved components, matched one for one in the UI Component Library |
 | Interaction patterns | Forms, searches, confirmations, alerts and errors |
-| Workspaces and navigation | How each persona's workspace is arranged; menus, worklists, moving between patients and tasks |
+| Workspaces and navigation | How each persona's workspace is arranged; where people land (section 6.1); menus, worklists, notices, moving between patients and tasks |
 | Accessibility | For staff new to computers, low vision, and shared and small screens |
 | Localization | Languages, numbers, currencies, names; dates and times in local formats, with timestamps shown in the site's time zone and dates shown as stored (section 5.3) |
 | Responsive and offline behavior | Phones, tablets and computers; how working offline is shown |
@@ -268,6 +268,21 @@ How users experience Elevate. Accountable: Product, through the user experience 
 | Which devices, browsers and printers are supported, at what minimum specification? | Recent Chrome, Edge or Firefox; Android tablets; low-cost Windows or Linux computers; thermal printers for labels and receipts; laser printers for reports | | |
 | How is the shared design system built into the code? | A component library in the repository; Storybook to show and test each component; design tokens shared by code and design tools; agent instructions that point to the components | | |
 | Which tool manages translations of the screens? | Weblate (open source); Tolgee (open source); Crowdin (paid); translation files edited in the repository | | |
+
+### 6.1 Where People Land: My Work
+
+A standard set for the Design System, for the team to confirm. Every person lands in their own workspace, never on an empty page or a news page. Clinical staff often sign in mid-task; nothing should stand between them and their first patient.
+
+- **Land on My Work for the role you are signed in as.** It shows your worklist (the patients, tasks or items waiting for you now), anything left unfinished with a way to resume it, and, for ward and shift-based staff, the unit you work in today, remembered from last time and easy to change.
+- **Important hospital notices appear as a strip at the top of My Work** (the notification banner pattern), for example an analyzer down, an outbreak in force or a medicine out of stock. Each is targeted by role or unit, and can be dismissed once read.
+- **General news lives in a Notice board in the menu:** events, chapel times, training and mission stories, with an unread count. It is never in the way of work.
+- **Must-read safety notices use an interruption page,** shown once after sign-in. The person reads and confirms it, and the hospital has a record of who has read it. Used rarely, so that it is not ignored.
+- **People with more than one role** choose the role at sign-in; the last choice is remembered, and each role has its own My Work.
+- **Shared computers:** quick switching brings each person to their own My Work, never the previous user's screen.
+- **Offline:** My Work and the latest notices work offline, marked with when they were last updated.
+- **Different landings for different users:** leaders land on a dashboard of the hospital's day, which is their My Work; patients land on their own home in the patient app (appointments, results, bills); kiosks and wall screens, such as a bed board or a queue display, open straight onto that one screen.
+
+One My Work design serves every persona, differing by configuration, not by code (section 2).
 
 ## 7. Shared Libraries
 
