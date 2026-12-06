@@ -10,7 +10,10 @@ out, lines, i = [], md.split('\n'), 0
 while i < len(lines):
     l = lines[i]
     if l.startswith('!['):
-        out.append(f'<img class="logo" src="data:image/png;base64,{logo}" alt="Project Elevate: A SunPlus initiative">')
+        alt, src = re.match(r'!\[(.*?)\]\((.*?)\)', l).groups()
+        data = base64.b64encode((d / src).read_bytes()).decode()
+        cls = 'logo' if 'logo' in src else 'figure'
+        out.append(f'<img class="{cls}" src="data:image/png;base64,{data}" alt="{html.escape(alt)}">')
     elif l.startswith('### '): out.append(f'<h3>{inline(l[4:])}</h3>')
     elif l.startswith('## '): out.append(f'<h2>{inline(l[3:])}</h2>')
     elif l.startswith('|'):
@@ -29,6 +32,7 @@ while i < len(lines):
 css = """body{margin:0;background:#f6f7f9;color:#1b2430;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px 64px;background:#fff;min-height:100vh}
 .logo{display:block;width:100%;max-width:560px;margin:0 auto 16px}
+.figure{display:block;width:100%;margin:8px auto 24px}
 h2{color:#0b2d55;border-bottom:2px solid #0e7c86;padding-bottom:4px;margin-top:36px}
 h3{color:#0b2d55;margin:20px 0 4px}
 strong{color:#0b2d55}

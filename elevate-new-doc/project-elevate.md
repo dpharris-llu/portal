@@ -1,5 +1,7 @@
 ![Project Elevate: A SunPlus initiative](project-elevate-logo.png)
 
+![Project Elevate architecture: shared institutional intelligence above three functional components, built on a common digital foundation](elevate-architecture.png)
+
 ## 1. Background
 
 ## 2. Spark
