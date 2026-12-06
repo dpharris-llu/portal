@@ -18,7 +18,27 @@ For each question, fill in the **options** considered, with their cost and wheth
 
 **Every answer must work for the hardest case:** a small or regional hospital that is rarely or intermittently connected, with no IT staff. It must keep patients safe and their data private, be one product for every institution, and be supportable by a small central team (main document, section 3; 07 Institutional Readiness).
 
-## 2. Due at the January 2027 Gate
+## 2. AI-Assisted Coding: Best Practices
+
+Elevate will be built by about ten engineers at once, most working with AI agents: six product engineers, two platform engineers, and volunteers from church-affiliated teams. An agent writes code quickly, but it knows only what it is given, and it does not coordinate with other engineers' agents. These practices keep many engineers and their agents building one product. They are the starting point; the Technical team adopts or changes them in question 6.
+
+- **One set of instructions for every agent.** A single file in the repository tells every agent the coding standards, the architecture, the data model, the design system and what never to do. It is changed only by review, like code, and every engineer is told when it changes.
+- **The repository is the source of truth.** Specifications, the decision log and the data model live beside the code, so that agents and engineers read the same thing.
+- **Small tasks, traced end to end.** Each task comes from a product team's specification and is traced to its code, tests and walkthrough. Small changes are easier to review and less likely to collide.
+- **One task, one branch, one working copy.** Engineers and agents working in parallel never share a working copy, and merge only through review.
+- **Clear ownership.** The platform engineers own the shared foundation; each product engineer owns their area. Named code owners must approve changes in their area, and the tools enforce it.
+- **Tests with every change.** An agent writes tests with its code, and the reviewer checks that they test something real.
+- **Automatic checks before a person looks.** Build, tests, type checks, style, and security and license scans run on every change, and a change that fails does not reach review.
+- **A second engineer reviews every change.** The repository is set so that nothing merges without it. Agents never merge.
+- **The engineer is accountable.** Whoever accepts an agent's code answers for it as if they wrote it.
+- **Agents get the least access they need.** No secrets, no production systems, no changes to the pipeline, and synthetic data only, never real patient data.
+- **Safety-relevant changes are flagged.** Changes in safety-relevant areas are labeled automatically and go to Quality and Safety.
+- **Plan for review.** Agents write code faster than people can review it. Review time is planned into every engineer's week.
+- **The same environment for everyone.** Staff and volunteers use the same approved tools and a shared, reproducible working environment.
+- **Learn once, teach every agent.** When a mistake is found, the fix goes into the shared instructions, so that no agent repeats it.
+- **SunPlus owns the code.** The code, its history and the design system are held in an account SunPlus controls, for example on GitHub.
+
+## 3. Due at the January 2027 Gate
 
 **1. Platform and technology stack**
 
@@ -63,55 +83,17 @@ For each question, fill in the **options** considered, with their cost and wheth
 | How is data encrypted, stored and sent, and how do security updates reach rarely connected sites? | | | |
 | Where is each hospital's data held, what leaves the hospital, and how is each country's law met? | | | |
 
-**6. AI-assisted coding with many engineers**
-
-Elevate will be built by about ten engineers at once, most working with AI agents: six product engineers, two platform engineers, and volunteers from church-affiliated teams. An agent writes code quickly, but it knows only what it is given, and it does not coordinate with the agents of other engineers. Without shared foundations, ten engineers and their agents produce ten styles, conflicting changes and code nobody fully understands. These questions set the foundations every engineer and agent works within.
-
-*Shared context: what every agent knows*
+**6. Development practice with AI**
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Where do the standing instructions for every agent live (coding standards, architecture, data model, design system, what never to do), and who maintains them? | | | |
-| How are specifications, the decision log and the data model kept in the repository, so that agents read the same source of truth as engineers? | | | |
-| How are the instructions themselves changed: reviewed like code, and announced to every engineer? | | | |
-
-*Dividing the work*
-
-| Question | Options | Recommendation | Rationale |
-|---|---|---|---|
-| How is work cut into small tasks, each traceable from a product team's specification to code, tests and walkthrough? | | | |
-| How do engineers and their agents work in parallel without overwriting each other: branches, separate working copies, ownership of areas of code? | | | |
-| Which parts of the code may each engineer change? How are the platform engineers' shared foundation and each product team's area protected, for example by named code owners? | | | |
-
-*Review and quality gates*
-
-| Question | Options | Recommendation | Rationale |
-|---|---|---|---|
-| How is "every change reviewed by a second engineer" enforced by the tools, not by habit? | | | |
-| What must pass automatically before a person reviews: build, tests, type checks, style, security and license scans? | | | |
-| Are tests written with every change, and how is a test written by an agent checked to be meaningful? | | | |
-| How large may a change be before it must be split, so that a reviewer can understand it? | | | |
-| With agents producing code faster than people can review it, how is review time planned so that it does not become the bottleneck? | | | |
-
-*Safety, security and accountability*
-
-| Question | Options | Recommendation | Rationale |
-|---|---|---|---|
-| How are safety-relevant changes recognized and sent to Quality and Safety: by label, by area of code, or by the agent flagging them? | | | |
-| What may an agent do on its own (run tests, open a pull request), and what never (merge, change the pipeline, touch secrets or production)? | | | |
-| How are secrets, real patient data and outside code kept away from agents? Synthetic data only. | | | |
-| Who is accountable for code an agent wrote: the engineer who accepted it? | | | |
-
-*Tools, environment and cost*
-
-| Question | Options | Recommendation | Rationale |
-|---|---|---|---|
+| Adopt, change or add to the best practices in section 2? | | | |
 | Which AI coding tools are approved, at what cost per engineer, and do volunteers use the same tools? | | | |
-| How does every engineer get the same working environment, so that code that works for one works for all? | | | |
-| Where are the code and design system held (for example GitHub), so that SunPlus owns and controls them? | | | |
-| How is a new engineer, or a volunteer, brought up to speed in their first week? | | | |
+| How is every change reviewed by a second engineer, and safety-relevant changes flagged to Quality and Safety? | | | |
+| How do product teams' specifications become code, tests and walkthroughs? | | | |
+| Where are the code and design system held, so that SunPlus controls them? | | | |
 
-## 3. Due in March 2027
+## 4. Due in March 2027
 
 **7. Connections**
 
@@ -138,7 +120,7 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 | How often is Elevate released, and for how long are older releases supported? | | | |
 | How do upgrades reach rarely connected hospitals, and how are they rolled back? | | | |
 
-## 4. Due in June 2027
+## 5. Due in June 2027
 
 **10. Operations and performance**
 
@@ -154,7 +136,7 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 |---|---|---|---|
 | Does the first release include any AI services for users? If so, which, where do they run, and how does a person check their output? | | | |
 
-## 5. Sign-off
+## 6. Sign-off
 
 | Role | Decision | Date | Notes |
 |---|---|---|---|
