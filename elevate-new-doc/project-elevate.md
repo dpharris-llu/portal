@@ -112,7 +112,7 @@ There are two levels of go-live. The **release** go-live is decided by all five 
 <!-- page break -->
 ## 6. Decisions and Timelines
 
-The high-level plan runs from December 2026 to the first go-lives in January 2028. Mission and the technical foundations are settled first, by the end of January 2027. Quality and Safety starts in January. Product starts in late January, with product area owners named early, and ramps up in February. Implementation begins no earlier than July 2027, with the first go-lives in January 2028.
+The high-level plan runs from December 2026 to the first go-lives in January 2028. Mission and the technical foundations are settled first, by the end of January 2027. Quality and Safety starts in January. Product starts in late January, with product owners named early, and ramps up in February. Implementation begins no earlier than July 2027, with the first go-lives in January 2028.
 
 <!-- gantt -->
 | Workstream | Dec | Jan | Feb | Mar | Apr | May | Jun | Jul 2027 to Jan 2028 |
@@ -134,7 +134,7 @@ The high-level plan runs from December 2026 to the first go-lives in January 202
 | Safety review of requirements | | | | | = | = | = | = Continues |
 | Release safety clearance | | | | | | | | = November to December |
 | **Product** | | | | | | | | |
-| Product area owners named | | - | | | | | | |
+| Product owners named | | - | | | | | | |
 | Product team starts, then ramps up | | - | = | | | | | |
 | First-release requirements and catalog | | | - | = | = | = | = | |
 | First-release scope agreed | | | | | | | ◆ | |
@@ -180,11 +180,12 @@ The technical foundations are agreed by the end of January 2027. Detailed archit
 
 ### 6.4 Product
 
-Product area owners are named in January 2027. The product team starts in late January and ramps up in February, and the scope of the first release is agreed by June.
+Product owners are named in January 2027. The product teams start in late January and ramp up in February, and the scope of the first release is agreed by June. A product area moves forward only when it has a product team: a product owner and committed subject matter experts (section 8.3).
 
-**Go/No-Go:** The Product lead decides with the product area owners when the first-release scope is agreed in June, and at release.
+**Go/No-Go:** The Product lead decides with the product owners when the first-release scope is agreed in June, and at release.
 
-- **Go** in June when every product area has an owner, and the capabilities for the first-release personas are written, agreed and prioritized.
+- **Go** for a product area to start only when its product team is in place: a product owner, paid or committed by a hospital, and its core subject matter experts, with their time agreed in writing with their hospitals.
+- **Go** in June when every product area in the first release has its product team, and the capabilities for the first-release personas are written, agreed and prioritized.
 - **Go** at release when those capabilities are complete, users have tested them in their own work, and any known gap has an agreed workaround.
 - **No-go** when a first-release persona cannot do essential work, with the missing capabilities named.
 
@@ -278,27 +279,57 @@ The project lead runs the plan, the decision log and communication for Mission. 
 | Infrastructure and security engineer | Technical | 1 | Full time | February 2027 |
 | Test engineers | Technical | 1, rising to 2 | Full time | March 2027; second from July |
 | User experience designer | Product | 1 | Full time | February 2027 |
-| Product analysts | Product | 2 | Full time | February 2027 |
+| Product owners, one for each product team (section 8.3) | Product | Up to 8 | Full time, paid, unless a hospital commits one | Named in January; from February 2027 |
 | Privacy officer | Quality and Safety | 1 | Part time | January 2027 |
 | Implementation specialists: configuration, data migration and training | Implementation | 2 to 4 | Full time | July 2027 |
 | Central support agents (Tier 2) | Implementation | 2 at first, then in proportion to sites | Full time | November 2027 |
 
 Engineers take turns on Tier 3 support once the first hospitals are live. The number of implementation specialists depends on how many hospitals go live at once.
 
-### 8.3 Contributed by Institutions
+### 8.3 Product Teams
+
+A product area moves forward only when it has a product team: a product owner and a team of subject matter experts (SMEs) from the hospitals. Without a product team, its modules wait.
+
+The product owner is either paid by SunPlus, or an SME whom a hospital commits to the role. A hospital that commits a product owner agrees in writing to release them for at least half their time, and their time is donated. Each product team is costed either way in the Staffing Cost Model.
+
+The first release has eight product teams, built around the first roll-out personas. One product owner may lead two small teams if the product lead agrees.
+
+| Product team | Product areas | Subject matter experts drawn from |
+|---|---|---|
+| Patient Access and Revenue Cycle | Patient access and records; revenue cycle | Health records officer, registration clerk, cashier or billing clerk, insurance claims officer |
+| Outpatient and Emergency Care | Clinical record; ambulatory care; emergency care | Outpatient clinician, outpatient nurse, triage nurse, emergency clinical officer |
+| Inpatient Care | Inpatient care; whole-person care | Physician, ward nurse or nurse in charge, pediatric ward nurse, chaplain |
+| Maternal and Child Health | Maternal and child health | Labor ward midwife, antenatal and postnatal nurse-midwife, child health nurse |
+| Surgery and Anesthesia | Perioperative care | Surgeon, anesthesiologist or nurse anesthetist, theater nurse in charge, recovery room nurse |
+| Diagnostics and Pharmacy | Diagnostics; pharmacy | Laboratory technologist, pharmacist, pharmacy technician |
+| Hospital Operations | Supply chain; quality and patient safety; governance, risk and compliance | Storekeeper, matron, hospital administrator, clinical safety lead |
+| Financial Management and Accounting | Finance | Accountant, finance director |
+
+Each product team asks for the following time:
+
+| Role | Number per team | Time | Required or requested |
+|---|---|---|---|
+| Product owner | 1 | Full time if paid; at least half time if committed by a hospital. From February 2027 | Required |
+| Core SMEs | 2 | One day a week (0.2 FTE), February to December 2027; half a day a week after the first release | Required: a team cannot start without them |
+| Reviewing SMEs | 2 or more | Half a day every two weeks (0.05 FTE) | Requested |
+
+Core SMEs describe the work, review every requirement in their area, and lead user testing from September. Reviewing SMEs check requirements from a second hospital or setting. Every SME's time is agreed in writing with their hospital before the team starts.
+
+### 8.4 Contributed by Institutions
 
 Many of the people Project Elevate needs work in the church's hospitals. Their time is a real contribution, and a real cost to their hospitals.
 
 | Role | Number | Time | From |
 |---|---|---|---|
-| Product area owners | One for each product area in the first release | A day or two a week | January 2027 |
-| Domain experts and clinical reviewers: clinicians, nurses, midwives, pharmacists, laboratory, finance and records staff | As needed for each area | Scheduled reviews | February 2027 |
+| Subject matter experts | Four or more for each product team (section 8.3) | One day a week, or half a day every two weeks | February 2027 |
+| Clinical reviewers for safety | About five | Scheduled reviews | February 2027 |
 | Users who test the system in their own work | Several for each first-release persona | Scheduled test sessions | September 2027 |
 | Country partners for national codes, reports and forms | One for each country | As needed | April 2027 |
+| Church-affiliated software engineers | About two | Half time | February 2027 |
 
-Each contribution is agreed with the contributor's hospital in advance, with the time released for it written down.
+Each contribution is agreed with the contributor's institution in advance, with the time released for it written down.
 
-### 8.4 Each Hospital Going Live
+### 8.5 Each Hospital Going Live
 
 | Role | Number | Time | From |
 |---|---|---|---|
@@ -310,20 +341,59 @@ Each contribution is agreed with the contributor's hospital in advance, with the
 
 These roles continue after go-live as the hospital's Tier 1 support and local governance (section 7.5).
 
-### 8.5 Summary by Phase
+### 8.6 Summary by Phase
 
-| Phase | Central team | From institutions |
+| Phase | Central team (paid) | From institutions |
 |---|---|---|
-| December 2026 to January 2027: foundations | About 4 to 6 people: steering committee, project, technical, product and Quality and Safety leads, and 1 to 2 engineers | Steering committee members' time |
-| February to June 2027: requirements and build | About 13 to 16 | Product area owners, domain experts and clinical reviewers |
-| July to December 2027: build, release and preparation | About 17 to 22, with implementation specialists and support agents | Area owners, testers, country partners and the first hospitals' local teams |
-| From January 2028: go-live and support | Implementation and support grow with the number of hospitals; engineering continues | Each hospital's local team |
+| December 2026 to January 2027: foundations | About 4 to 6 people: project, technical, product and Quality and Safety leads, and 1 to 2 engineers | Steering committee members' time |
+| February to June 2027: requirements and build | About 19 to 21, if all eight product owners are paid | Subject matter experts, clinical reviewers and church-affiliated engineers |
+| July to December 2027: build, release and preparation | About 25 to 27, with implementation specialists and support agents | Subject matter experts, testers, country partners and the first hospitals' local teams |
+| From January 2028: go-live and support | About 27; implementation and support grow with the number of hospitals | Each hospital's local team; core SMEs half a day a week |
+
+### 8.7 Staffing Cost
+
+Each role is based in one of three places. **SunPlus Global** staff are paid by the project. **US-based** and **hospital-based** staff give their time: it costs the project nothing in cash, and its value is shown as donated. The figures come from the Staffing Cost Model spreadsheet. Every pay rate in it is a placeholder for discussion, to be replaced with SunPlus's actual rates.
+
+<!-- cost:start -->
+**Year 1, December 2026 to December 2027, by where staff are based**
+
+| Based | Average FTE | Cash cost | Donated |
+|---|---|---|---|
+| SunPlus Global | 19.2 | $1,668,000 | – |
+| US-based | 1.4 | – | $294,000 |
+| Hospital-based | 4.5 | – | $137,000 |
+| **Total** | 25.1 | $1,668,000 | $431,000 |
+
+**Year 1 by team**
+
+| By team | Average FTE | Cash cost | Donated |
+|---|---|---|---|
+| Mission | 1.2 | $103,000 | $54,000 |
+| Quality and Safety | 1.0 | $73,000 | $93,000 |
+| Technical | 7.6 | $608,000 | $147,000 |
+| Product | 13.1 | $719,000 | $137,000 |
+| Implementation | 2.3 | $164,000 | – |
+| **Total** | 25.1 | $1,668,000 | $431,000 |
+
+**Each year from 2028, by where staff are based**
+
+| Based | FTE | Cash cost | Donated |
+|---|---|---|---|
+| SunPlus Global | 27.0 | $2,035,000 | – |
+| US-based | 1.5 | – | $264,000 |
+| Hospital-based | 1.6 | – | $48,000 |
+| **Total** | 30.1 | $2,035,000 | $312,000 |
+
+The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $69,000 in cash in Year 1.
+
+Each hospital going live also gives about 25 FTE-months of its own staff's time, worth about $44,000. For 3 hospitals in the first go-live, that is about $133,000, donated.
+<!-- cost:end -->
 
 ## 9. Cost
 
 While Project Elevate is sponsored and supported by SunPlus and the General Conference, it is anticipated that other church entities, such as Adventist Health International, will continue to fund parts of this initiative, as they have in the past.
 
-The amounts in this section are still to be estimated. The largest driver of cost is staffing, set out in section 8. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
+Staffing, the largest cost, is estimated in section 8.7. The other amounts in this section are still to be estimated. This section lists every cost element, what drives it and who bears it, so that the estimates can be prepared on one basis and reviewed by Mission. The estimates will be part of the Project Plan.
 
 ### 9.1 Development
 
@@ -331,12 +401,13 @@ Development covers the work from December 2026 to the first release, and the con
 
 | Element | What drives it | Who bears it | Estimate |
 |---|---|---|---|
-| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | To be estimated |
-| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | To be estimated |
-| Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | To be estimated |
+| Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $719,000 in Year 1; other costs to be estimated |
+| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $608,000 in Year 1; other costs to be estimated |
+| Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | Staff $73,000 in Year 1; other costs to be estimated |
 | Platform and tools | Licenses, development and test environments, hosting during development | SunPlus | To be estimated |
 | Country packs | Number of countries; national codes, reports and forms for each | SunPlus, with partners | To be estimated |
-| Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | To be estimated |
+| Project leadership and governance | Team leads, steering committee, travel and meetings | SunPlus | Staff $103,000 in Year 1; other costs to be estimated |
+| Implementation and support team (central) | Implementation lead, implementation specialists and central support agents | SunPlus | Staff $164,000 in Year 1; other costs to be estimated |
 | Contingency | A share of the total held against risk | SunPlus | To be estimated |
 
 ### 9.2 Implementation (per Hospital)
@@ -396,8 +467,8 @@ The risks below are those that could stop Project Elevate or seriously delay it.
 | Risk | Response | Owner |
 |---|---|---|
 | **Funding** is late, partial, or does not continue after the first release | Agree the 2027 investment before the January gate. Agree a funding plan with partners by June. Agree how maintenance is paid for before the first go-live | Mission |
-| **Key roles** are not filled in time: team leads, engineers, product area owners | Appoint leads in December and January, with deputies and interim approvers. Start with a small core team and draw on church-affiliated software teams | Mission |
-| **Institutions cannot release staff time** for product area owners, reviewers and testers | Agree each contribution in writing with the hospital, name backups, and recognize contributions in the funding plan | Mission |
+| **Key roles** are not filled in time: team leads, engineers, product owners | Appoint leads in December and January, with deputies and interim approvers. Start with a small core team and draw on church-affiliated software teams | Mission |
+| **Institutions cannot release staff time** for subject matter experts, reviewers and testers | Agree each contribution in writing with the hospital, name backups, and recognize contributions in the funding plan | Mission |
 | **Scope grows** faster than the team can build | Hold the first release to the first roll-out personas. Everything else goes on the roadmap, through the Product team | Product |
 | **Patient harm or a privacy breach** caused by the system | Safety baseline and hazard log from March. Release and site safety clearance. Power to suspend a function at once | Quality and Safety |
 | **Offline working** is harder than expected | Prove the offline approach in the first months, before building on it | Technical |
@@ -452,3 +523,4 @@ The following documents support this one. Each is maintained by the team that ow
 | Governance | How the five teams make, record and escalate decisions: forums, the decision log, approvals in proportion to risk, emergencies and deputies | Mission | Draft |
 | Principles | The four commitments and the design principles against which every design decision is tested | Mission | Draft |
 | Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |
+| Staffing Cost Model (spreadsheet) | Every role, where it is based, its FTE and its cost: paid by SunPlus Global, or donated by US-based and hospital-based staff | Mission | Draft |

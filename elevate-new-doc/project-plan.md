@@ -15,7 +15,7 @@ Section 6 of the main document is the high-level plan. This document expands it:
 | Date | Milestone | Decided by |
 |---|---|---|
 | December 2026 | Steering committee decision meetings begin; project lead and technical lead in place | Mission |
-| January 2027 | Quality and Safety lead, product lead and product area owners named | Mission |
+| January 2027 | Quality and Safety lead, product lead and product owners named | Mission |
 | End of January 2027 | **Gate 1:** Mission and technical foundations agreed | Mission, Technical |
 | March 2027 | **Gate 2:** Safety baseline agreed | Quality and Safety |
 | April 2027 | Implementation lead appointed; first sites invited to readiness assessment | Mission, Implementation |
@@ -45,7 +45,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 | Month | Activities |
 |---|---|
 | December 2026 | Steering committee decision meetings. Confirm the givens. Appoint the project lead and technical lead. Draft the principles and scope. Approach candidate institutions and funders |
-| January 2027 | Agree purpose, principles and scope. Confirm participating institutions and the investment. Appoint the Quality and Safety lead and the product lead. Name product area owners. Gate 1 |
+| January 2027 | Agree purpose, principles and scope. Confirm participating institutions and the investment. Appoint the Quality and Safety lead and the product lead. Name product owners and form product teams. Gate 1 |
 | February to June 2027 | Quarterly steering committee. Agree contributions of staff time with institutions. Prepare the cost estimates and funding plan. Appoint the implementation lead. Approve the first sites |
 | July to December 2027 | Confirm funding for implementation and support. Agree support agreements with the first hospitals. Gate 4 |
 | January 2028 | Gate 5 at the first hospitals. Review the first year and plan the next |
@@ -193,9 +193,9 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Month | Activities |
 |---|---|
-| January 2027 | Appoint the product lead. Name a product area owner for each product area. Agree how requirements are written and approved |
+| January 2027 | Appoint the product lead. Name a product owner for each product team, paid or committed by a hospital. Secure written commitments for the core SMEs. Agree how requirements are written and approved |
 | February 2027 | Product team starts and ramps up. Review the Product Catalog and the Personas. Agree the first-release personas |
-| March to June 2027 | Write the first-release requirements with area owners and domain experts. Prioritize. Gate 3 |
+| March to June 2027 | Write the first-release requirements with the product teams. Prioritize. Gate 3 |
 | July to August 2027 | Refine requirements with Technical as the build proceeds. Prepare the country pack content for the first countries |
 | September to November 2027 | User testing in the users' own work. Agree workarounds for known gaps |
 | November to December 2027 | Product readiness. Gate 4 |
@@ -212,7 +212,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Due | Deliverable |
 |---|---|
-| January 2027 | Product area owners named |
+| January 2027 | Product owners named; core SME commitments signed |
 | February 2027 | First-release personas agreed |
 | June 2027 | First-release requirements, written, agreed and prioritized |
 | June 2027 | Product Catalog updated with applicability and priorities |
@@ -222,7 +222,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 **Depends on**
 
 - Mission: the scope, by January.
-- Institutions: area owners and domain experts released to the work.
+- Institutions: SMEs, and any product owners they commit, released to the work.
 - Quality and Safety: review of requirements as they are written.
 - Technical: feasibility and estimates for requirements.
 
@@ -230,11 +230,11 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Risk | Response |
 |---|---|
-| Area owners lack time | Agree time with their hospitals in advance; product analysts support them |
+| A product team cannot be formed, or SMEs lack time | No product area starts without its product team. Agree time with hospitals in writing, with backup SMEs |
 | Requirements grow beyond the first release | Hold to the first-release personas; everything else goes on the roadmap |
 | Users are not available for testing | Schedule user testing with the first hospitals by June |
 
-**Staffing.** Product lead, full time from January 2027; product analysts; user experience designer; product area owners and domain experts from the institutions.
+**Staffing.** Product lead, full time from January 2027; eight product teams, each a product owner (paid or committed by a hospital) with two core and two reviewing SMEs; user experience designer.
 
 <!-- page break -->
 ## 8. Implementation

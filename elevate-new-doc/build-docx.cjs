@@ -78,6 +78,9 @@ function table(rows) {
     : first === "Commitment" ? [2600, TEXT_W - 2600]
     : first === "Area" ? [2600, 900, TEXT_W - 3500]
     : first === "Table" ? [3600, 2600, TEXT_W - 6200]
+    : first === "Based" ? [3000, 2000, 2540, 2540]
+    : first === "By team" ? [3000, 2000, 2540, 2540]
+    : first === "Product team" ? [2700, 3000, TEXT_W - 5700]
     : first === "Tier" ? [1100, 2300, TEXT_W - 3400]
     : first === "Severity" ? [1100, TEXT_W - 4600, 1600, 1900]
     : first === "Element" ? [2100, TEXT_W - 5700, 1700, 1900]
@@ -173,6 +176,8 @@ for (let i = 0; i < md.length; i++) {
     i--;
     children.push(table(rows));
     children.push(new Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
+  } else if (/^<!--.*-->$/.test(l.trim())) {
+    // other comments are markers for generated content; skip them
   } else if (l.startsWith("- ")) {
     children.push(bullet(l.slice(2)));
   } else if (/^\*\*[^*]+\*\*$/.test(l.trim())) {
@@ -180,8 +185,8 @@ for (let i = 0; i < md.length; i++) {
   } else if (l.startsWith("*First roll-out personas:*")) {
     children.push(new Paragraph({ style: "PersonaList", children: runs(l) }));
   } else {
-    const nextLine = md.slice(i + 1).find(x => x.trim() !== "") || "";
-    children.push(new Paragraph({ style: "Normal", keepNext: nextLine.startsWith("|"), children: runs(l) }));
+    const nextLine = md.slice(i + 1).find(x => x.trim() !== "" && !/^<!--.*-->$/.test(x.trim())) || "";
+    children.push(new Paragraph({ style: "Normal", keepNext: nextLine.startsWith("|") || /^\*\*[^*]+\*\*$/.test(nextLine.trim()), children: runs(l) }));
   }
 }
 
