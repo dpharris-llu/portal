@@ -12,6 +12,16 @@ The most consistent model to date has come from the SunPlus arm of the General C
 
 ## 2. Spark
 
+For the past couple of years, organizations around the world have begun taking advantage of the power of artificial intelligence to do AI-assisted coding.
+
+AI-assisted coding differs from vibe coding in that it is a disciplined practice that automates various aspects of the DevOps pipeline. That means that developers can focus on business operations and needs, and let their AI agents assist them with repetitive technical tasks.
+
+For the latter part of this year, the SunPlus software developers, along with many other church-affiliated software engineers, have begun to explore and exploit the power of AI-assisted coding.
+
+In December 2026, many of us put our heads together and decided that the time has come to take on the significant task of developing a church-owned hospital information ecosystem.
+
+Project Elevate was born.
+
 ## 3. Project
 
 ## 4. Scope
