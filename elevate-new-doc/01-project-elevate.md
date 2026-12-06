@@ -174,7 +174,7 @@ The technical foundations are agreed by the end of January 2027. Detailed archit
 
 **Go/No-Go:** The Technical lead decides when the technical foundations are agreed in January, and at release.
 
-- **Go** in January when the development environment, platform, offline approach, data standard, deployment model and security baseline are agreed and written down.
+- **Go** in January when the development environment, platform, offline approach, data standard, deployment model and security baseline are agreed and written down (11 Elevate Build Standards).
 - **Go** at release when the system has passed testing for performance, security, offline work, backup and recovery, with no critical defects open, and it can be installed and supported at the first sites.
 - **No-go** when any of these is not met, with the defects or gaps listed.
 
@@ -534,5 +534,4 @@ The following documents support this one. Each is maintained by the team that ow
 | 08 Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
 | 09 Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
 | 10 Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |
-| 11 Technical Foundations | Template for the Technical team: the questions to answer about platform, deployment, offline working, data, security and development practice by the January gate, and the rest by June | Technical | Template |
-| 12 Elevate Build Standards | The Elevate Build Principles, and the rules and patterns by which Elevate is built: 12A Engineering Standards and 12B Design System, with the shared libraries that implement them | Technical, with Product | Outline |
+| 11 Elevate Build Standards | The Elevate Build Principles and the rules and patterns by which Elevate is built: Engineering Standards and the Design System, each starting from the technology decisions that set it, with the shared libraries that implement them | Technical, with Product | Template |

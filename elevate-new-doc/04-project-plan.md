@@ -162,9 +162,9 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 
 | Due | Deliverable |
 |---|---|
-| January 2027 | Technical foundations, written and agreed |
+| January 2027 | Technical foundation decisions, agreed and recorded (11 Elevate Build Standards) |
 | March 2027 | Development, test and release pipeline in use |
-| March 2027 | First Engineering Standards and Engineering Library (12 Elevate Build Standards) |
+| March 2027 | Engineering Standards and first Engineering Library (11 Elevate Build Standards) |
 | April 2027 | First UI Component Library, with Product's Design System |
 | June 2027 | Detailed architecture for the first release |
 | November 2027 | First release, tested |
