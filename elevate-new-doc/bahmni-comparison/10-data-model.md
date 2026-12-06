@@ -13,7 +13,6 @@
 - **Units live in the dictionary, not the row.** OpenMRS stores a numeric result's unit once, on `concept_numeric.units`, not on each `obs`. OpenELIS stores result values as text. Elevate stores the unit on each value. Elevate's approach is safer when units change.
 - **Times are local datetimes with no zone.** OpenMRS columns are `datetime` with no time zone. The Docker setup sets the server to UTC. Elevate's UTC-plus-site-zone rule is stricter. Odoo even stores a batch expiry as a datetime, not a plain date.
 - **Lessons for Elevate.** Load CIEL (Bahmni ships it) into `code_system` and `concept_map`. Keep a flexible "observation plus form" path for content that has no typed table. Consider program workflow states, cohorts, form versions, and an outbound event feed. Avoid Bahmni's multi-database joins and float money.
-- **Main risk.** Migrating from Bahmni means turning concept-coded observations into typed tables. That mapping is per site, because each site configures its own concepts and forms.
 
 ## 2. Approach compared
 
@@ -219,7 +218,7 @@ Coverage means: Equivalent (most tables have a close Bahmni table), Partial (som
 | `surgical_block`, `surgical_appointment` [ot] | Theater sessions and cases | Yes. Elevate has no theater schedule. |
 | `ipd_schedule`, `ipd_slot` [ipd] | Medication administration schedule for inpatients | Yes. Elevate has `medication_administration` but no planned schedule. |
 | `bahmni_config`, `bahmni_config_version` [bc] | App configuration with diffs | Covered by `setting_value`. |
-| `import_status` [bc] | Bulk CSV import runs and errors | Yes, for data migration. |
+| `import_status` [bc] | Bulk CSV import runs and errors | Yes, for importing a hospital's existing records from paper or its previous system. |
 | `notification_alert`, `notification_template` [core] | In-app staff alerts | Covered by `notification`. |
 | `hl7_in_queue`, `hl7_in_error`, `hl7_in_archive` [core] | HL7 v2 inbound queue | Covered by `exchange_message`. |
 | OpenELIS `worksheets`, `worksheet_*`, `analyzer`, `analyzer_results`, `analyzer_test_map`, `test_reflex`, `panel`, `qc`, `qc_analytes`, `method`, `test_section` [elis] | Lab bench work, analyzers, reflex tests, panels, lab QC | Yes, if Elevate builds its own lab. Otherwise leave to a LIS. |
