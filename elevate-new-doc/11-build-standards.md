@@ -150,6 +150,7 @@ Use of the data model (10 Data Model), naming, code systems, validation and exch
 | Confirm or change the draft: Elevate's own tables for storage, FHIR R4 for exchange (10 Data Model). | | | |
 | Answer the data model's open questions, in its section 24. | | | |
 | Which code systems for diagnoses, tests and medicines, supplied how by each country pack? | | | |
+| How are dates and times stored, calculated and shown? | Timestamps in UTC; dates as plain dates | **Timestamps** (when something happened or is booked for a set time): stored in UTC, and shown in the time zone of the site where the event happened, labeled when it differs from the viewer's. Intervals such as "every 4 hours" are calculated in UTC. **Dates** (birth, expected delivery, a follow-up or vaccination due, an appointment day): stored as plain dates with no time zone, and never converted. **Estimated dates**, such as "about 1980", are stored and marked as estimated | A timestamp means one moment everywhere. A date such as a birthday is the same day everywhere: converting it through UTC can move it by a day. The site's local time is the clinical truth for whoever reviews the record |
 
 *Configuration: March 2027*
 
@@ -252,7 +253,7 @@ How users experience Elevate. Accountable: Product, through the user experience 
 | Interaction patterns | Forms, searches, confirmations, alerts and errors |
 | Workspaces and navigation | How each persona's workspace is arranged; menus, worklists, moving between patients and tasks |
 | Accessibility | For staff new to computers, low vision, and shared and small screens |
-| Localization | Languages, dates, numbers, currencies, names |
+| Localization | Languages, numbers, currencies, names; dates and times in local formats, with timestamps shown in the site's time zone and dates shown as stored (section 5.3) |
 | Responsive and offline behavior | Phones, tablets and computers; how working offline is shown |
 
 *April 2027*
