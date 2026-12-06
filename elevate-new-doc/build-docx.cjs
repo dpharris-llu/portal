@@ -78,6 +78,7 @@ function table(rows) {
     : first === "Commitment" ? [2600, TEXT_W - 2600]
     : first === "Area" ? [2600, 900, TEXT_W - 3500]
     : first === "Table" ? [3600, 2600, TEXT_W - 6200]
+    : first === "Based" && n === 3 ? [3600, 2400, TEXT_W - 6000]
     : first === "Based" ? [3000, 2000, 2540, 2540]
     : first === "By team" ? [3000, 2000, 2540, 2540]
     : first === "Product team" ? [2700, 3000, TEXT_W - 5700]

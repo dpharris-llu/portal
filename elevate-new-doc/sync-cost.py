@@ -39,32 +39,36 @@ def fte(v):
 
 
 out = []
+by_base = block("Year 1 (December 2026 to December 2027) by where staff are based")
 out.append("**Year 1, December 2026 to December 2027, by where staff are based**")
 out.append("")
-out.append("| Based | Average FTE | Cash cost | Donated |")
-out.append("|---|---|---|---|")
-for r in block("Year 1 (December 2026 to December 2027) by where staff are based"):
-    name = f"**{r[0]}**" if r[0] == "Total" else r[0]
-    out.append(f"| {name} | {fte(r[1])} | {usd(r[3])} | {usd(r[4])} |")
+out.append("| Based | Average FTE | Cash cost |")
+out.append("|---|---|---|")
+for r in by_base:
+    if r[0] == "Total":
+        out.append(f"| **Total** | {fte(r[1])} | {usd(r[2])} |")
+    else:
+        out.append(f"| {r[0]} | {fte(r[1])} | {usd(r[2]) if r[0] == 'SunPlus Global' else 'Donated'} |")
 out.append("")
 out.append("**Year 1 by team**")
 out.append("")
-out.append("| By team | Average FTE | Cash cost | Donated |")
+out.append("| By team | Paid FTE | Donated FTE | Cash cost |")
 out.append("|---|---|---|---|")
 for r in block("Year 1 by team"):
-    name = f"**{r[0]}**" if r[0] == "Total" else r[0]
-    out.append(f"| {name} | {fte(r[1])} | {usd(r[3])} | {usd(r[4])} |")
+    name = "**Total**" if r[0] == "Total" else r[0]
+    out.append(f"| {name} | {fte(r[1])} | {fte(r[2])} | {usd(r[3])} |")
 out.append("")
 out.append("**Each year from 2028, by where staff are based**")
 out.append("")
-out.append("| Based | FTE | Cash cost | Donated |")
-out.append("|---|---|---|---|")
+out.append("| Based | FTE | Cash cost per year |")
+out.append("|---|---|---|")
 for r in block("Run rate from 2028 (per year) by where staff are based"):
-    name = f"**{r[0]}**" if r[0] == "Total" else r[0]
-    out.append(f"| {name} | {fte(r[1])} | {usd(r[3])} | {usd(r[4])} |")
+    if r[0] == "Total":
+        out.append(f"| **Total** | {fte(r[1])} | {usd(r[2])} |")
+    else:
+        out.append(f"| {r[0]} | {fte(r[1])} | {usd(r[2]) if r[0] == 'SunPlus Global' else 'Donated'} |")
 out.append("")
 
-# Product owner saving, and per-hospital time
 po = [r for r in y1.iter_rows(min_row=5, values_only=True) if r[1] and str(r[1]).startswith("Product owner:")]
 po_paid = [r for r in po if r[3] == "SunPlus Global"]
 one = po_paid[0][12] if po_paid else 0
@@ -73,12 +77,13 @@ allh = [r for r in ph.iter_rows(values_only=True) if r[0] == "All first go-live 
 n_h = ph["D3"].value
 out.append(
     f"The cash cost assumes {len(po_paid)} of the {len(po)} product owners are paid by SunPlus. "
-    f"Each product owner a hospital commits instead saves about {usd(one)} in cash in Year 1."
+    f"Each product owner a hospital commits instead saves about {usd(one)} in cash in Year 1, "
+    f"and adds to the donated time."
 )
 out.append("")
 out.append(
-    f"Each hospital going live also gives about {per[5]:.0f} FTE-months of its own staff's time, "
-    f"worth about {usd(per[9])}. For {n_h} hospitals in the first go-live, that is about {usd(allh[9])}, donated."
+    f"Each hospital going live also gives about {per[5]:.0f} FTE-months of its own staff's time: "
+    f"about {allh[5]:.0f} FTE-months for {n_h} hospitals in the first go-live."
 )
 
 p = D / "project-elevate.md"
@@ -88,7 +93,7 @@ i, j = s.index(a) + len(a), s.index(b)
 s = s[:i] + "\n" + "\n".join(out) + "\n" + s[j:]
 # Staff cost in the 9.1 Development table, by team
 import re
-team = {r[0]: r[3] for r in block("Year 1 by team")}
+team = {r[0]: r[3] for r in block("Year 1 by team")}  # cash cost column
 fill = {
     "Product and clinical design": "Product",
     "Engineering": "Technical",

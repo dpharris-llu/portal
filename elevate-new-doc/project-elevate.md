@@ -352,41 +352,41 @@ These roles continue after go-live as the hospital's Tier 1 support and local go
 
 ### 8.7 Staffing Cost
 
-Each role is based in one of three places. **SunPlus Global** staff are paid by the project. **US-based** and **hospital-based** staff give their time: it costs the project nothing in cash, and its value is shown as donated. The figures come from the Staffing Cost Model spreadsheet. SunPlus Global staff are costed at $1,000 per FTE per month. The values given to donated time are placeholders for discussion.
+Each role is based in one of three places. **SunPlus Global** staff are paid by the project, at $1,000 per FTE per month. **US-based** and **hospital-based** staff give their time: it costs the project nothing in cash, and it is counted in FTE, without a dollar value. The figures come from the Staffing Cost Model spreadsheet.
 
 <!-- cost:start -->
 **Year 1, December 2026 to December 2027, by where staff are based**
 
-| Based | Average FTE | Cash cost | Donated |
-|---|---|---|---|
-| SunPlus Global | 19.2 | $250,000 | – |
-| US-based | 1.4 | – | $294,000 |
-| Hospital-based | 4.5 | – | $137,000 |
-| **Total** | 25.1 | $250,000 | $431,000 |
+| Based | Average FTE | Cash cost |
+|---|---|---|
+| SunPlus Global | 19.2 | $250,000 |
+| US-based | 1.4 | Donated |
+| Hospital-based | 4.5 | Donated |
+| **Total** | 25.1 | $250,000 |
 
 **Year 1 by team**
 
-| By team | Average FTE | Cash cost | Donated |
+| By team | Paid FTE | Donated FTE | Cash cost |
 |---|---|---|---|
-| Mission | 1.2 | $13,000 | $54,000 |
-| Quality and Safety | 1.0 | $8,000 | $93,000 |
-| Technical | 7.6 | $88,000 | $147,000 |
-| Product | 13.1 | $111,000 | $137,000 |
-| Implementation | 2.3 | $30,000 | – |
-| **Total** | 25.1 | $250,000 | $431,000 |
+| Mission | 1.0 | 0.2 | $13,000 |
+| Quality and Safety | 0.6 | 0.4 | $8,000 |
+| Technical | 6.8 | 0.8 | $88,000 |
+| Product | 8.5 | 4.5 | $111,000 |
+| Implementation | 2.3 | 0.0 | $30,000 |
+| **Total** | 19.2 | 6.0 | $250,000 |
 
 **Each year from 2028, by where staff are based**
 
-| Based | FTE | Cash cost | Donated |
-|---|---|---|---|
-| SunPlus Global | 27.0 | $324,000 | – |
-| US-based | 1.5 | – | $264,000 |
-| Hospital-based | 1.6 | – | $48,000 |
-| **Total** | 30.1 | $324,000 | $312,000 |
+| Based | FTE | Cash cost per year |
+|---|---|---|
+| SunPlus Global | 27.0 | $324,000 |
+| US-based | 1.5 | Donated |
+| Hospital-based | 1.6 | Donated |
+| **Total** | 30.1 | $324,000 |
 
-The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $11,000 in cash in Year 1.
+The cash cost assumes 8 of the 8 product owners are paid by SunPlus. Each product owner a hospital commits instead saves about $11,000 in cash in Year 1, and adds to the donated time.
 
-Each hospital going live also gives about 25 FTE-months of its own staff's time, worth about $44,000. For 3 hospitals in the first go-live, that is about $133,000, donated.
+Each hospital going live also gives about 25 FTE-months of its own staff's time: about 75 FTE-months for 3 hospitals in the first go-live.
 <!-- cost:end -->
 
 ## 9. Cost
