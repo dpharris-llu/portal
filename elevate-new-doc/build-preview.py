@@ -29,7 +29,7 @@ while i < len(lines):
         para = [l]
         while i + 1 < len(lines) and lines[i + 1].strip() and not re.match(r'^(#|\||!\[)', lines[i + 1]):
             i += 1; para.append(lines[i])
-        out.append('<p>' + '<br>'.join(inline(p) for p in para) + '</p>')
+        out.append('<p>' + '<br>'.join((f'<span class="personas">{inline(p)}</span>' if p.startswith('*First roll-out personas:*') else inline(p)) for p in para) + '</p>')
     i += 1
 css = """body{margin:0;background:#f6f7f9;color:#1b2430;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px 64px;background:#fff;min-height:100vh}
@@ -40,6 +40,7 @@ h3{color:#0b2d55;margin:20px 0 4px}
 strong{color:#0b2d55}
 em{color:#0e7c86;font-style:normal;font-weight:600}
 em.p{color:#0b2d55;font-style:italic;font-weight:700}
+.personas{font-size:calc(1em - 2pt)}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
 th{background:#0b2d55;color:#fff;text-align:left;padding:8px}
 td{border-bottom:1px solid #dde3ea;padding:8px;vertical-align:top}
