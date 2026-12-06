@@ -18,13 +18,13 @@ AI-assisted coding is not "vibe coding." It is a disciplined practice in which A
 
 In the second half of 2026, SunPlus software developers and many other church-affiliated software engineers began to explore AI-assisted coding and put it to work.
 
-In December 2026, many of us came together and decided that the time had come to take on a significant task: developing a church-owned hospital information ecosystem.
+In December 2026, many of us came together and decided that the time had come to take on a significant task: developing a church-owned integrated healthcare information ecosystem.
 
 Project Elevate was born.
 
 ## 3. Project
 
-Project Elevate will build a hospital information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, and the running of the institution.
+Project Elevate will build an integrated healthcare information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, and the running of the institution.
 
 SunPlus owns and leads the project. Its first focus is Adventist hospitals and clinics outside the United States, supported by Adventist Health International. Church-affiliated software engineers, clinicians and hospital leaders contribute alongside SunPlus.
 
