@@ -22,6 +22,7 @@
   .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--panel); border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   .col { padding: 18px 12px 20px; text-align: center; border-right: 1px solid var(--line); }
   .col:last-child { border-right: 0; }
+  .note { margin: 10px 0 0; font-size: 13px; font-style: italic; color: var(--teal); }
   .col h3 { margin: 0 0 12px; font-size: 18px; color: var(--navy); line-height: 1.3; height: 3.4em; display: flex; align-items: center; justify-content: center; }
   .col h3::after { content: none; }
   .col ul { list-style: none; margin: 0; padding: 0; }
@@ -89,7 +90,7 @@
       </ul>
     </div>
     <div class="col">
-      <h3>Financial Management and Accounting</h3>
+      <h3>Financial Management and Accounting*</h3>
       <ul>
         <li>General ledger</li>
         <li>Payables &amp; receivables</li>
@@ -98,6 +99,7 @@
         <li>Budgeting &amp; costing</li>
         <li>Financial reporting</li>
       </ul>
+      <p class="note">* Currently supported by SunPlus in many hospitals</p>
     </div>
   </div>
   <div class="foundation">

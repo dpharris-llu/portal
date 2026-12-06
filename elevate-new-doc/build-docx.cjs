@@ -15,7 +15,7 @@ const md = fs.readFileSync(path.join(dir, SRC), "utf8").split("\n");
 const NAVY = "0B2D55", TEAL = "0E7C86", INK = "1B2430", LINE = "C9D3DE";
 const FONT = "Calibri";
 const BODY = 22; // half-points: 11 pt
-const PAGE_W = 12240, MARGIN = 1440, TEXT_W = PAGE_W - 2 * MARGIN; // US Letter, 1 inch margins
+const PAGE_W = 12240, MARGIN = 1080, TEXT_W = PAGE_W - 2 * MARGIN; // US Letter, 0.75 inch margins
 
 // Inline marks: ***bold italic*** (persona names), **bold**, *italic*.
 function runs(text, style) {
@@ -116,7 +116,7 @@ for (let i = 0; i < md.length; i++) {
   if (!l.trim()) continue;
   let m;
   if ((m = /^!\[(.*?)\]\((.*?)\)/.exec(l))) {
-    children.push(image(m[2], m[2].includes("logo") ? 4.6 : 6.5, m[1]));
+    children.push(image(m[2], m[2].includes("logo") ? 4.6 : 7.0, m[1]));
   } else if (l.startsWith("# ")) {
     children.push(new Paragraph({ heading: HeadingLevel.TITLE, children: runs(l.slice(2)) }));
   } else if (l.startsWith("#### ")) {
