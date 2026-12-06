@@ -430,7 +430,7 @@ The full field lists for each table are kept with the data model files in the pr
 - **Offline sync.** How are conflicting changes made offline detected and resolved, and which conflicts need a person to decide? Which records may never be changed on two devices at once?
 - **Device clocks.** How far may a device's clock be wrong before its records are flagged?
 - **Stubs and external systems.** Which stubs stay out of scope, and which parts of the catalog are left to systems outside Elevate?
-- **Codes.** Which code systems, such as ICD-10 or ICD-11, does each country pack supply, and how are codes mapped between them?
+- **Codes.** Which code systems, such as ICD-10 or ICD-11, does each country pack supply, and how are codes mapped between them? Is a shared clinical vocabulary, such as CIEL, used as the base, loaded into code_system and concept_map?
 - **Finance.** Does the ledger follow an accounting standard, and how are charges, payments and stock movements posted to it?
 - **Validation.** Many fields come from no source document. How are they reviewed by domain experts before they are built?
 - **Data migration.** How is data from the systems each hospital replaces mapped into these tables?
