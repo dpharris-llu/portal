@@ -63,14 +63,53 @@ For each question, fill in the **options** considered, with their cost and wheth
 | How is data encrypted, stored and sent, and how do security updates reach rarely connected sites? | | | |
 | Where is each hospital's data held, what leaves the hospital, and how is each country's law met? | | | |
 
-**6. Development practice with AI**
+**6. AI-assisted coding with many engineers**
+
+Elevate will be built by about ten engineers at once, most working with AI agents: six product engineers, two platform engineers, and volunteers from church-affiliated teams. An agent writes code quickly, but it knows only what it is given, and it does not coordinate with the agents of other engineers. Without shared foundations, ten engineers and their agents produce ten styles, conflicting changes and code nobody fully understands. These questions set the foundations every engineer and agent works within.
+
+*Shared context: what every agent knows*
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Which AI coding tools are used, and under what rules? | | | |
-| How is every change reviewed by a second engineer, and safety-relevant changes flagged to Quality and Safety? | | | |
-| How do product teams' specifications become code, tests and walkthroughs? | | | |
-| Where are the code and design system held, so that SunPlus controls them? | | | |
+| Where do the standing instructions for every agent live (coding standards, architecture, data model, design system, what never to do), and who maintains them? | | | |
+| How are specifications, the decision log and the data model kept in the repository, so that agents read the same source of truth as engineers? | | | |
+| How are the instructions themselves changed: reviewed like code, and announced to every engineer? | | | |
+
+*Dividing the work*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| How is work cut into small tasks, each traceable from a product team's specification to code, tests and walkthrough? | | | |
+| How do engineers and their agents work in parallel without overwriting each other: branches, separate working copies, ownership of areas of code? | | | |
+| Which parts of the code may each engineer change? How are the platform engineers' shared foundation and each product team's area protected, for example by named code owners? | | | |
+
+*Review and quality gates*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| How is "every change reviewed by a second engineer" enforced by the tools, not by habit? | | | |
+| What must pass automatically before a person reviews: build, tests, type checks, style, security and license scans? | | | |
+| Are tests written with every change, and how is a test written by an agent checked to be meaningful? | | | |
+| How large may a change be before it must be split, so that a reviewer can understand it? | | | |
+| With agents producing code faster than people can review it, how is review time planned so that it does not become the bottleneck? | | | |
+
+*Safety, security and accountability*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| How are safety-relevant changes recognized and sent to Quality and Safety: by label, by area of code, or by the agent flagging them? | | | |
+| What may an agent do on its own (run tests, open a pull request), and what never (merge, change the pipeline, touch secrets or production)? | | | |
+| How are secrets, real patient data and outside code kept away from agents? Synthetic data only. | | | |
+| Who is accountable for code an agent wrote: the engineer who accepted it? | | | |
+
+*Tools, environment and cost*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Which AI coding tools are approved, at what cost per engineer, and do volunteers use the same tools? | | | |
+| How does every engineer get the same working environment, so that code that works for one works for all? | | | |
+| Where are the code and design system held (for example GitHub), so that SunPlus owns and controls them? | | | |
+| How is a new engineer, or a volunteer, brought up to speed in their first week? | | | |
 
 ## 3. Due in March 2027
 
