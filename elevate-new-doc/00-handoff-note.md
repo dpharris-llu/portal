@@ -26,6 +26,7 @@ The files are numbered in the order to read them. Start with the main document, 
 | 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
 | 11 Elevate Build Standards | The rules, patterns and shared libraries by which Elevate is built, for engineers and AI agents alike, with the technology decisions that set them | Technical, with Product | Template |
 | Sample CLAUDE.md | The standing instructions every AI coding agent reads, drawn from the Build Standards, with placeholders for the team's decisions. It accompanies 11 and goes at the root of the code repository | Technical | Sample |
+| Bahmni Comparison | Elevate's catalog compared with the Bahmni hospital system across 471 capabilities; evidence for the build-or-adopt question in 11 | Technical, with Product | Complete |
 
 ## 3. Positions Taken in This Draft
 
@@ -38,6 +39,8 @@ These are proposals, settled enough to plan around, for the steering committee t
 - **Product teams.** A product area moves forward only when it has a product team: a product owner and committed subject matter experts. Six product teams, three starting in February 2027 and three by April.
 - **Product engineers.** With AI-assisted coding, each product team is led by a paid product engineer who owns the requirements and builds them, with guardrails. A hospital may instead commit a product owner, paired with an engineer.
 - **Cost basis.** SunPlus Global staff are costed at $1,000 per FTE per month. US-based and hospital-based time is donated and counted in FTE only. On that basis Year 1 (December 2026 to December 2027) is about $188,000 in staff cash and about 20 FTE in all, of which about 6 FTE are donated.
+
+**Build or adopt.** Elevate's catalog was compared with the source code of Bahmni, the open-source hospital system closest in scope, across 471 capabilities in nine areas (the Bahmni Comparison, in the bahmni-comparison folder). Bahmni fully provides 20, partly provides 231 and lacks 213. It is strongest in consultations, the laboratory and running on one hospital server; it is weakest in finance, insurance, bedside and theater safety, governance, privacy, offline working and operations. Its accounting add-on also appears to disable the ledger's balance check. The comparison supports building Elevate, keeping financial accounting on SunPlus, and borrowing Bahmni's best patterns, including the CIEL clinical vocabulary and its Form Builder. Fourteen features found in Bahmni were added to the catalog as candidates. The decision itself belongs to the January gate.
 
 ## 4. Still Open
 
