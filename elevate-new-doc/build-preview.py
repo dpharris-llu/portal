@@ -5,6 +5,7 @@ md = (d / 'project-elevate.md').read_text()
 logo = base64.b64encode((d / 'project-elevate-logo.png').read_bytes()).decode()
 def inline(s):
     s = html.escape(s)
+    s = re.sub(r'\*\*\*(.+?)\*\*\*', r'<strong><em class="p">\1</em></strong>', s)
     s = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', s)
     return re.sub(r'\*(.+?)\*', r'<em>\1</em>', s)
 out, lines, i = [], md.split('\n'), 0
@@ -38,6 +39,7 @@ h2{color:#0b2d55;border-bottom:2px solid #0e7c86;padding-bottom:4px;margin-top:3
 h3{color:#0b2d55;margin:20px 0 4px}
 strong{color:#0b2d55}
 em{color:#0e7c86;font-style:normal;font-weight:600}
+em.p{color:#0b2d55;font-style:italic;font-weight:700}
 table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
 th{background:#0b2d55;color:#fff;text-align:left;padding:8px}
 td{border-bottom:1px solid #dde3ea;padding:8px;vertical-align:top}

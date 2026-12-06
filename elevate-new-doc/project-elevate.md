@@ -14,19 +14,19 @@ Project Elevate encompasses three integrated functional components, supported by
 
 **Patient Access, Billing and Revenue Cycle**
 Capabilities that manage the patient's administrative and financial journey, from registration, scheduling and access to services through billing, payment, insurance claims and revenue realization.
-*First roll-out personas:* Patient · Registration clerk · Cashier · Billing clerk · Insurance claims officer · Health records officer
+*First roll-out personas:* ***Patient*** · ***Registration clerk*** · ***Cashier*** · ***Billing clerk*** · ***Insurance claims officer*** · ***Health records officer***
 
 **Clinical Operations**
 Capabilities that support the delivery, coordination, documentation and continuity of safe, whole-person care across community, ambulatory, inpatient, emergency, surgical, diagnostic and specialty care settings.
-*First roll-out personas:* Outpatient clinician · Outpatient nurse · Child health nurse · Physician · Ward nurse · Nurse in charge · Pediatric ward nurse · Antenatal and postnatal nurse-midwife · Labor ward midwife · Triage nurse · Emergency clinical officer · Surgeon · Anesthesiologist · Nurse anesthetist · Theater nurse in charge · Circulating nurse · Scrub nurse · Recovery room nurse · Laboratory technologist · Laboratory technician · Pharmacist · Pharmacy technician · Chaplain
+*First roll-out personas:* ***Outpatient clinician*** · ***Outpatient nurse*** · ***Child health nurse*** · ***Physician*** · ***Ward nurse*** · ***Nurse in charge*** · ***Pediatric ward nurse*** · ***Antenatal and postnatal nurse-midwife*** · ***Labor ward midwife*** · ***Triage nurse*** · ***Emergency clinical officer*** · ***Surgeon*** · ***Anesthesiologist*** · ***Nurse anesthetist*** · ***Theater nurse in charge*** · ***Circulating nurse*** · ***Scrub nurse*** · ***Recovery room nurse*** · ***Laboratory technologist*** · ***Laboratory technician*** · ***Pharmacist*** · ***Pharmacy technician*** · ***Chaplain***
 
 **Hospital Operations**
 Capabilities that support the management and stewardship of the institution's people, finances, supplies, facilities, equipment and other resources, as well as its quality, governance, education, research and mission responsibilities.
-*First roll-out personas:* Hospital administrator · Medical superintendent · Matron · Clinical safety lead · Privacy officer · Storekeeper
+*First roll-out personas:* ***Hospital administrator*** · ***Medical superintendent*** · ***Matron*** · ***Clinical safety lead*** · ***Privacy officer*** · ***Storekeeper***
 
 **Common Digital Foundation**
 Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all three functional components are built.
-*First roll-out personas:* IT officer · Systems administrator · Application analyst · Elevate clinical safety officer · SunPlus support agent
+*First roll-out personas:* ***IT officer*** · ***Systems administrator*** · ***Application analyst*** · ***Elevate clinical safety officer*** · ***SunPlus support agent***
 
 These components constitute one integrated, modular product, configurable to meet the needs of institutions ranging from rural clinics to urban hospitals and academic medical centers.
 
