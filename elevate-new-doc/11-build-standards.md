@@ -75,6 +75,13 @@ How we engineer. Accountable: Technical.
 
 The stack, structure and boundaries of Elevate; what the shared foundation owns and what modules may not change.
 
+*Build or adopt: January gate, with Mission*
+
+| Question | Options | Recommendation | Rationale |
+|---|---|---|---|
+| Does Elevate build new, or build on an existing open-source health system? Score each option against the hardest case: offline working, whole-hospital scope, integration with SunPlus financial accounting, safety governance, and support by a small central team. | Build new; build on OpenMRS with its O3 front end (a medical record widely used in Africa, including Kenya's national KenyaEMR); build on Bahmni (OpenMRS with Odoo for billing and the back office); build on OpenEMR (an outpatient record designed mainly for US clinics) | | |
+| Whatever is chosen, what does Elevate borrow from existing systems? | The CIEL concept dictionary for clinical terms; FHIR compatibility with OpenMRS sites, so data can be exchanged; lessons from KenyaEMR's experience in the same country setting; none | | |
+
 *Development tools: January gate*
 
 | Question | Options | Recommendation | Rationale |
