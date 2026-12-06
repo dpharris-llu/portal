@@ -1,1 +1,53 @@
 ![Project Elevate: A SunPlus initiative](project-elevate-logo.png)
+
+## 1. Background
+
+## 2. Spark
+
+## 3. Project
+
+## 4. Scope
+
+Project Elevate encompasses three integrated functional components, supported by a common digital foundation.
+
+**Patient Access, Billing and Revenue Cycle**
+Capabilities that manage the patient's administrative and financial journey, from registration, scheduling and access to services through billing, payment, insurance claims and revenue realization.
+
+**Clinical Operations**
+Capabilities that support the delivery, coordination, documentation and continuity of safe, whole-person care across community, ambulatory, inpatient, emergency, surgical, diagnostic and specialty care settings.
+
+**Hospital Operations**
+Capabilities that support the management and stewardship of the institution's people, finances, supplies, facilities, equipment and other resources, as well as its quality, governance, education, research and mission responsibilities.
+
+**Common Digital Foundation**
+Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all three functional components are built.
+
+These components constitute one integrated, modular product, configurable to meet the needs of institutions ranging from rural clinics to urban hospitals and academic medical centers.
+
+The detailed functional scope, institutional applicability and development priorities are maintained in the supporting product catalog.
+
+## 5. Product Team
+
+Project Elevate is organized around five teams, each with a designated owner and a defined scope of decision authority. These teams work collaboratively throughout the development, implementation and ongoing evolution of the product.
+
+| Team Name | Team Owner | Decision Scope |
+|---|---|---|
+| Mission | SunPlus Executive Steering Committee | Purpose, vision, guiding principles, project scope, participating institutions, investment, financial sustainability and strategic priorities. |
+| Quality and Safety | Quality and Safety Lead | Patient safety, clinical assurance, privacy, data protection, risk controls, mandatory product safeguards and release safety authorization. |
+| Technical | Technical Lead | Technical architecture, development environment, shared platform functionality, data architecture, interoperability, security engineering, infrastructure, engineering standards and product reliability. |
+| Product | Product Lead | Product capabilities, functional requirements, clinical and institutional workflows, user experience, product catalog, configurability, localization and roadmap sequencing. |
+| Implementation | Implementation Lead | Institutional readiness, deployment, local configuration, data migration, training, adoption, go-live and ongoing operational support. |
+
+## 6. Decisions and Timelines
+
+### 6.1 Mission
+
+### 6.2 Quality and Safety
+
+### 6.3 Technical
+
+### 6.4 Product
+
+### 6.5 Implementation
+
+## 7. Supporting Documents
