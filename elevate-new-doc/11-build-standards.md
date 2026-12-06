@@ -122,6 +122,8 @@ The stack, structure and boundaries of Elevate; what the shared foundation owns 
 
 Coding conventions, repositories, branching, review and documentation; the best practices in section 4; the standing instructions every agent reads.
 
+A sample of those standing instructions accompanies this document: **CLAUDE.md**, the file AI coding agents read at the start of every session. It puts the Build Principles, the data rules, the use of the shared libraries and the best practices in section 4 into the agents' own instructions, with placeholders for the decisions below. The team completes it from the answers in this document and places it at the root of the code repository; tools other than Claude Code read the same content from a file named AGENTS.md.
+
 *January gate*
 
 | Question | Options | Recommendation | Rationale |

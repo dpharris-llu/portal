@@ -25,6 +25,7 @@ The files are numbered in the order to read them. Start with the main document, 
 | 09 Product Catalog | 222 modules and 778 capabilities, by functional component, with sources | Product | Draft |
 | 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |
 | 11 Elevate Build Standards | The rules, patterns and shared libraries by which Elevate is built, for engineers and AI agents alike, with the technology decisions that set them | Technical, with Product | Template |
+| Sample CLAUDE.md | The standing instructions every AI coding agent reads, drawn from the Build Standards, with placeholders for the team's decisions. It accompanies 11 and goes at the root of the code repository | Technical | Sample |
 
 ## 3. Positions Taken in This Draft
 
