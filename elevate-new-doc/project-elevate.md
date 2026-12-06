@@ -389,7 +389,57 @@ Maintenance has two parts: the cost of keeping the shared system running for eve
 - Is there a fund to help less ready hospitals reach readiness?
 - When must the product cover its own maintenance cost, and from what sources?
 
-## 10. Supporting Documents
+## 10. Risks
+
+The risks below are those that could stop Project Elevate or seriously delay it. Each team also keeps its own risks in the Project Plan. These are reviewed by Mission at every steering committee meeting and at every gate.
+
+| Risk | Response | Owner |
+|---|---|---|
+| **Funding** is late, partial, or does not continue after the first release | Agree the 2027 investment before the January gate. Agree a funding plan with partners by June. Agree how maintenance is paid for before the first go-live | Mission |
+| **Key roles** are not filled in time: team leads, engineers, product area owners | Appoint leads in December and January, with deputies and interim approvers. Start with a small core team and draw on church-affiliated software teams | Mission |
+| **Institutions cannot release staff time** for product area owners, reviewers and testers | Agree each contribution in writing with the hospital, name backups, and recognize contributions in the funding plan | Mission |
+| **Scope grows** faster than the team can build | Hold the first release to the first roll-out personas. Everything else goes on the roadmap, through the Product team | Product |
+| **Patient harm or a privacy breach** caused by the system | Safety baseline and hazard log from March. Release and site safety clearance. Power to suspend a function at once | Quality and Safety |
+| **Offline working** is harder than expected | Prove the offline approach in the first months, before building on it | Technical |
+| **AI-assisted code** is not reviewed or tested well enough | Every change reviewed and tested. Engineering standards agreed in January. Security testing before every release | Technical |
+| **The first sites are not ready** in January 2028 | Assess readiness early, keep backup sites, and move a go-live rather than go live unready | Implementation |
+| **Staff do not adopt the system** and return to paper or old systems | Users define and test what they need. Super users in every department. Training scheduled around shifts | Implementation |
+| **Support depends on a few people**, as in earlier efforts | Support tiers, staffing that grows with the number of hospitals, written procedures and local capability at each hospital | Implementation |
+
+## 11. Success Measures
+
+Project Elevate succeeds when hospitals use it every day, it keeps patients safe, and it can be sustained. The targets below are proposed. Mission agrees them before the first-release scope is set in June 2027, and the Project Plan reports against them.
+
+### 11.1 Delivery
+
+| Measure | How it is measured | Proposed target |
+|---|---|---|
+| Gates met | Each gate decided on time | Every gate decided within a month of its planned date |
+| First release | Release go-live decided by all five teams | November to December 2027 |
+| First go-lives | Hospitals live on Elevate | First hospitals live in January 2028 |
+| Cost | Spending against the agreed budget | Within the budget agreed by Mission |
+
+### 11.2 At the Hospitals
+
+| Measure | How it is measured | Proposed target |
+|---|---|---|
+| Patient safety | Safety incidents caused by Elevate | No serious harm caused by the system |
+| Daily use | First roll-out personas doing their daily work in Elevate | All of them within three months of go-live |
+| Availability | Time the hospital can work in Elevate, including offline | Work continues through internet and server outages |
+| Support | Issues resolved within the agreed service levels | At least 90 percent |
+| Revenue | Charges captured and claims submitted on time | Better than before go-live, measured at six months |
+| User satisfaction | Survey of staff at each hospital | Most staff would not go back to the old way, at six months |
+
+### 11.3 Sustainability
+
+| Measure | How it is measured | Proposed target |
+|---|---|---|
+| Funding | Maintenance and support paid for on an agreed model | Agreed before the first go-live |
+| Growth | Hospitals live on Elevate | Number for 2028 and 2029 agreed by Mission |
+| Local capability | Hospitals handling their own Tier 1 support | Every live hospital, within six months of go-live |
+| Shared product | Institutions on the same product, with differences held in configuration | No separate versions of the product |
+
+## 12. Supporting Documents
 
 The following documents support this one. Each is maintained by the team that owns it.
 
@@ -399,3 +449,6 @@ The following documents support this one. Each is maintained by the team that ow
 | Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
 | Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
 | Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | Draft |
+| Governance | How the five teams make, record and escalate decisions: forums, the decision log, approvals in proportion to risk, emergencies and deputies | Mission | Draft |
+| Principles | The four commitments and the design principles against which every design decision is tested | Mission | Draft |
+| Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |

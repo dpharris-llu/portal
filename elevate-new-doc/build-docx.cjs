@@ -63,6 +63,8 @@ function table(rows) {
     : first === "Date" ? [2400, TEXT_W - 5000, 2600]
     : first === "Month" ? [2600, TEXT_W - 2600]
     : first === "Due" ? [2000, TEXT_W - 2000]
+    : first === "Risk" && n === 3 ? [3200, TEXT_W - 5000, 1800]
+    : first === "Measure" ? [2000, TEXT_W - 5200, 3200]
     : first === "Risk" ? [4400, TEXT_W - 4400]
     : first === "Tier" ? [1100, 2300, TEXT_W - 3400]
     : first === "Severity" ? [1100, TEXT_W - 4600, 1600, 1900]
