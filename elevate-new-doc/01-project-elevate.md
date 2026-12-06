@@ -62,7 +62,7 @@ Capabilities that manage the institution's finances and keep its accounts: the g
 *First roll-out personas:* ***Accountant*** · ***Finance director***
 
 **Common Digital Foundation**
-Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all four functional components are built. It includes the Elevate Build Standards and their shared implementation libraries, from which every module is built by engineers and AI agents alike.
+Shared architecture, data services, security, interoperability, configuration, offline resilience, user experience and other technical capabilities upon which all four functional components are built. It includes the Elevate Build Standards and the shared libraries that implement them, from which every module is built by engineers and AI agents alike.
 *First roll-out personas:* ***IT officer*** · ***Systems administrator*** · ***Application analyst*** · ***Elevate clinical safety officer*** · ***SunPlus support agent***
 
 The detailed functional scope, institutional applicability and development priorities are maintained in the supporting product catalog.
@@ -535,4 +535,4 @@ The following documents support this one. Each is maintained by the team that ow
 | 09 Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
 | 10 Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |
 | 11 Technical Foundations | Template for the Technical team: the questions to answer about platform, deployment, offline working, data, security and development practice by the January gate, and the rest by June | Technical | Template |
-| 12 Elevate Build Standards | The common rules, patterns and practices by which Elevate is built: Engineering Standards and the Design System, with the shared libraries that implement them | Technical, with Product | Outline |
+| 12 Elevate Build Standards | The Elevate Build Principles, and the rules and patterns by which Elevate is built: 12A Engineering Standards and 12B Design System, with the shared libraries that implement them | Technical, with Product | Outline |

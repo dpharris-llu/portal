@@ -84,7 +84,7 @@ Each answer names a product, for example GitHub, Vue.js or React, Python, Postgr
 | Which sign-in and identity service (for example Keycloak, or the framework's own)? | | | |
 | Where are secrets and keys kept, for development and at each hospital? | | | |
 | Which tools scan code and its dependencies for vulnerabilities and license problems? | | | |
-| Which tool produces the software bill of materials (SBOM) with every release, and in which format (SPDX or CycloneDX)? | | | |
+| Which tool produces the release-level software bill of materials (SBOM) for the whole product, and in which format (SPDX or CycloneDX)? | | | |
 
 *Testing*
 
@@ -194,7 +194,7 @@ Each answer names a product, for example GitHub, Vue.js or React, Python, Postgr
 
 ## 6. What Follows
 
-The agreed answers become the Elevate Build Standards (12): the Engineering Standards and the Design System, with the Engineering Library and UI Component Library that implement them.
+The agreed answers become the Elevate Build Standards (12): 12A Engineering Standards and 12B Design System, with the Engineering Library and UI Component Library that implement them.
 
 ## 7. Sign-off
 
