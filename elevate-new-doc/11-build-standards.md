@@ -101,6 +101,7 @@ The stack, structure and boundaries of Elevate; what the shared foundation owns 
 | Which back-end language and framework (for example Python with Django or FastAPI, or another)? | Python with Django; Python with FastAPI; TypeScript with Node.js; Java with Spring Boot; C# with .NET; the stack SunPlus already uses | | |
 | What style of programming interface between screens and server, and for outside systems (for example REST and FHIR)? | REST described with OpenAPI; FHIR REST for outside systems; GraphQL; REST inside and FHIR outside | | |
 | Which library or server handles FHIR exchange (for example HAPI FHIR or a Python FHIR library)? | HAPI FHIR (Java server); Python FHIR libraries; a FHIR layer over Elevate's own tables; another open-source FHIR server | | |
+| How does decision support plug into the record: drug checks, alerts and reminders? | CDS Hooks, the standard Bahmni uses; rules built into Elevate; an external rules engine | | |
 
 *Deployment: January gate*
 
@@ -174,6 +175,8 @@ Use of the data model (10 Data Model), naming, code systems, validation and exch
 | Which outside systems does the first release exchange data with: national reporting, insurers, laboratory instruments, referral partners? | DHIS2 for national reporting; national insurance formats; HL7 version 2 or ASTM for laboratory instruments; FHIR for referral partners; SunPlus financial accounting | | |
 | Does Elevate extend SunPlus financial accounting, integrate with it, or rebuild it, and how are postings reconciled? | Extend SunPlus; integrate with SunPlus through postings; rebuild within Elevate | | |
 | How do exchanges queue and retry over poor connections? | An outgoing queue that retries until delivered; a message broker such as RabbitMQ; scheduled batch exchange; export and import by hand for rarely connected sites | | |
+| How is data exported in bulk for analysis or a national repository? | FHIR Bulk Data export; database extracts; DHIS2 exchange | | |
+| How are incoming results and messages from outside systems adapted before they reach the record? | Configurable mapping and transformation hooks, as Bahmni does for laboratory results; an adapter for each system; none | | |
 
 ### 5.4 Security and Privacy
 
@@ -205,6 +208,7 @@ What is tested and how; the automatic checks every change must pass.
 | Which test frameworks for the back end, the front end and end to end (for example pytest, Vitest and Playwright)? | Back end: pytest, JUnit or Jest; front end: Vitest or Jest; end to end: Playwright or Cypress | | |
 | Which tools check style, formatting and types on every change? | Ruff and mypy (Python); ESLint, Prettier and TypeScript; checks before each commit; the same checks in the pipeline | | |
 | How are slow and interrupted networks simulated in testing? | Network throttling in browser tests; Toxiproxy; Linux network emulation (netem); a test lab with a real poor link | | |
+| How are outside systems simulated in testing: laboratory analyzers, the image archive, insurers, text messaging? | Simulators for each, as Bahmni provides for its image archive; recorded test messages; test copies of partner systems | | |
 
 *Approach: March 2027*
 
