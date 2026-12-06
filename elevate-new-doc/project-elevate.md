@@ -38,9 +38,7 @@ The personas listed are those targeted for the first roll-out. The complete list
 
 These components constitute one integrated, modular product, configurable to meet the needs of institutions ranging from rural clinics to urban hospitals and academic medical centers.
 
-Each institution is described by three independent dimensions: its complexity, its network connectivity and its technical capacity. Together they set the institution's starting configuration, and guide its infrastructure, implementation, training and support.
-
-**Institutional complexity**
+Institutions are described by five archetypes of increasing complexity. The primary focus of Project Elevate is archetypes B, C and D: small mission hospitals, regional hospitals and urban tertiary hospitals.
 
 | Archetype | Institution | Typical scope |
 |---|---|---|
@@ -50,23 +48,7 @@ Each institution is described by three independent dimensions: its complexity, i
 | D | Urban tertiary hospital | Complex and specialized care, intensive care, sophisticated revenue cycle, advanced operations |
 | E | Academic medical center | Tertiary care with health professions education, clinical research and advanced analytics |
 
-**Network connectivity**
-
-| Level | Connectivity |
-|---|---|
-| N1 | Rarely connected |
-| N2 | Intermittent |
-| N3 | Reliable |
-
-**Technical capacity**
-
-| Level | Local IT capacity |
-|---|---|
-| T1 | No dedicated IT staff |
-| T2 | A single technician |
-| T3 | An established IT team |
-
-The dimensions vary independently: an urban hospital may have worse internet than a rural clinic elsewhere. A regional hospital that is rarely connected and has one IT technician, for example, has the profile C-N1-T2.
+An institution's network connectivity and technical capacity, together with its operational and financial readiness, are described in the supporting Institutional Readiness document.
 
 ## 5. Product Team
 
