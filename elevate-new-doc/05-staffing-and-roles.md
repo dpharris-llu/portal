@@ -24,7 +24,7 @@ Project Elevate is led by a small central team at SunPlus Global. The five leads
 
 The product is built by six product teams. Each product team has a product owner and subject matter experts (SMEs) from the hospitals. The product owner directs the work and, in most teams, builds it with AI-assisted coding. Two platform engineers build the shared foundation that every product team builds on.
 
-Many people give their time. Steering committee members, the user experience designer, the privacy officer, clinical reviewers and church-affiliated engineers are based in the US and donate their time. Hospital staff donate their time as SMEs, testers and country partners. Each hospital going live provides its own local team.
+Many people give their time. Steering committee members, the user experience designer, the privacy officer and clinical reviewers are based in the US and donate their time. Every software engineer is paid, including the church-affiliated engineers. Hospital staff donate their time as SMEs, testers and country partners. Each hospital going live provides its own local team.
 
 Staff are paid or donated according to where they are based:
 
@@ -47,7 +47,7 @@ Staff are paid or donated according to where they are based:
 | Infrastructure and security engineer | Technical | SunPlus Global | 1.0 | February 2027 |
 | Test engineers (2) | Technical | SunPlus Global | 1.0 each | March 2027; second from July 2027 |
 | User experience designer | Product | US-based | 0.2 to 0.5 | February 2027 |
-| Church-affiliated software engineers (about 2) | Technical | US-based | 0.5 each | February 2027 |
+| Church-affiliated software engineers (about 2) | Technical | SunPlus Global | 0.5 each | February 2027 |
 | Privacy officer | Quality and Safety | US-based | 0.2 | January 2027 |
 | Clinical reviewers for safety (about 5) | Quality and Safety | US-based | About 0.05 each | February 2027 |
 | Implementation specialists (3) | Implementation | SunPlus Global | 1.0 each | July 2027 |
@@ -465,19 +465,19 @@ Teams start in phases. Teams 1, 2 and 5 start in February 2027. Teams 3, 4 and 6
 
 ### 4.7 Church-Affiliated Software Engineer
 
-**Purpose.** Gives engineering time to Elevate as a volunteer from the church's community.
+**Purpose.** Brings engineers from church-affiliated software teams into Elevate, paid by the project, to add capacity where a hospital commits a product owner.
 
 **Responsibilities.**
 
 - Pair with a hospital-committed product owner and build their team's work.
 - Review other engineers' changes.
-- Follow the same engineering standards as the paid engineers.
+- Follow the same engineering standards as every other engineer.
 
 **Decides / recommends.** Same as a product engineer for the work they build. Does not accept their own work.
 
 **Works with.** Reports to the technical lead. Works alongside the product owner they pair with.
 
-**Time and base.** About two engineers, half time from February 2027. US-based, donated.
+**Time and base.** About two engineers, half time from February 2027. Paid at the SunPlus Global rate.
 
 **Look for.**
 

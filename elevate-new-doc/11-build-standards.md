@@ -64,7 +64,7 @@ An AI agent asked to show a patient banner, a date picker or a menu uses the app
 
 ## 4. AI-Assisted Coding: Best Practices
 
-Elevate will be built by about ten engineers at once, most working with AI agents: six product engineers, two platform engineers, and volunteers from church-affiliated teams. An agent writes code quickly, but it knows only what it is given, and it does not coordinate with other engineers' agents. These practices keep many engineers and their agents building one product. They are the starting point; the Technical team adopts or changes them in section 5.2.
+Elevate will be built by about ten engineers at once, most working with AI agents: six product engineers, two platform engineers, and engineers from church-affiliated teams, all paid staff. An agent writes code quickly, but it knows only what it is given, and it does not coordinate with other engineers' agents. These practices keep many engineers and their agents building one product. They are the starting point; the Technical team adopts or changes them in section 5.2.
 
 - **One set of instructions for every agent.** A single file in the repository tells every agent the coding standards, the architecture, the data model, the design system and what never to do. It is changed only by review, like code, and every engineer is told when it changes.
 - **The repository is the source of truth.** Specifications, the decision log and the data model live beside the code, so that agents and engineers read the same thing.
@@ -78,7 +78,7 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 - **Agents get the least access they need.** No secrets, no production systems, no changes to the pipeline, and synthetic data only, never real patient data.
 - **Safety-relevant changes are flagged.** Changes in safety-relevant areas are labeled automatically and go to Quality and Safety.
 - **Plan for review.** Agents write code faster than people can review it. Review time is planned into every engineer's week.
-- **The same environment for everyone.** Staff and volunteers use the same approved tools and a shared, reproducible working environment.
+- **The same environment for everyone.** Every engineer uses the same approved tools and a shared, reproducible working environment.
 - **Learn once, teach every agent.** When a mistake is found, the fix goes into the shared instructions, so that no agent repeats it.
 - **SunPlus owns the code.** The code, its history and the design system are held in an account SunPlus controls, with the primary copy, or a full mirror of every commit and branch, in the GC's central repository within Adventist.Cloud.
 
