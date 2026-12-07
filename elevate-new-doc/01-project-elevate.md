@@ -277,7 +277,6 @@ The project lead runs the plan, the decision log and communication for Mission. 
 |---|---|---|---|---|
 | Product engineers, one for each product team (section 8.3) | Product | 6 | Full time, paid, unless a hospital commits a product owner | Three from February 2027; three more by April |
 | Platform engineers | Technical | 2 | Full time | December 2026 |
-| Church-affiliated software engineers, who pair with hospital-committed product owners and review code | Technical | About 2 | Half time, paid | February 2027 |
 | Infrastructure and security engineer | Technical | 1 | Full time | February 2027 |
 | Test engineers | Technical | 1, rising to 2 | Full time | March 2027; second from July |
 | User experience designer | Product | 1 | Donated from the US: two days a week February to April, then about one day a week | February 2027 |
@@ -334,6 +333,7 @@ Many of the people Project Elevate needs work in the church's hospitals. Their t
 | Clinical reviewers for safety | About five | Scheduled reviews | February 2027 |
 | Users who test the system in their own work | Several for each first-release persona | Scheduled test sessions | September 2027 |
 | Country partners for national codes, reports and forms | One for each country | As needed | April 2027 |
+| Church-affiliated software engineers, who pair with hospital-committed product owners and review code | About two | Half time | February 2027 |
 | User experience designer | 1 | About a day a week on average | February 2027 |
 
 Each contribution is agreed with the contributor's institution in advance, with the time released for it written down.
@@ -355,7 +355,7 @@ These roles continue after go-live as the hospital's Tier 1 support and local go
 | Phase | Central team (paid) | From institutions |
 |---|---|---|
 | December 2026 to January 2027: foundations | About 5: project, technical, product and Quality and Safety leads, and 2 platform engineers | Steering committee members' time |
-| February to June 2027: requirements and build | About 11 to 14, if all six product engineers are paid | Subject matter experts and clinical reviewers |
+| February to June 2027: requirements and build | About 11 to 14, if all six product engineers are paid | Subject matter experts, clinical reviewers and church-affiliated engineers |
 | July to December 2027: build, release and preparation | About 19 to 21, with implementation specialists and support agents | Subject matter experts, testers, country partners and the first hospitals' local teams |
 | From January 2028: go-live and support | About 22; implementation and support grow with the number of hospitals | Each hospital's local team; core SMEs half a day a week |
 
@@ -368,10 +368,10 @@ Each role is based in one of three places. **SunPlus Global** staff are paid by 
 
 | Based | Average FTE | Cash cost |
 |---|---|---|
-| SunPlus Global | 15.3 | $200,000 |
-| US-based | 0.9 | Donated |
+| SunPlus Global | 14.5 | $188,000 |
+| US-based | 1.7 | Donated |
 | Hospital-based | 4.1 | Donated |
-| **Total** | 20.3 | $200,000 |
+| **Total** | 20.3 | $188,000 |
 
 **Year 1 by team**
 
@@ -379,19 +379,19 @@ Each role is based in one of three places. **SunPlus Global** staff are paid by 
 |---|---|---|---|
 | Mission | 1.0 | 0.2 | $13,000 |
 | Quality and Safety | 0.6 | 0.4 | $8,000 |
-| Technical | 5.9 | 0.0 | $77,000 |
+| Technical | 5.1 | 0.8 | $66,000 |
 | Product | 5.5 | 4.4 | $72,000 |
 | Implementation | 2.3 | 0.0 | $30,000 |
-| **Total** | 15.3 | 5.0 | $200,000 |
+| **Total** | 14.5 | 5.8 | $188,000 |
 
 **Each year from 2028, by where staff are based**
 
 | Based | FTE | Cash cost per year |
 |---|---|---|
-| SunPlus Global | 23.0 | $276,000 |
-| US-based | 0.7 | Donated |
+| SunPlus Global | 22.0 | $264,000 |
+| US-based | 1.7 | Donated |
 | Hospital-based | 1.6 | Donated |
-| **Total** | 25.3 | $276,000 |
+| **Total** | 25.3 | $264,000 |
 
 The cash cost assumes 6 of the 6 product engineers are paid by SunPlus. Each team led instead by a hospital-committed product owner saves about $11,000 in cash in Year 1, and adds to the donated time.
 
@@ -411,7 +411,7 @@ Development covers the work from December 2026 to the first release, and the con
 | Element | What drives it | Who bears it | Estimate |
 |---|---|---|---|
 | Product and clinical design | Number of product areas and capabilities in the first release; time given by clinical experts | SunPlus | Staff $72,000 in Year 1; other costs to be estimated |
-| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $77,000 in Year 1; other costs to be estimated |
+| Engineering | Size of the team and length of the build; the platform and tools chosen | SunPlus | Staff $66,000 in Year 1; other costs to be estimated |
 | Quality and safety assurance | Safety reviews, testing, privacy assessment and clinical validation | SunPlus | Staff $8,000 in Year 1; other costs to be estimated |
 | Platform and tools | Licenses, development and test environments, hosting during development | SunPlus | To be estimated |
 | Country packs | Number of countries; national codes, reports and forms for each | SunPlus, with partners | To be estimated |

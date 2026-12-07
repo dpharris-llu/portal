@@ -184,7 +184,7 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 | Engineers cannot be recruited in time | Start with a small core team; use contributors from church-affiliated software teams |
 | AI-generated code is not reviewed well enough | Every change is reviewed and tested; standards agreed in January |
 
-**Staffing.** Technical lead and two platform engineers, full time from December 2026; two church-affiliated engineers, half time, paid; infrastructure and security engineer; test engineers. The product engineers build each product area on the platform team's foundation (section 7).
+**Staffing.** Technical lead and two platform engineers, full time from December 2026; two church-affiliated engineers, half time, donated; infrastructure and security engineer; test engineers. The product engineers build each product area on the platform team's foundation (section 7).
 
 <!-- page break -->
 ## 7. Product
