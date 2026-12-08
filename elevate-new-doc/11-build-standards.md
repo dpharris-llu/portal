@@ -20,6 +20,21 @@ The **Options** column offers common starting choices for each question, with pa
 
 **Every answer must work for the hardest case:** a small or regional hospital that is rarely or intermittently connected, with no IT staff. It must keep patients safe and their data private, be one product for every institution, and be supportable by a small central team (main document, section 3; 07 Institutional Readiness).
 
+**GC standards in this draft.** The answers filled in this version come from the General Conference's own development standards and practice, so that Elevate starts where Adventist Technology already is. Each rationale says where its answer comes from. The first decision, the technology stack, has two GC paths, and a question to settle with it: whether to build on an existing open-source hospital system (1.1). SunPlus leadership decides both; hosting is also SunPlus leadership's decision. Questions left blank have no GC standard yet, and stay with the Technical team. The GC's digital sovereignty principle runs throughout: own the data, own the datacenter, own the platform.
+
+### 1.1 First decision: the technology stack
+
+The first decision for SunPlus leadership is the technology stack Elevate is built in. It sets the back end and the FHIR library (5.1), and it decides which GC engineer is assigned to work with the Technical team. The General Conference develops in two environments and has no administrative preference between them:
+
+- **Path A, .NET.** C# with ASP.NET Core. The GC and SunPlus both have substantial experience with .NET on the back end and SQL Server providing database services. This path is closest to what Jonathan Brauer and the GC's .NET team would recommend.
+- **Path B, Java with Spring Boot.** Healthcare more often builds on a Java back end: much of the open-source health software used in hospitals like Elevate's, such as OpenMRS and the HAPI FHIR server, is written in Java. The GC's most recent projects are written in Spring Boot, with Claude.
+- **The front end is likely the same either way.** Angular or React. The GC is equally comfortable with both and has the most experience with Angular.
+- **The database is PostgreSQL either way.** Patient data stays in country, so every hospital would have to license and maintain its own SQL Server, which is not sustainable for mission clinics. For support and license cost, the GC recommends PostgreSQL on both paths (5.3).
+
+Both paths are open source, .NET included, and both run on Ubuntu in Docker containers with PostgreSQL, so neither carries a license fee. Whichever path SunPlus chooses, use it for the whole application, and record the choice in the decision log first.
+
+**Build new, or build on an open-source base?** The main document sets Elevate apart from commercial systems, which were not built for mission conditions, and building on one would also put the ownership of the whole solution at risk. The question in 5.1 is whether to build on an open-source hospital system that already exists, such as OpenMRS. OpenMRS is written in Java and reports use in more than 8,000 health facilities in over 80 countries, many in settings like Elevate's. Building on it would give Elevate a working base from the start, and would settle the stack: Path B, with React for the screens. Its license (MPL 2.0 with a healthcare disclaimer) lets SunPlus keep its own modules closed, while changes to OpenMRS's own files stay open source. Whether to open source Elevate itself is a separate decision for SunPlus leadership. The GC has no preference here. Settle this question with the stack, before the January gate.
+
 ## 2. Elevate Build Principles
 
 Elevate is one shared product, built upon a Common Digital Foundation and configurable to meet the needs of diverse healthcare institutions. It is one product, made of many modules, configured for each institutional archetype.
@@ -65,7 +80,16 @@ Elevate will be built by about ten engineers at once, most working with AI agent
 - **Plan for review.** Agents write code faster than people can review it. Review time is planned into every engineer's week.
 - **The same environment for everyone.** Staff and volunteers use the same approved tools and a shared, reproducible working environment.
 - **Learn once, teach every agent.** When a mistake is found, the fix goes into the shared instructions, so that no agent repeats it.
-- **SunPlus owns the code.** The code, its history and the design system are held in an account SunPlus controls, for example on GitHub.
+- **SunPlus owns the code.** The code, its history and the design system are held in an account SunPlus controls, with the primary copy, or a full mirror of every commit and branch, in the GC's central repository within Adventist.Cloud.
+
+**GC additions:** the practices below come from the General Conference's agentic development standards and its teams' work.
+
+- **Secrets never reach the repository.** A scanner checks for passwords and keys before every commit and again in the pipeline.
+- **Business logic lives in the code.** No significant logic goes into database stored procedures, where people and agents cannot easily review it.
+- **Every system has an MCP connection,** so AI services reach Elevate only through its own access and audit services.
+- **An AI reviewer reads every change.** It takes its rules from the branch being merged into, so a change cannot rewrite its own reviewer.
+- **Try to break it.** Agents attack risky changes before they merge, and each release is checked to be exactly the code that was tested.
+- **Fix vulnerabilities on a clock.** Critical, exploitable flaws are fixed in production within 48 hours and high ones within 7 days. Nothing runs past its end of support.
 
 ## 5. Engineering Standards
 
@@ -86,30 +110,32 @@ The stack, structure and boundaries of Elevate; what the shared foundation owns 
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Where is the code held, and under whose account (for example GitHub)? | GitHub, in an organization SunPlus owns; GitLab, hosted or self-hosted; Azure DevOps; the code host SunPlus already uses | | |
-| Where is work planned and tracked: tasks, defects, specifications (for example GitHub Issues and Projects)? | GitHub Issues and Projects; Jira (paid); Azure Boards; the tracker SunPlus already uses | | |
-| Which service runs the automatic checks and builds on every change (for example GitHub Actions)? | GitHub Actions; GitLab CI; Azure Pipelines; Jenkins, self-hosted | | |
-| Which AI coding tools do engineers use (for example Claude Code or GitHub Copilot)? | Claude Code (paid); GitHub Copilot (paid); Cursor (paid); OpenAI Codex (paid); one standard tool, or a small approved set | | |
+| Where is the code held, and under whose account (for example GitHub)? | GitHub, in an organization SunPlus owns; GitLab, hosted or self-hosted; Azure DevOps; the code host SunPlus already uses | The GC's central repository: self-hosted GitLab (free edition) in Adventist.Cloud, in a group SunPlus administers. A team that keeps another tool mirrors every commit and branch to it. | GC requirement: every Church-owned code base lives inside Adventist.Cloud, as the primary or as a full mirror. Self-hosted GitLab is the GC's preferred direction (June 2026). |
+| Where is work planned and tracked: tasks, defects, specifications (for example GitHub Issues and Projects)? | GitHub Issues and Projects; Jira (paid); Azure Boards; the tracker SunPlus already uses | Issues and boards in the same GitLab instance. | Follows from the repository choice: specifications and decisions stay beside the code, inside Adventist.Cloud, at no license cost. |
+| Which service runs the automatic checks and builds on every change (for example GitHub Actions)? | GitHub Actions; GitLab CI; Azure Pipelines; Jenkins, self-hosted | GitLab CI, with required checks that block a merge. | GC practice: a failed test or scan stops the merge instead of warning. Checks that only warn were one of the main gaps in our own work. |
+| Which AI coding tools do engineers use (for example Claude Code or GitHub Copilot)? | Claude Code (paid); GitHub Copilot (paid); Cursor (paid); OpenAI Codex (paid); one standard tool, or a small approved set | Claude Code, used only under an enterprise data use agreement. Volunteers use the same covered accounts. | The GC's development teams build with Claude Code. Church content goes only into AI tools covered by an enterprise data use agreement, never consumer accounts. |
 | Which code editor is standard (for example Visual Studio Code)? | Visual Studio Code; JetBrains editors such as PyCharm (paid); Cursor (paid); engineer's choice with shared settings | | |
-| How does every engineer get the same working environment (for example development containers)? | Development containers (Docker); GitHub Codespaces (free hours, then paid); a scripted local setup; virtual machines | | |
+| How does every engineer get the same working environment (for example development containers)? | Development containers (Docker); GitHub Codespaces (free hours, then paid); a scripted local setup; virtual machines | Development containers, with one isolated copy for every AI session: its own branch, ports and database. | GC practice: most of our teams already work this way, so several AI sessions run side by side without colliding. |
 
 *The application: January gate*
 
+The back end and FHIR library follow the technology stack chosen in 1.1. The front end is likely Angular or React, and the database PostgreSQL (5.3), on either path.
+
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Which front-end framework builds the screens (for example Vue.js or React)? | Vue.js; React; Angular; Svelte | | |
-| Which back-end language and framework (for example Python with Django or FastAPI, or another)? | Python with Django; Python with FastAPI; TypeScript with Node.js; Java with Spring Boot; C# with .NET; the stack SunPlus already uses | | |
-| What style of programming interface between screens and server, and for outside systems (for example REST and FHIR)? | REST described with OpenAPI; FHIR REST for outside systems; GraphQL; REST inside and FHIR outside | | |
-| Which library or server handles FHIR exchange (for example HAPI FHIR or a Python FHIR library)? | HAPI FHIR (Java server); Python FHIR libraries; a FHIR layer over Elevate's own tables; another open-source FHIR server | | |
+| Which front-end framework builds the screens (for example Vue.js or React)? | Vue.js; React; Angular; Svelte | Angular or React, on either path. The GC is equally comfortable with both and has the most experience with Angular. | The good news: the front end is likely the same whichever stack SunPlus chooses (1.1). Both are open source and work well with .NET and with Spring Boot. |
+| Which back-end language and framework (for example Python with Django or FastAPI, or another)? | Python with Django; Python with FastAPI; TypeScript with Node.js; Java with Spring Boot; C# with .NET; the stack SunPlus already uses | Two paths, and SunPlus leadership chooses one (1.1). Path A: C# with ASP.NET Core (.NET). Path B: Java with Spring Boot. | The GC's two development environments, with no administrative preference between them. Both are open source. Avoid adding a third language. |
+| What style of programming interface between screens and server, and for outside systems (for example REST and FHIR)? | REST described with OpenAPI; FHIR REST for outside systems; GraphQL; REST inside and FHIR outside | REST with OpenAPI inside, FHIR R4 outside, plus an MCP server for AI services. | GC standard (December 2026): every system we develop has an MCP connection. Elevate's MCP server goes through the platform's access and audit services like any other interface. |
+| Which library or server handles FHIR exchange (for example HAPI FHIR or a Python FHIR library)? | HAPI FHIR (Java server); Python FHIR libraries; a FHIR layer over Elevate's own tables; another open-source FHIR server | Follows the stack (1.1): HAPI FHIR on the Java path; the open-source Firely SDK on the .NET path. | HAPI FHIR, the best-known open-source FHIR server, is written in Java. Firely is the established open-source FHIR library for .NET. |
 | How does decision support plug into the record: drug checks, alerts and reminders? | CDS Hooks, the standard Bahmni uses; rules built into Elevate; an external rules engine | | |
 
 *Deployment: January gate*
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Does each hospital run its own server, is it hosted centrally or regionally, or a mix by connectivity? | A server at every hospital; central or regional hosting with an on-site fallback; a mix by network level (N1 and N2 on site, N3 hosted); small sites sharing a regional server | | |
+| Does each hospital run its own server, is it hosted centrally or regionally, or a mix by connectivity? | A server at every hospital; central or regional hosting with an on-site fallback; a mix by network level (N1 and N2 on site, N3 hosted); small sites sharing a regional server | Suggested: a server at the hospital where the network is poor; otherwise church-owned regional hosting in Adventist.Cloud, such as the SID data center. Not public cloud by default. Hosting is SunPlus leadership's decision. | GC digital sovereignty: own the data, own the datacenter, own the platform. Public cloud only for a specific use with a clear strategic advantage. |
 | What server hardware does each archetype need, B to D, with power protection, and at what cost? | One small server with backup power; two servers for failover; a larger server for archetype D; existing hospital hardware where suitable; solar or inverter backup | | |
-| How does the central team support and upgrade each installation over poor links? | Secure remote access when connected; updates downloaded in stages and applied when connected; physical media for rarely connected sites; a local person following a scripted procedure | | |
+| How does the central team support and upgrade each installation over poor links? | Secure remote access when connected; updates downloaded in stages and applied when connected; physical media for rarely connected sites; a local person following a scripted procedure | Remote management over a connection reserved for the technology team, with a named account for each person. No shared passwords, and none sent by email. | GC practice for its own servers: named administrator accounts, a management-only VPN for the technology team, and credentials shared through a secure channel. |
 
 *Offline working: January gate*
 
@@ -124,7 +150,7 @@ The stack, structure and boundaries of Elevate; what the shared foundation owns 
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Does the first release include any AI services for users? If so, which, where do they run, and how does a person check their output? | None in the first release; drafting aids a clinician reviews; translation aids; forecasting for stock and staffing, away from patient care | | |
+| Does the first release include any AI services for users? If so, which, where do they run, and how does a person check their output? | None in the first release; drafting aids a clinician reviews; translation aids; forecasting for stock and staffing, away from patient care | Only through providers under an enterprise data use agreement, and only after review by the privacy officer and Quality and Safety. Patient data never goes to consumer AI. | GC practice: even an AI review step in our own pipeline waits for security and data governance sign-off. The GC's AI agreements set where Church data may go. |
 
 ### 5.2 Development and AI-Assisted Engineering
 
@@ -136,10 +162,10 @@ A sample of those standing instructions accompanies this document: **CLAUDE.md**
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Adopt, change or add to the best practices in section 4? | Adopt as written; adopt with changes; adopt in stages | | |
-| Do volunteers from church-affiliated teams use the same tools and rules as staff? | The same tools and rules as staff; the same rules with their own tools; a separate contribution route reviewed by staff | | |
-| How is every change reviewed by a second engineer, and safety-relevant changes flagged to Quality and Safety? | Repository rules requiring a reviewer and code owners; labels or code areas that trigger Quality and Safety review; a safety checklist in every change request | | |
-| How do product teams' specifications become code, tests and walkthroughs? | Specifications kept in the repository, which agents read; specifications in the tracker, linked to each change; acceptance tests written from each specification; a walkthrough recorded with each module | | |
+| Adopt, change or add to the best practices in section 4? | Adopt as written; adopt with changes; adopt in stages | Adopt as written, with the GC additions at the end of section 4. | The practices match how the GC's teams already work. The additions close the gaps we found in our own work. |
+| Do volunteers from church-affiliated teams use the same tools and rules as staff? | The same tools and rules as staff; the same rules with their own tools; a separate contribution route reviewed by staff | The same tools and rules as staff, in the same repository, each with a named account. | GC standard (June 2026): all development runs through one managed team and repository. Side arrangements with outside developers have left code the Church could not find or support. |
+| How is every change reviewed by a second engineer, and safety-relevant changes flagged to Quality and Safety? | Repository rules requiring a reviewer and code owners; labels or code areas that trigger Quality and Safety review; a safety checklist in every change request | Branch rules that require a code owner's approval, an AI review of every change, and a safety label that routes the change to Quality and Safety. | GC practice: a person approves every merge. The AI reviewer takes its rules from the branch being merged into, so a change cannot rewrite its own reviewer. |
+| How do product teams' specifications become code, tests and walkthroughs? | Specifications kept in the repository, which agents read; specifications in the tracker, linked to each change; acceptance tests written from each specification; a walkthrough recorded with each module | Clickable prototypes first, an approved design before any code, and acceptance tests written from the specification by a session that never sees the code. | GC practice in our agentic workflows; blind acceptance tests are just starting. |
 
 ### 5.3 Data and Interoperability
 
@@ -149,11 +175,12 @@ Use of the data model (10 Data Model), naming, code systems, validation and exch
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Which database at the hospital and centrally (for example PostgreSQL)? | PostgreSQL; MySQL or MariaDB; Microsoft SQL Server (paid); the database SunPlus already uses | | |
+| Which database at the hospital and centrally (for example PostgreSQL)? | PostgreSQL; MySQL or MariaDB; Microsoft SQL Server (paid); the database SunPlus already uses | PostgreSQL, at the hospital and centrally, on either path. | GC recommendation. Patient data stays in country, so the database runs on local servers. With SQL Server, each hospital would need its own licenses and someone to maintain them, which is not sustainable for mission clinics. For support and license cost, SQL Server is not the GC's preferred path. PostgreSQL has no license cost, works with .NET and Java, and already runs myGC. |
 | Which storage on devices for offline work (for example the browser's own database, or SQLite)? | The browser's own database (IndexedDB); SQLite on the device; PouchDB; none, with the hospital server as the only store | | |
 | What synchronizes devices, hospital servers and the center? Built, or an existing open-source engine? | Built in-house on the data model; CouchDB and PouchDB replication; PowerSync or ElectricSQL (open source, with paid services); RxDB | | |
 | Which reporting and analytics tool (for example Metabase or Apache Superset)? | Metabase; Apache Superset; Grafana for operational dashboards; reports built into Elevate; Power BI (paid) | | |
 | Which tool manages changes to the database structure at upgrade? | Alembic (Python); Django migrations; Flyway; Liquibase | | |
+| Where does business logic live? | In the code base; in database stored procedures; split between them | In the code base. No significant logic in stored procedures. | GC standard (December 2026): logic in the code is easier for AI to work with, and both people and machines can review it. |
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
@@ -191,9 +218,9 @@ Sign-in, permissions, audit, encryption and secrets, meeting Quality and Safety'
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Which sign-in and identity service (for example Keycloak, or the framework's own)? | Keycloak; the framework's own sign-in; Authentik; Microsoft Entra ID where institutions already use it; a church single sign-on if one exists | | |
-| Where are secrets and keys kept, for development and at each hospital? | Files kept out of the repository; the pipeline's encrypted secrets; OpenBao or HashiCorp Vault; encrypted files (SOPS) | | |
-| Which tools scan code and its dependencies for vulnerabilities and license problems? | GitHub Dependabot and code scanning; OSV-Scanner; Trivy; OWASP Dependency-Check; Snyk (free tier, then paid) | | |
+| Which sign-in and identity service (for example Keycloak, or the framework's own)? | Keycloak; the framework's own sign-in; Authentik; Microsoft Entra ID where institutions already use it; a church single sign-on if one exists | Keycloak. | Open source, and the base of IAM Adventist, the GC's federated identity project, so Elevate can later accept church sign-in. |
+| Where are secrets and keys kept, for development and at each hospital? | Files kept out of the repository; the pipeline's encrypted secrets; OpenBao or HashiCorp Vault; encrypted files (SOPS) | Never in the repository or in email. A secrets scanner runs before every commit and again in the pipeline, with a one-time scan of history. The Technical team chooses the vault. | GC standard: secrets detection is the next addition to our agentic development strategy. It was the largest shared gap across our own repositories. |
+| Which tools scan code and its dependencies for vulnerabilities and license problems? | GitHub Dependabot and code scanning; OSV-Scanner; Trivy; OWASP Dependency-Check; Snyk (free tier, then paid) | A free scanner, such as Trivy or OSV-Scanner, that fails the build on critical findings. Critical, exploitable flaws fixed in production within 48 hours, high within 7 days. | From the VividFaith 2.0 design. Nothing runs past its end of support. |
 | How is the audit trail recorded? | On the server, tamper-evident; in the application database; by the browser | **On the server, for every view and change of a patient's record, tamper-evident, and impossible to switch off from any setting** | Bahmni's audit events are sent by the browser, kept as ordinary records, and can be switched off by an administrator |
 | What security does every installation have on day one? | Secure defaults enforced at installation; hardening left to each site | **No sample or shared passwords; secrets kept out of files and the repository; encrypted connections everywhere, including between services; installation refuses to finish until defaults are changed** | Bahmni ships sample passwords, plain-text secrets and unencrypted connections between its services |
 
@@ -202,7 +229,7 @@ Sign-in, permissions, audit, encryption and secrets, meeting Quality and Safety'
 | How do people sign in, including on shared computers, and how are passwords reset with no IT staff? | A username and password for each person; quick switching with a PIN or badge on shared computers; single sign-on; resets by a hospital administrator or by SunPlus support | | |
 | How are roles, emergency access and auditing handled? | Roles drawn from the personas; emergency access with a reason and later review; an audit log of every view and change | | |
 | How is data encrypted, stored and sent, and how do security updates reach rarely connected sites? | Encryption of the server's disk; encrypted connections (TLS) everywhere; signed updates delivered in stages or on physical media | | |
-| Where is each hospital's data held, what leaves the hospital, and how is each country's law met? | All patient data on the hospital's own server; hosting in-country where the law requires; encrypted backups held off site; only anonymous figures leave the hospital | | |
+| Where is each hospital's data held, what leaves the hospital, and how is each country's law met? | All patient data on the hospital's own server; hosting in-country where the law requires; encrypted backups held off site; only anonymous figures leave the hospital | Patient data on the hospital's own server or in a church-owned regional data center. Classify and handle it on the model of the GC Data Classification Policy (30-02). | GC digital sovereignty, and the GC's data classification and handling standards. |
 
 ### 5.5 Quality and Testing
 
@@ -221,7 +248,7 @@ What is tested and how; the automatic checks every change must pass.
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| What is tested automatically, and what by hand, including on a slow network? | Automated unit, integration and end-to-end tests; exploratory testing by test engineers; user testing by SMEs; tests under simulated poor networks | | |
+| What is tested automatically, and what by hand, including on a slow network? | Automated unit, integration and end-to-end tests; exploratory testing by test engineers; user testing by SMEs; tests under simulated poor networks | Automated unit, real-database and browser tests on every change. AI attack testing of risky changes before merge, automated attack testing each release, and an outside penetration test each year. | GC practice and the VividFaith 2.0 design. Attacking a change, not just testing it, has caught real faults in our own work. |
 
 ### 5.6 Deployment and Maintenance
 
@@ -231,12 +258,12 @@ Packaging, versioning, upgrades, rollback, monitoring, backup and the software b
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| Which server operating system at the hospital (for example Ubuntu Server, long-term support)? | Ubuntu Server (long-term support); Debian; Rocky Linux or AlmaLinux; Windows Server (paid) | | |
-| How is the application packaged and installed (for example Docker containers)? | Docker containers with Docker Compose; a light Kubernetes (k3s) for larger sites; native packages; a single installer | | |
-| Where are central services and test environments hosted, and at what cost? | A cloud provider the church already uses; a non-profit cloud program; SunPlus's own servers; GitHub for test builds | | |
-| Which tools monitor installations and collect errors (for example Prometheus and Grafana)? | Prometheus and Grafana; Sentry (open source or hosted); Uptime Kuma; Zabbix | | |
+| Which server operating system at the hospital (for example Ubuntu Server, long-term support)? | Ubuntu Server (long-term support); Debian; Rocky Linux or AlmaLinux; Windows Server (paid) | Ubuntu Server LTS, always within its support period. | What the GC runs today. Paid extended support is only a short bridge while moving to a supported release. |
+| How is the application packaged and installed (for example Docker containers)? | Docker containers with Docker Compose; a light Kubernetes (k3s) for larger sites; native packages; a single installer | Docker containers with Docker Compose. | Already in use across the GC family: myGC, and Hope Channel's Jetstream on Ubuntu and Docker. |
+| Where are central services and test environments hosted, and at what cost? | A cloud provider the church already uses; a non-profit cloud program; SunPlus's own servers; GitHub for test builds | Suggested: Adventist.Cloud, which runs either path. Hosting is SunPlus leadership's decision. | GC digital sovereignty. Public cloud only for a specific use with a clear strategic advantage. |
+| Which tools monitor installations and collect errors (for example Prometheus and Grafana)? | Prometheus and Grafana; Sentry (open source or hosted); Uptime Kuma; Zabbix | Prometheus and Grafana, plus a daily AI read of overnight production errors that proposes a fix for a person to review, where logs carry no patient data. | Prometheus and Grafana already run in Hope Channel's Jetstream fleet. The morning error scan is a live GC practice. |
 | Which tool takes and verifies backups? | pgBackRest; Barman; restic or BorgBackup; scheduled database copies sent off site | | |
-| Which service sends text messages and email to patients and staff? | Africa's Talking (paid per message); Twilio (paid per message); local mobile network gateways; an email service; WhatsApp Business (paid) | | |
+| Which service sends text messages and email to patients and staff? | Africa's Talking (paid per message); Twilio (paid per message); local mobile network gateways; an email service; WhatsApp Business (paid) | Africa's Talking, where it serves the country. | The GC already holds a service order with Africa's Talking. Check whether Elevate can use it. |
 | Which tool produces the release-level software bill of materials (SBOM) for the whole product, and in which format (SPDX or CycloneDX)? | Syft; the CycloneDX tools; GitHub's dependency graph export (SPDX); Trivy | | |
 
 *Release and upgrade: March 2027*
@@ -244,13 +271,13 @@ Packaging, versioning, upgrades, rollback, monitoring, backup and the software b
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
 | How often is Elevate released, and for how long are older releases supported? | Monthly; quarterly; twice a year. Older releases supported for the last two releases, or for twelve months | | |
-| How do upgrades reach rarely connected hospitals, and how are they rolled back? | Staged download when connected; physical media; a regional relay; rollback by restoring the previous version and a database snapshot | | |
+| How do upgrades reach rarely connected hospitals, and how are they rolled back? | Staged download when connected; physical media; a regional relay; rollback by restoring the previous version and a database snapshot | Before each release, confirm the released code is the tested code. Where a site allows it, release to an idle copy, check it, then switch over. | GC practice: release checks and blue/green releases in our live workflows. |
 
 *Operations and performance: June 2027, with Implementation*
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| How is each installation set up, monitored, backed up and recovered, and in what time? | Scripted installation; installation on site by an implementation specialist; remote installation; recovery from backup within hours, or within a day | | |
+| How is each installation set up, monitored, backed up and recovered, and in what time? | Scripted installation; installation on site by an implementation specialist; remote installation; recovery from backup within hours, or within a day | One recovery baseline for every site (how much data may be lost and how fast service returns), then adjusted by archetype. | The GC's own approach to recovery objectives: one baseline for all data, customized for specific data sets. |
 | What daily checks can a hospital with no IT staff carry out? | One daily status screen; check the backup finished; check the server and power; check synchronization | | |
 | What are the targets for speed, users at once, and data volume, by archetype? | Seconds to open a record and to save an entry; users at once for archetypes B, C and D; patients and visits a year; data after five years | | |
 
@@ -260,7 +287,7 @@ Packaging, versioning, upgrades, rollback, monitoring, backup and the software b
 
 | Question | Options | Recommendation | Rationale |
 |---|---|---|---|
-| What must be true before a change, a module and a release are each complete? | Reviewed and tested; documented; accepted by the core SMEs; safety-relevant changes cleared by Quality and Safety; released with notes and an SBOM | | |
+| What must be true before a change, a module and a release are each complete? | Reviewed and tested; documented; accepted by the core SMEs; safety-relevant changes cleared by Quality and Safety; released with notes and an SBOM | Every required check passes, the secrets scan included; the AI review is read; a second engineer approves; the core SMEs accept; Quality and Safety clears safety-relevant changes; released with notes and an SBOM. | Adds the GC's blocking checks and AI review to the options listed. |
 
 ## 6. Design System
 
@@ -284,7 +311,7 @@ How users experience Elevate. Accountable: Product, through the user experience 
 | How do tablets and phones run Elevate: in the browser, as an installable web app, or as a native app? | In the browser only; an installable web app that works offline; a native Android app; a web app wrapped as an app (Capacitor) | | |
 | How are languages, currencies and calendars handled? | Translation files for each language; currency and number formats in each country pack; the Gregorian calendar in local formats; another calendar where a country uses one, such as Ethiopia | | |
 | Which devices, browsers and printers are supported, at what minimum specification? | Recent Chrome, Edge or Firefox; Android tablets; low-cost Windows or Linux computers; thermal printers for labels and receipts; laser printers for reports | | |
-| How is the shared design system built into the code? | A component library in the repository; Storybook to show and test each component; design tokens shared by code and design tools; agent instructions that point to the components | | |
+| How is the shared design system built into the code? | A component library in the repository; Storybook to show and test each component; design tokens shared by code and design tools; agent instructions that point to the components | A component library in the repository, with agent instructions that point to it. AI builds two clickable prototypes on it, and users choose one before the plan is locked. | GC practice: prototypes first, built on our own component library. |
 | Which tool manages translations of the screens? | Weblate (open source); Tolgee (open source); Crowdin (paid); translation files edited in the repository | | |
 
 ### 6.1 Where People Land: My Work
