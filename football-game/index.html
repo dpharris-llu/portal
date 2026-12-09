@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .play .who{font:600 12px Archivo,sans-serif;color:#cfe0d4;margin-top:2px}
 .bh .mode{font:700 12px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--gold);color:#1a1405;border-radius:6px;padding:3px 8px;align-self:center}
 .bk[data-mode=Defense] .bh .mode{background:#b79cff}
-.stk{display:flex;gap:6px;margin-left:auto}.stk:empty{display:none}.stk+.rbtn{margin-left:0}
+.stk{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}.stk .mini{background:#ffc83d;color:#1a1300;border:2px solid #ffc83d;box-shadow:0 0 0 3px #ffc83d33}.stk .mini:hover{background:#ffd76a}.stk .mini kbd{margin-left:6px;background:#0002;border-color:#0003;color:inherit}.stk:empty{display:none}.stk+.rbtn{margin-left:0}
 .plays[data-n="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .play .ru{stroke:#ff8f7f;stroke-width:.32}.play .mn{stroke:#e8efe9;stroke-width:.22;stroke-dasharray:.8 .7}
 .play .zn{fill:#ffc83d1f;stroke:#ffc83d99;stroke-width:.22}.play .dx{stroke:#ffc83d;stroke-width:.38;stroke-linecap:round}.play .o.dim{opacity:.6}
@@ -145,7 +145,7 @@ kbd{font:600 13px Archivo,sans-serif;background:#1c3125;border:1px solid var(--e
   <marker id="ah" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#e8efe9"/></marker>
   <marker id="ahr" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#ff8f7f"/></marker>
   <marker id="ahh" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="#ffc83d"/></marker></defs></svg>
-<p class="keys">Switch formation with <kbd>←</kbd><kbd>→</kbd>, call a play with <kbd>1</kbd>–<kbd>6</kbd> or a click (on defense, <kbd>1</kbd>–<kbd>4</kbd>), open the front office with <kbd>R</kbd>. On Freelance, steer with <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and juke with <kbd>Space</kbd>. Mute with <kbd>M</kbd>.</p>
+<p class="keys">Switch formation with <kbd>←</kbd><kbd>→</kbd>, call a play with <kbd>1</kbd>–<kbd>6</kbd> or a click (on defense, <kbd>1</kbd>–<kbd>4</kbd>), open the front office with <kbd>R</kbd>. On 4th down (or late in a half), punt with <kbd>P</kbd> or kick a field goal with <kbd>F</kbd>. On Freelance, steer with <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and juke with <kbd>Space</kbd>. Mute with <kbd>M</kbd>.</p>
 
 <script>
 {
@@ -1120,7 +1120,7 @@ function renderDefBook(){const calls=defCalls(),keep=G.dcall;$('plays').dataset.
   $('plays').innerHTML=calls.map((c,i)=>`<button class="play" data-d="${i}">${defDiagram(c)}<span class="nm"><b>${i+1}</b>${c.name}</span><span class="tg">${DEFS[c.name].tag}</span><span class="nt">${DEFS[c.name].note}</span></button>`).join('');
   G.dcall=keep;setupDefense()}
 function stButtons(){if(G.poss!=='you')return'';const d=fgDist(),late=(G.q===2||G.q>=4)&&G.clock<=15;if(G.down<4&&!late)return'';
-  return`${G.down===4?'<button class="mini ghost" data-k="punt">Punt</button>':''}${d<=65?`<button class="mini ghost" data-k="fg">Field goal · ${d} yds · ${Math.round(fgOdds(d)*100)}%</button>`:''}`}
+  return`${G.down===4?'<button class="mini" data-k="punt">Punt<kbd>P</kbd></button>':''}${d<=65?`<button class="mini" data-k="fg">Field goal · ${d} yds · ${Math.round(fgOdds(d)*100)}%<kbd>F</kbd></button>`:''}`}
 function showBook(){
   if(G.poss==='opp'){
     const k=aiKick();if(k){kick(k);return}
@@ -1192,6 +1192,7 @@ addEventListener('keydown',e=>{const k=KEYMAP[e.key]||e.key;
   if(!$('roster').hidden){if(k==='Escape'||k==='r'||k==='R')showFO(false);return}
   if(FO_OK.includes(G.state)&&(k==='r'||k==='R')){showFO(true);return}
   if(G.state==='call'&&/^[1-6]$/.test(k)){if(G.poss==='you')callPlay(+k-1);else callDefense(+k-1);return}
+  if(G.state==='call'&&G.poss==='you'&&/^[pPfF]$/.test(k)){const b=$('stk').querySelector(`[data-k="${/[pP]/.test(k)?'punt':'fg'}"]`);if(b)b.click();return}
   if(G.state==='call'&&G.poss==='you'&&(k==='ArrowLeft'||k==='ArrowRight')){cycleTab(k==='ArrowLeft'?-1:1);return}
   if(k==='Enter'&&!$('card').hidden){$('cBtn').click();return}
   if(k===' '||k==='j'||k==='Shift'){if(!e.repeat)humanJuke()}
