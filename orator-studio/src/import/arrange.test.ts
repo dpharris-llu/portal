@@ -87,3 +87,17 @@ describe("a keynote's polls and hand-drawn table (December 2026)", () => {
     expect(a.blocks).toEqual([expect.objectContaining({ type: "table", header: rows[0], rows: rows.slice(1) })]);
   });
 });
+
+describe("every kind of poll from its label (an agenda's polls, December 9)", () => {
+  const lc = (letter: string, option: string, x: number, y: number): Item[] => [box(x, y, 0.4, 0.12), t(letter, x + 0.01, y + 0.01, 18, { caps: true }), t(option, x + 0.01, y + 0.06, 14)];
+  const page = (label: string, q: string, withChoices = true) => [
+    t(label, 0.07, 0.12, 12, { caps: true }),
+    t(q, 0.07, 0.18, 30),
+    ...(withChoices ? [...lc("A", "AI showcase", 0.07, 0.4), ...lc("B", "AI training", 0.5, 0.4), ...lc("C", "AI literacy", 0.07, 0.6)] : []),
+  ];
+  it("ranks", () => expect(go(page("POLL · RANK", "Rank these for 2027")).blocks[0]).toEqual(expect.objectContaining({ type: "poll", poll: "ranking", options: ["AI showcase", "AI training", "AI literacy"] })));
+  it("rates on the scale given", () => expect(go(page("POLL · RATE 1 TO 5", "How full is your plate?", false)).blocks[0]).toEqual(expect.objectContaining({ type: "poll", poll: "rating", scale: 5, question: "How full is your plate?" })));
+  it("makes a word cloud", () => expect(go(page("POLL · WORD CLOUD", "One word for IS", false)).blocks[0]).toEqual(expect.objectContaining({ poll: "wordcloud" })));
+  it("collects short answers", () => expect(go(page("POLL · SHORT TEXT", "What must be on the agenda?", false)).blocks[0]).toEqual(expect.objectContaining({ poll: "text" })));
+  it("makes a knowledge check, waiting for its answer and approval", () => expect(go(page("KNOWLEDGE CHECK", "Which is phishing?")).blocks[0]).toEqual(expect.objectContaining({ poll: "choice", check: { correct: -1, explanation: "", cites: [], approved: false } })));
+});

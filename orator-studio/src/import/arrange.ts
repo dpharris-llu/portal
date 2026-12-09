@@ -314,21 +314,39 @@ export function arrange(items: Item[], o: { number: number; count: number; repea
   return finish(kind);
 
   /**
-   * A poll page: labelled "Poll" (above the headline or on the page) with its
-   * choices lettered A, B, C… becomes a live poll asking the headline, so the
-   * room answers on their phones (a keynote's three polls, December 2026).
-   * "Choose all that apply" makes it a choose-all poll.
+   * A poll page: labelled "Poll" (above the headline or on the page) becomes a
+   * live poll asking its headline, so the room answers on their phones (a
+   * keynote's three polls, December 2026). The label says which kind (an
+   * agenda's polls, December 9):
+   *  - choices lettered A, B, C…: one choice; "choose all that apply": several;
+   *  - "Poll · Rank" with lettered choices: a ranking;
+   *  - "Poll · Rate 1 to 5": a rating on that scale;
+   *  - "Poll · Word cloud": a word or two each;
+   *  - "Poll · Short text" (or "Brainstorm", "Open question"): a sentence each, approved before it shows;
+   *  - "Knowledge check" with lettered choices: a check, its answer taken from the speaker notes ("Answer: B").
    */
   function asPoll(): boolean {
-    const isPollLabel = (s: string) => /^poll\b/i.test(s.trim());
+    const isPollLabel = (s: string) => /^(poll|knowledge check|brainstorm)\b/i.test(s.trim());
     const labelBlock = blocks.find((b) => b.type === "text" && isPollLabel(b.text.split("\n")[0]));
     if (!isPollLabel(kicker) && !labelBlock) return false;
-    const i = blocks.findIndex((b) => b.type === "cards" && b.cards.length >= 2 && b.cards.length <= 12 && b.cards.every((c, n) => (c.label ?? c.value ?? "").trim().toUpperCase() === String.fromCharCode(65 + n)));
-    if (i < 0 || !claim) return false;
-    const cards = (blocks[i] as CardsBlock).cards;
-    const said = [kicker, labelBlock?.type === "text" ? labelBlock.text : ""].join(" ");
-    const multi = /all that apply|select all|more than one|choose (any|several)/i.test(said);
-    blocks[i] = { id: newId("b"), type: "poll", poll: "choice", question: claim, options: cards.map((c) => [c.heading, c.text].filter(Boolean).join(": ").trim()), ...(multi ? { multi: true } : {}) };
+    if (!claim) return false;
+    const said = [kicker, labelBlock?.type === "text" ? labelBlock.text.split("\n")[0] : ""].join(" ");
+    const lettered = blocks.findIndex((b) => b.type === "cards" && b.cards.length >= 2 && b.cards.length <= 12 && b.cards.every((c, n) => (c.label ?? c.value ?? "").trim().toUpperCase() === String.fromCharCode(65 + n)));
+    const options = lettered >= 0 ? (blocks[lettered] as CardsBlock).cards.map((c) => [c.heading, c.text].filter(Boolean).join(": ").trim()) : [];
+    const base = { id: newId("b"), type: "poll" as const, question: claim };
+    let poll: Block | null = null;
+    if (/knowledge check/i.test(said) && options.length >= 2) poll = { ...base, poll: "choice", options, check: { correct: -1, explanation: "", cites: [], approved: false } };
+    else if (/\brank/i.test(said) && options.length >= 2) poll = { ...base, poll: "ranking", options };
+    else if (/\brat(e|ing)\b/i.test(said)) {
+      const scale = Number(said.match(/\b(?:1|one)\s*(?:to|-|–)\s*(\d{1,2})\b/i)?.[1] ?? 5);
+      poll = { ...base, poll: "rating", options: [], scale: Math.max(2, Math.min(10, scale)) };
+    } else if (/word ?cloud/i.test(said)) poll = { ...base, poll: "wordcloud", options: [] };
+    else if (/short text|open question|brainstorm|free text/i.test(said)) poll = { ...base, poll: "text", options: [] };
+    else if (options.length >= 2) poll = { ...base, poll: "choice", options, ...(/all that apply|select all|more than one|choose (any|several)/i.test(said) ? { multi: true } : {}) };
+    if (!poll) return false;
+    // The poll takes the lettered choices' place, or comes first; any words on the page stay below it.
+    if (lettered >= 0) blocks[lettered] = poll;
+    else blocks.unshift(poll);
     if (labelBlock?.type === "text") {
       const rest = labelBlock.text.split("\n").slice(1).join("\n").trim();
       if (rest) labelBlock.text = rest;
