@@ -410,13 +410,15 @@ export function importPptx(bytes: Uint8Array, fileName = "presentation.pptx"): I
     if (a.claimSource === "inferred") notes.unshift("No title box in the original; the headline was taken from the largest text near the top. Confirm it.");
     if (a.claimSource === "none") notes.unshift("No headline found in the original. Write one for this page.");
 
-    // A knowledge check takes its answer from the speaker notes ("Answer: B. Why…"); the author still approves it in Build.
+    // A knowledge check takes its answer from the speaker notes ("Answer: B. Why…"). The author wrote that answer
+    // in their own deck, so it comes in approved (product owner, December 10: a 30-song quiz meant 30 ticks);
+    // a check whose notes give no answer still waits for one to be marked and approved in Pages.
     const notesNow = notesText(pkg, ctx.rels);
     for (const b of a.blocks) {
       if (b.type !== "poll" || !b.check) continue;
       const m = notesNow.match(/\banswer\s*[:\-]\s*([A-L])\b[.):]?\s*([^\n]*)\n?([\s\S]*)/i);
       const at = m ? m[1].toUpperCase().charCodeAt(0) - 65 : -1;
-      if (at >= 0 && at < b.options.length) b.check = { ...b.check, correct: at, explanation: (m![3] || m![2] || "").trim().split(/\n\s*\n/)[0].slice(0, 600) };
+      if (at >= 0 && at < b.options.length) b.check = { ...b.check, correct: at, explanation: (m![3] || m![2] || "").trim().split(/\n\s*\n/)[0].slice(0, 600), approved: true };
     }
     const slide: Slide = {
       id: newId("s"),
