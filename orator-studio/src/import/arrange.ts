@@ -77,7 +77,12 @@ export function repeatedAcross(slides: Item[][]): Set<string> {
 }
 function keyOf(it: Item): string | null {
   if (it.kind === "pic") return `pic:${it.key}`;
-  if (it.kind === "text" && !it.ph) return `text:${textOf(it).replace(/\s+/g, " ").trim().toLowerCase()}`;
+  if (it.kind === "text" && !it.ph) {
+    const t = textOf(it).replace(/\s+/g, " ").trim();
+    // A choice's letter (A, B, C…) repeats on every page of a quiz, but it's content, not a footer (a 30-song quiz, December 10).
+    if (/^[A-L][.)]?$/.test(t)) return null;
+    return `text:${t.toLowerCase()}`;
+  }
   return null;
 }
 

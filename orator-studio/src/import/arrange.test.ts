@@ -101,3 +101,12 @@ describe("every kind of poll from its label (an agenda's polls, December 9)", ()
   it("collects short answers", () => expect(go(page("POLL · SHORT TEXT", "What must be on the agenda?", false)).blocks[0]).toEqual(expect.objectContaining({ poll: "text" })));
   it("makes a knowledge check, waiting for its answer and approval", () => expect(go(page("KNOWLEDGE CHECK", "Which is phishing?")).blocks[0]).toEqual(expect.objectContaining({ poll: "choice", check: { correct: -1, explanation: "", cites: [], approved: false } })));
 });
+
+describe("a quiz deck (December 10)", () => {
+  it("keeps the choice letters even when every page has them, while a real footer still goes", () => {
+    const page = () => [t("A", 0.08, 0.4, 18, { caps: true }), t("B", 0.53, 0.4, 18, { caps: true }), t("Name That Tune", 0.07, 0.92, 10)];
+    const rep = repeatedAcross(Array.from({ length: 30 }, page));
+    expect(rep.has("text:a")).toBe(false);
+    expect(rep.has("text:name that tune")).toBe(true);
+  });
+});
