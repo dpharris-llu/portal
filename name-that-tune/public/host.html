@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Name That Tune — Big Screen</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root {
+    --bg: #0d2a1f; --bg2: #123a2b; --card: #174634; --ink: #fdf8ee; --muted: #b9cfc2;
+    --red: #d63b3b; --green: #2e9e5b; --gold: #e8b33c; --blue: #3a7bd5; --line: rgba(255,255,255,.12);
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: radial-gradient(ellipse at top, var(--bg2), var(--bg) 70%);
+    overflow: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: 2.2vh 3vw; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 2vw; }
+  h1 { margin: 0; font-size: clamp(28px, 3.6vw, 64px); letter-spacing: -.02em; }
+  h1 span { color: var(--gold); }
+  .pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .5em 1.1em; font-size: clamp(14px, 1.4vw, 24px); color: var(--muted); }
+  main { flex: 1; display: flex; min-height: 0; margin-top: 2.5vh; }
+  .screen { display: none; flex: 1; min-height: 0; }
+  .screen.on { display: flex; }
+  button {
+    font: inherit; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer;
+    padding: .7em 1.6em; font-size: clamp(16px, 1.5vw, 26px); color: #222; background: var(--gold);
+    box-shadow: 0 4px 0 rgba(0,0,0,.25); transition: transform .08s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); box-shadow: none; }
+  button:disabled { opacity: .4; cursor: default; }
+
+  /* Lobby */
+  #lobby { gap: 3vw; }
+  .join { background: var(--ink); color: #123; border-radius: 28px; padding: 2.4vh 2vw; display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(40vw, 70vh); }
+  .join h2 { margin: 0 0 1vh; font-size: clamp(22px, 2.6vw, 46px); }
+  #qr { width: min(26vw, 40vh); height: min(26vw, 40vh); display: grid; place-items: center; }
+  .step { display: flex; align-items: center; gap: .7em; width: 100%; font-size: clamp(16px, 1.7vw, 30px); font-weight: 700; margin: .6vh 0; }
+  .step .num { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 900; }
+  .wifi { display: inline-block; background: #123; color: var(--gold); border-radius: 10px; padding: .1em .5em; font-family: ui-monospace, Menlo, monospace; letter-spacing: .02em; }
+  .rules { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 2vh 1.6vw; margin-bottom: 2.4vh; }
+  .rules h3 { margin: 0 0 1vh !important; }
+  .rules ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1vh; }
+  .rules li { font-size: clamp(15px, 1.55vw, 28px); line-height: 1.3; display: flex; gap: .6em; }
+  .rules li b { color: var(--gold); }
+  #qr svg, #qr img { width: 100%; height: 100%; }
+  .url { font-family: ui-monospace, Menlo, monospace; font-size: clamp(14px, 1.6vw, 26px); margin-top: 1vh; font-weight: 700; }
+  .lobby-side { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .lobby-side h3 { margin: 0 0 1.5vh; font-size: clamp(20px, 2.2vw, 38px); }
+  .chips { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px; overflow: auto; }
+  .chip { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .45em 1em; font-size: clamp(16px, 1.6vw, 28px); cursor: pointer; }
+  .chip.new { animation: pop .35s ease-out; }
+  .chip:hover { text-decoration: line-through; opacity: .7; }
+  .chip.off { opacity: .45; }
+  .empty { color: var(--muted); font-size: clamp(16px, 1.6vw, 28px); }
+  .lobby-foot { display: flex; align-items: center; gap: 1.5vw; margin-top: 2vh; }
+  .note { color: var(--muted); font-size: clamp(13px, 1.2vw, 20px); }
+  .warn { color: #ffb4a8; }
+
+  /* Listening (mic auto-start) */
+  #listening { flex-direction: column; align-items: center; justify-content: center; gap: 3vh; text-align: center; }
+  #lsLabel { font-size: clamp(20px, 2.4vw, 42px); color: var(--muted); }
+  .ls-big { font-size: clamp(36px, 6vw, 110px); font-weight: 900; color: var(--gold); line-height: 1.05; }
+  .ls-status { font-size: clamp(18px, 2.2vw, 38px); }
+  .ls-status.warn { color: #ffb4a8; }
+  .meter { position: relative; width: min(70vw, 900px); height: 3.2vh; min-height: 18px; background: rgba(255,255,255,.1); border-radius: 99px; overflow: hidden; }
+  .meter i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--green), var(--gold)); border-radius: 99px; transition: width .06s linear; }
+  .meter b { position: absolute; top: 0; bottom: 0; width: 4px; background: var(--ink); left: 50%; }
+  .ls-row { display: flex; gap: 1.5vw; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .ls-row select { font: inherit; font-size: clamp(14px, 1.3vw, 22px); padding: .3em .6em; border-radius: 10px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .mic-opt { display: flex; align-items: center; gap: .6em; margin-top: 1.4vh; cursor: pointer; }
+  .mic-opt input { width: 1.2em; height: 1.2em; accent-color: var(--gold); }
+
+  /* Host password (online) */
+  .lock { position: fixed; inset: 0; z-index: 10; background: rgba(5,22,15,.94); display: grid; place-items: center; }
+  .lock-card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 4vh 3vw; display: flex; flex-direction: column; gap: 2vh; align-items: center; min-width: min(90vw, 460px); }
+  .lock-card h2 { margin: 0; font-size: clamp(24px, 2.6vw, 44px); }
+  .lock-card input { font: inherit; font-size: clamp(18px, 1.8vw, 30px); padding: .5em .8em; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); text-align: center; width: 100%; outline: none; }
+  .lock-card input:focus { border-color: var(--gold); }
+
+  /* Countdown */
+  #countdown { flex-direction: column; align-items: center; justify-content: center; }
+  #cdNum { font-size: 30vh; font-weight: 900; line-height: 1; color: var(--gold); animation: pop .5s; }
+  #cdLabel { font-size: clamp(22px, 3vw, 52px); color: var(--muted); }
+
+  /* Question / reveal */
+  #question, #reveal { flex-direction: column; gap: 2.5vh; }
+  .stage { display: flex; align-items: center; gap: 3vw; }
+  .bars { display: flex; align-items: flex-end; gap: 8px; height: 16vh; flex: 1; justify-content: center; }
+  .bars i { width: 2.2vw; max-width: 34px; border-radius: 8px 8px 3px 3px; background: linear-gradient(var(--gold), var(--red)); animation: eq 1s ease-in-out infinite; }
+  .paused .bars i { animation-play-state: paused; }
+  .timer { position: relative; width: 16vh; height: 16vh; flex: none; }
+  .timer svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 6.5vh; }
+  .stat { font-size: clamp(20px, 2.4vw, 42px); text-align: center; min-width: 14vw; }
+  .stat small { display: block; color: var(--muted); font-size: .5em; }
+  .play-now { font-size: clamp(24px, 3vw, 56px); text-align: center; color: var(--gold); font-weight: 800; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 1.6vw; flex: 1; min-height: 0; }
+  .opt { border-radius: 22px; padding: 2vh 2vw; display: flex; align-items: center; gap: 1.4vw; font-size: clamp(20px, 2.5vw, 46px); font-weight: 800; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.2); transition: opacity .3s, transform .3s; }
+  .opt .k { flex: none; width: 1.8em; height: 1.8em; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.22); }
+  .opt .n { margin-left: auto; font-size: .7em; opacity: .9; }
+  .c0 { background: var(--red); } .c1 { background: var(--green); } .c2 { background: var(--gold); color: #2b2100; text-shadow: none; } .c3 { background: var(--blue); }
+  .opt.dim { opacity: .22; transform: scale(.97); }
+  .opt.win { outline: 6px solid var(--ink); transform: scale(1.02); }
+  .controls { display: flex; gap: 1vw; justify-content: flex-end; align-items: center; }
+
+  #reveal { flex-direction: row; gap: 3vw; }
+  .rv-left { flex: 1.3; display: flex; flex-direction: column; gap: 2vh; min-width: 0; min-height: 0; }
+  /* After a song the four choices are a recap: the big card above names the answer, so they're
+     smaller than in the question, share the space evenly, and long titles stop at three lines
+     instead of running off the bottom of the TV. */
+  #rOpts { grid-auto-rows: minmax(0, 1fr); gap: 1.4vh 1.2vw; }
+  #rOpts .opt { font-size: clamp(15px, 1.5vw, 30px); padding: 1.4vh 1.2vw; gap: 1vw; min-height: 0; overflow: hidden; border-radius: 18px; }
+  #rOpts .opt .k { width: 1.6em; height: 1.6em; }
+  #rOpts .opt > span:nth-child(2) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.15; }
+  #rOpts .opt.win { outline-width: 5px; outline-offset: -2px; transform: none; }
+  .answer { background: var(--ink); color: #123; border-radius: 22px; padding: 2.4vh 2vw; }
+  .answer small { display: block; color: #557; font-size: clamp(14px, 1.3vw, 22px); font-weight: 600; }
+  .answer div { font-size: clamp(26px, 3.4vw, 64px); font-weight: 900; line-height: 1.1; }
+  .board { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 2vh 1.6vw; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .board h3 { margin: 0 0 1.2vh; font-size: clamp(18px, 2vw, 34px); }
+  .rows { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: .8vh; }
+  .row { display: flex; align-items: center; gap: 1vw; font-size: clamp(16px, 1.8vw, 32px); padding: .35em .6em; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .row .r { width: 2em; color: var(--muted); font-weight: 700; }
+  .row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .row .gain { font-size: .7em; color: #8ee6a8; min-width: 4.5em; text-align: right; }
+  .row .gain.miss { color: #ff9c8f; }
+
+  /* Final */
+  #final { flex-direction: column; align-items: center; gap: 3vh; }
+  .podium { display: flex; align-items: flex-end; gap: 2vw; margin-top: 2vh; }
+  .pod { text-align: center; width: 20vw; }
+  .pod .who { font-size: clamp(20px, 2.6vw, 48px); font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pod .sc { color: var(--muted); font-size: clamp(14px, 1.6vw, 28px); margin-bottom: 1vh; }
+  .pod .blk { border-radius: 18px 18px 0 0; display: grid; place-items: center; font-size: 8vh; font-weight: 900; color: rgba(0,0,0,.35); }
+  .p1 .blk { height: 30vh; background: var(--gold); } .p2 .blk { height: 21vh; background: #c9d3d9; } .p3 .blk { height: 15vh; background: #cd8a4f; }
+  .rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(30vw, 420px), 1fr)); gap: .8vh 1.4vw; width: min(90vw, 1300px); overflow: auto; min-height: 0; }
+  .rest .row.me1 { background: rgba(232,179,60,.25); }
+  #final .podium .blk { height: auto; }
+  .p1 .blk { min-height: 22vh; } .p2 .blk { min-height: 15vh; } .p3 .blk { min-height: 10vh; }
+  #final { overflow: hidden; }
+  #finalNote { color: var(--muted); font-size: clamp(14px, 1.4vw, 24px); margin-top: -1.5vh; }
+
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes eq { 0%,100% { height: 15%; } 50% { height: 100%; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="app">
+  <header>
+    <h1>🎄 Name That <span>Tune</span></h1>
+    <div style="display:flex; gap:10px; align-items:center">
+      <button class="ghost" id="endBtn" hidden>🏁 End game &amp; show leaderboard</button>
+      <div class="pill" id="roundPill" hidden></div>
+      <div class="pill" id="countPill">0 players</div>
+    </div>
+  </header>
+  <main>
+    <!-- LOBBY -->
+    <section class="screen" id="lobby">
+      <div class="join">
+        <h2>Join the game 📱</h2>
+        <div class="step"><span class="num">1</span><span id="step1">Connect to Wi-Fi <span class="wifi" id="wifi">LLU-EAP</span></span></div>
+        <div class="step"><span class="num">2</span><span>Scan with your phone camera</span></div>
+        <div id="qr"></div>
+        <div class="url" id="url"></div>
+        <div class="step"><span class="num">3</span><span>Type your name and tap Join</span></div>
+      </div>
+      <div class="lobby-side">
+        <div class="rules">
+          <h3>🎶 How to play</h3>
+          <ul>
+            <li><span>🎧</span><span>A Christmas song plays on the speakers. <b>Listen closely!</b></span></li>
+            <li><span>👆</span><span>Four song titles appear on your phone. Tap the one that's playing.</span></li>
+            <li><span>⚡</span><span><b>Faster = more points.</b> Right answers earn 500–1,000. Wrong answers earn 0.</span></li>
+            <li><span>🔒</span><span>One tap per song, so no changing your answer!</span></li>
+            <li><span>🏆</span><span>Most points at the end wins.</span></li>
+          </ul>
+        </div>
+        <h3>Who's here</h3>
+        <div class="chips" id="chips"></div>
+        <div class="lobby-foot">
+          <button id="startBtn">Start the game ▶</button>
+          <span class="note" id="songNote"></span>
+        </div>
+        <label class="note mic-opt" id="micOpt" hidden><input type="checkbox" id="micChk"> 🎤 Start each song's timer automatically when the laptop's microphone hears the music</label>
+        <p class="note" id="lobbyTip">Tip: tap a name to remove it. Can't connect? Make sure your phone is on the Wi-Fi above, not cellular data.</p>
+      </div>
+    </section>
+
+    <!-- LISTENING: waiting for the host to start the track -->
+    <section class="screen" id="listening">
+      <div id="lsLabel">Song 1 of 1</div>
+      <div class="ls-big">▶ Press play in Spotify</div>
+      <div class="ls-status" id="lsStatus">🎤 Listening for the music…</div>
+      <div class="meter" title="Microphone level. The timer starts when it passes the white line."><i id="meterFill"></i><b id="meterMark"></b></div>
+      <div class="ls-row">
+        <label class="note">Mic sensitivity
+          <select id="sensSel"><option value="low">Low (noisy room)</option><option value="medium">Medium</option><option value="high">High (quiet room)</option></select>
+        </label>
+        <button class="ghost" id="micOnBtn" hidden>🎤 Turn microphone on</button>
+        <button id="goBtn">Music's playing: start now ▶</button>
+      </div>
+      <p class="note">Or press the space bar. Pause the last song before pressing Next, so the mic can hear the new one start.</p>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section class="screen" id="countdown">
+      <div id="cdLabel">Round 1 — get ready…</div>
+      <div id="cdNum">3</div>
+    </section>
+
+    <!-- QUESTION -->
+    <section class="screen" id="question">
+      <div class="stage" id="stage">
+        <div class="timer">
+          <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/>
+            <circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--gold)" stroke-width="10" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg>
+          <b id="secs">20</b>
+        </div>
+        <div class="bars" id="bars"></div>
+        <div class="stat"><span id="answered">0/0</span><small>answered</small></div>
+      </div>
+      <div class="play-now" id="playNow" hidden></div>
+      <div class="opts" id="qOpts"></div>
+      <div class="controls">
+        <button class="ghost" id="pauseBtn">⏸ Pause music</button>
+        <button class="ghost" id="revealBtn">Reveal now</button>
+      </div>
+    </section>
+
+    <!-- REVEAL -->
+    <section class="screen" id="reveal">
+      <div class="rv-left">
+        <div class="answer"><small>The song was</small><div id="songTitle"></div></div>
+        <div class="opts" id="rOpts"></div>
+        <div class="controls">
+          <button id="nextBtn">Next song ▶</button>
+        </div>
+      </div>
+      <div class="board"><h3>🏆 Leaderboard</h3><div class="rows" id="rows"></div></div>
+    </section>
+
+    <!-- FINAL -->
+    <section class="screen" id="final">
+      <h2 style="margin:0; font-size:clamp(28px,4vw,72px)">🎅 Final results</h2>
+      <div id="finalNote"></div>
+      <div class="podium" id="podium"></div>
+      <div class="rest" id="rest"></div>
+      <div class="controls">
+        <button class="ghost" id="clearBtn">New group</button>
+        <button id="againBtn">Play again ↻</button>
+      </div>
+    </section>
+  </main>
+</div>
+<audio id="audio" preload="auto"></audio>
+<div class="lock" id="lock" hidden>
+  <form class="lock-card" id="lockForm">
+    <h2>🔒 Host password</h2>
+    <p class="note" style="margin:0">Only the person running the game needs this.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+    <button type="submit">Unlock the big screen</button>
+    <p class="note warn" id="pwErr" style="margin:0"></p>
+  </form>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEYS = ['A','B','C','D'];
+let seenIds = new Set(), chipsKey = null, S = null, lastPhase = null, lastRound = null, deadline = 0, paused = false, qrFor = null;
+const audio = $('audio');
+
+for (let i = 0; i < 14; i++) { const b = document.createElement('i'); b.style.animationDelay = (-Math.random()).toFixed(2) + 's'; b.style.animationDuration = (0.6 + Math.random() * 0.7).toFixed(2) + 's'; $('bars').appendChild(b); }
+
+let hostKey = localStorage.getItem('ntt_hostkey') || '';
+const hostHeaders = () => ({ 'X-Host-Key': hostKey });
+function locked(yes, msg) {
+  $('lock').hidden = !yes;
+  if (yes) { if (msg !== undefined) $('pwErr').textContent = msg; if (document.activeElement !== $('pw')) $('pw').focus(); }
+}
+$('lockForm').onsubmit = async e => {
+  e.preventDefault();
+  hostKey = $('pw').value.trim(); localStorage.setItem('ntt_hostkey', hostKey);
+  $('pwErr').textContent = 'Checking…';
+  await poll(true);
+};
+
+async function act(action, extra) {
+  const r = await fetch('/api/host', { method: 'POST', headers: hostHeaders(), body: JSON.stringify(Object.assign({ action }, extra || {})) });
+  if (r.status === 401) return locked(true, 'Enter the host password to control the game.');
+  const j = await r.json().catch(() => ({}));
+  if (j.error) alert(j.error);
+  poll();
+}
+$('startBtn').onclick = async () => {
+  audio.play().catch(() => {}); audio.pause();   // unlocks autoplay
+  act('start', { listen: await wantListen() });
+};
+$('nextBtn').onclick = async () => act('next', { listen: await wantListen() });
+$('goBtn').onclick = () => act('go');
+$('micOnBtn').onclick = () => enableMic();
+$('micChk').onchange = () => { mic.on = $('micChk').checked; localStorage.setItem('ntt_mic', mic.on ? 'on' : 'off'); };
+$('sensSel').onchange = () => { micSens = $('sensSel').value; localStorage.setItem('ntt_sens', micSens); };
+addEventListener('keydown', e => { if (e.code === 'Space' && S && S.phase === 'listening') { e.preventDefault(); act('go'); } });
+$('revealBtn').onclick = () => act('reveal');
+$('endBtn').onclick = () => { if (confirm('End the game now and show the final leaderboard?')) act('end'); };
+$('againBtn').onclick = () => act('restart');
+$('clearBtn').onclick = () => { if (confirm('Remove all players and go back to the lobby?')) act('clear'); };
+$('pauseBtn').onclick = () => {
+  paused = !paused;
+  paused ? audio.pause() : audio.play().catch(() => {});
+  $('pauseBtn').textContent = paused ? '▶ Resume music' : '⏸ Pause music';
+  $('stage').classList.toggle('paused', paused);
+};
+$('chips').onclick = e => {
+  const id = e.target.dataset.id;
+  if (id && confirm('Remove ' + e.target.textContent + '?')) act('kick', { pid: id });
+};
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+function renderQR(url) {
+  if (qrFor === url) return;
+  qrFor = url; $('url').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  if (window.qrcode) {
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  } else {
+    $('qr').innerHTML = '<div style="text-align:center;font-size:2vw;padding:2vw">QR code needs internet on this laptop.<br><br>Have players type the address below into their phone browser.</div>';
+  }
+}
+
+function optsHTML(opts, correct, players) {
+  return opts.map((o, i) => {
+    let cls = 'opt c' + i, n = '';
+    if (correct != null) { cls += i === correct ? ' win' : ' dim'; }
+    return `<div class="${cls}"><span class="k">${KEYS[i]}</span><span>${esc(o)}</span>${n}</div>`;
+  }).join('');
+}
+
+function setAudio(S) {
+  if (!S.audio) return;
+  const src = new URL(S.audio, location.href).href;
+  if (audio.src !== src) {
+    audio.src = src; audio.load();
+    audio.addEventListener('loadedmetadata', function f() { audio.removeEventListener('loadedmetadata', f); try { audio.currentTime = S.clipStart || 0; } catch (e) {} }, { once: true });
+  }
+}
+
+function render() {
+  const n = S.players.length;
+  $('countPill').textContent = n + (n === 1 ? ' player' : ' players');
+  $('roundPill').hidden = S.phase === 'lobby' || S.phase === 'final';
+  $('endBtn').hidden = S.phase === 'lobby' || S.phase === 'final';
+  $('roundPill').textContent = `Song ${S.round} of ${S.total}`;
+
+  if (S.phase === 'lobby') {
+    show('lobby');
+    if (S.tunnel === 'starting') {          // public link not ready yet: don't show a code that won't work
+      if (qrFor !== 'wait') { qrFor = 'wait'; $('url').textContent = ''; $('qr').innerHTML = '<div style="text-align:center;font-size:clamp(16px,1.8vw,30px);padding:2vw">🌍 Getting the join link ready…</div>'; }
+    } else {
+      renderQR(S.joinUrl);
+    }
+    if (S.publicLink) {
+      $('step1').innerHTML = 'Any Wi-Fi or cellular data works';
+      $('lobbyTip').textContent = "Tip: tap a name to remove it. Can't connect? Turn Wi-Fi off and use cellular data, then scan again.";
+    } else if (S.wifi) {
+      $('step1').innerHTML = 'Connect to Wi-Fi <span class="wifi" id="wifi"></span>'; $('wifi').textContent = S.wifi;
+    }
+    const key = S.players.map(p => p.id + p.name + p.online).join('|');
+    if (key !== chipsKey) {             // redraw only when someone joins, leaves or drops off
+      chipsKey = key;
+      $('chips').innerHTML = n ? S.players.map(p => `<span class="chip ${p.online ? '' : 'off'} ${seenIds.has(p.id) ? '' : 'new'}" data-id="${p.id}">${esc(p.name)}</span>`).join('')
+                               : '<span class="empty">Waiting for players to scan the code…</span>';
+      S.players.forEach(p => seenIds.add(p.id));
+    }
+    $('songNote').innerHTML = S.songCount >= 2
+      ? `${S.songCount} songs ready${S.external ? ' (from songs.txt — you play the music)' : ''}`
+      : '<span class="warn">Add songs to the songs folder (or songs.txt) first.</span>';
+    $('startBtn').disabled = S.songCount < 2;
+    $('micOpt').hidden = !S.external;
+    if (!audio.paused) audio.pause();
+  }
+
+  if (S.phase === 'listening') {
+    show('listening');
+    $('lsLabel').textContent = `Song ${S.round} of ${S.total}`;
+    $('micOnBtn').hidden = mic.ready && mic.ctx.state === 'running';
+    if (!audio.paused) audio.pause();
+  }
+
+  if (S.phase === 'countdown') {
+    show('countdown');
+    $('cdLabel').textContent = `Song ${S.round} of ${S.total} — get ready…`;
+    if (lastPhase !== 'countdown' || lastRound !== S.round) { audio.pause(); setAudio(S); paused = false; }
+  }
+
+  if (S.phase === 'question') {
+    show('question');
+    if (lastPhase !== 'question' || lastRound !== S.round) {
+      paused = false; $('pauseBtn').textContent = '⏸ Pause music'; $('stage').classList.remove('paused');
+      setAudio(S);
+      if (S.audio) { try { if (audio.currentTime < (S.clipStart || 0)) audio.currentTime = S.clipStart || 0; } catch (e) {} audio.play().catch(() => {}); }
+    }
+    $('pauseBtn').hidden = !S.audio;
+    $('playNow').hidden = !S.external || S.auto;
+    $('playNow').textContent = `🎵 Play song #${S.round} now!`;
+    $('qOpts').innerHTML = optsHTML(S.options);
+    const on = S.players.filter(p => p.online || p.answered);
+    $('answered').textContent = `${S.players.filter(p => p.answered).length}/${on.length}`;
+  }
+
+  if (S.phase === 'reveal') {
+    show('reveal');
+    $('songTitle').textContent = S.title || S.options[S.correct];
+    $('rOpts').innerHTML = optsHTML(S.options, S.correct);
+    $('nextBtn').textContent = S.round >= S.total ? 'Final results 🏆' : 'Next song ▶';
+    $('rows').innerHTML = S.players.slice(0, 10).map((p, i) => `
+      <div class="row"><span class="r">${i + 1}</span><span class="nm">${esc(p.name)}${p.streak >= 3 ? ' 🔥' : ''}</span>
+      <span class="gain ${p.correct ? '' : 'miss'}">${p.correct ? '+' + p.points : (p.correct === false ? '✗' : '—')}</span>
+      <span class="pts">${p.score}</span></div>`).join('') || '<span class="empty">No players</span>';
+  }
+
+  if (S.phase === 'final') {
+    show('final');
+    if (lastPhase !== 'final') { fadeOut(); confetti(); }
+    const [a, b, c] = S.players;
+    const pod = (p, k) => p ? `<div class="pod p${k}"><div class="who">${esc(p.name)}</div><div class="sc">${p.score} pts</div><div class="blk">${k}</div></div>` : '<div class="pod"></div>';
+    $('podium').innerHTML = pod(b, 2) + pod(a, 1) + pod(c, 3);
+    $('finalNote').textContent = S.round < S.total ? `Game ended after song ${S.round} of ${S.total}` : `All ${S.total} songs played`;
+    $('rest').innerHTML = S.players.slice(3).map((p, i) =>
+      `<div class="row"><span class="r">${i + 4}</span><span class="nm">${esc(p.name)}</span><span class="pts">${p.score}</span></div>`).join('');
+  }
+
+  if (S.endsIn != null) {
+    const d = performance.now() + S.endsIn;
+    if (Math.abs(d - deadline) > 350) deadline = d;
+  }
+  lastPhase = S.phase; lastRound = S.round;
+}
+
+function fadeOut() {
+  const start = audio.volume, t0 = performance.now();
+  (function step() { const k = Math.min(1, (performance.now() - t0) / 2500); audio.volume = start * (1 - k); if (k < 1) requestAnimationFrame(step); else { audio.pause(); audio.volume = 1; } })();
+}
+
+function frame() {
+  if (S) {
+    const left = Math.max(0, deadline - performance.now());
+    if (S.phase === 'countdown') {
+      const v = String(Math.max(1, Math.ceil(left / 1000)));
+      if ($('cdNum').textContent !== v) { $('cdNum').textContent = v; $('cdNum').style.animation = 'none'; void $('cdNum').offsetWidth; $('cdNum').style.animation = ''; }
+    }
+    if (S.phase === 'question') {
+      const frac = left / (S.roundSeconds * 1000);
+      $('ring').style.strokeDashoffset = (276.5 * (1 - frac)).toFixed(1);
+      $('ring').style.stroke = frac < .25 ? 'var(--red)' : 'var(--gold)';
+      $('secs').textContent = Math.ceil(left / 1000);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---- microphone: start the round when the music starts ---- */
+const mic = { on: localStorage.getItem('ntt_mic') !== 'off', ready: false };
+const SENS_DB = { low: 18, medium: 12, high: 7 };   // how far above the room's noise counts as "music started"
+let micSens = localStorage.getItem('ntt_sens') || 'medium', det = null;
+$('micChk').checked = mic.on; $('sensSel').value = micSens;
+
+async function wantListen() { return !!(S && S.external && mic.on && await enableMic()); }
+
+async function enableMic() {
+  try {
+    if (!mic.ready) {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      mic.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      mic.an = mic.ctx.createAnalyser(); mic.an.fftSize = 2048;
+      mic.buf = new Float32Array(mic.an.fftSize);
+      mic.ctx.createMediaStreamSource(stream).connect(mic.an);
+      mic.ready = true;
+    }
+    if (mic.ctx.state !== 'running') await mic.ctx.resume();
+    $('micOnBtn').hidden = true;
+    return true;
+  } catch (e) {
+    alert("The microphone isn't available (" + e.name + "). Songs will use the 3-second countdown instead; press play when it says so.");
+    return false;
+  }
+}
+
+function micDb() {
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let sum = 0; for (let i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
+  return 10 * Math.log10(sum / mic.buf.length + 1e-12);   // loudness in dB (0 = max)
+}
+
+function detect() {
+  if (!S || S.phase !== 'listening') { det = null; return; }
+  if (!mic.ready || mic.ctx.state !== 'running') {
+    $('lsStatus').className = 'ls-status warn';
+    $('lsStatus').textContent = 'Microphone is off. Turn it on, or press "start now" when the music plays.';
+    return;
+  }
+  const now = performance.now(), db = micDb();
+  if (!det || det.round !== S.round) det = { round: S.round, t0: now, cal: [], floor: db, quiet: null, loud: null, armed: false, fired: false };
+  if (det.fired) return;
+  const pct = v => Math.max(0, Math.min(100, (v + 90) / 80 * 100));   // -90 dB .. -10 dB across the bar
+  if (now - det.t0 < 400) {                     // first 0.4 s: measure the room
+    det.cal.push(db); det.cal.sort((a, b) => a - b); det.floor = det.cal[det.cal.length >> 1];
+    $('meterFill').style.width = pct(db) + '%';
+    $('lsStatus').className = 'ls-status'; $('lsStatus').textContent = '🎤 Measuring the room…';
+    return;
+  }
+  const trig = Math.max(det.floor + SENS_DB[micSens], -65);
+  if (db < trig - 3) {                          // quiet: follow the room's background noise
+    det.floor = db < det.floor ? det.floor * 0.7 + db * 0.3 : det.floor + (db - det.floor) * 0.01;
+    if (det.quiet == null) det.quiet = now;
+    if (now - det.quiet > 400) det.armed = true;
+    det.loud = null;
+  } else if (db >= trig) {                      // loud: the music (if it lasts a quarter second)
+    det.quiet = null;
+    if (det.armed) {
+      if (det.loud == null) det.loud = now;
+      if (now - det.loud > 250) { det.fired = true; $('lsStatus').textContent = '🎶 Music detected!'; act('go'); return; }
+    }
+  } else { det.loud = null; }
+  $('meterFill').style.width = pct(db) + '%';
+  $('meterMark').style.left = pct(trig) + '%';
+  $('lsStatus').className = det.armed ? 'ls-status' : 'ls-status warn';
+  $('lsStatus').textContent = det.armed ? '🎤 Listening for the music…' : '🔇 Waiting for quiet. Pause the last song.';
+}
+setInterval(detect, 40);
+
+async function poll(tried) {
+  try {
+    const r = await fetch('/api/state?role=host', { cache: 'no-store', headers: hostHeaders() });
+    if (r.status === 401) { locked(true, tried === true ? 'That password is wrong.' : undefined); return; }
+    locked(false);
+    S = await r.json(); render();
+  } catch (e) { /* server restarting */ }
+}
+setInterval(() => { if ($('lock').hidden) poll(); }, 400); poll(); frame();   // paused while locked
+
+/* ---- decorations ---- */
+const cv = $('snow'), cx = cv.getContext('2d'); let flakes = [];
+function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 90; i++) flakes.push({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 3, s: .3 + Math.random() * .9, d: Math.random() * 6 });
+let confettiBits = [];
+function confetti() {
+  const cols = ['#d63b3b', '#2e9e5b', '#e8b33c', '#3a7bd5', '#fdf8ee'];
+  for (let i = 0; i < 220; i++) confettiBits.push({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 18, vy: -Math.random() * 16 - 4, c: cols[i % 5], r: Math.random() * 6.28, life: 240 });
+}
+(function snow() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = 'rgba(255,255,255,.55)';
+  for (const f of flakes) {
+    f.y += f.s; f.x += Math.sin((f.y + f.d * 50) / 60) * .4;
+    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
+    cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.28); cx.fill();
+  }
+  confettiBits = confettiBits.filter(b => b.life-- > 0);
+  for (const b of confettiBits) {
+    b.vy += .35; b.x += b.vx; b.y += b.vy; b.vx *= .99; b.r += .15;
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c; cx.fillRect(-5, -3, 10, 6); cx.restore();
+  }
+  requestAnimationFrame(snow);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d2a1f">
+<title>Name That Tune 🎄</title>
+<style>
+  :root { --bg: #0d2a1f; --card: #174634; --ink: #fdf8ee; --muted: #b9cfc2; --red: #d63b3b; --green: #2e9e5b; --gold: #e8b33c; --blue: #3a7bd5; --line: rgba(255,255,255,.12); }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink);
+         display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)); user-select: none; -webkit-user-select: none; }
+  header { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: var(--muted); min-height: 28px; }
+  header b { color: var(--ink); }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; min-height: 0; }
+  .screen { display: none; flex: 1; flex-direction: column; justify-content: center; gap: 16px; text-align: center; min-height: 0; }
+  .screen.on { display: flex; }
+  h1 { margin: 0; font-size: 34px; } h1 span { color: var(--gold); }
+  h2 { margin: 0; font-size: 26px; }
+  p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.4; }
+  input { font: inherit; font-size: 22px; padding: 16px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); text-align: center; width: 100%; outline: none; }
+  input:focus { border-color: var(--gold); }
+  .btn { font: inherit; font-size: 22px; font-weight: 800; padding: 16px; border: 0; border-radius: 14px; background: var(--gold); color: #2b2100; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  .err { color: #ffb4a8; min-height: 1.4em; }
+  .big { font-size: 70px; line-height: 1; }
+  .opts { flex: 1; display: grid; grid-template-rows: repeat(4, 1fr); gap: 12px; min-height: 0; }
+  .opt { font: inherit; border: 0; border-radius: 18px; color: #fff; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 12px; padding: 10px 16px; text-align: left; box-shadow: 0 5px 0 rgba(0,0,0,.3); transition: opacity .2s, transform .1s; }
+  .opt:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+  .opt .k { flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.25); display: grid; place-items: center; }
+  .c0 { background: var(--red); } .c1 { background: var(--green); } .c2 { background: var(--gold); color: #2b2100; } .c3 { background: var(--blue); }
+  .bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--gold); border-radius: 99px; transform-origin: left; }
+  .result { border-radius: 24px; padding: 28px 18px; }
+  .result.good { background: var(--green); } .result.bad { background: var(--red); } .result.none { background: var(--card); }
+  .result h2 { font-size: 32px; } .result p { color: rgba(255,255,255,.9); font-size: 19px; margin-top: 6px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+  .score { font-size: 44px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .top { text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .top div { display: flex; justify-content: space-between; font-size: 17px; }
+  .top .me { color: var(--gold); font-weight: 800; }
+  .how { text-align: left; display: grid; gap: 10px; }
+  .how div { display: flex; gap: 10px; font-size: 17px; }
+  .pulse { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); } }
+  .link { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; }
+</style>
+</head>
+<body>
+<header><span id="hl">🎄 Name That Tune</span><span id="hr"></span></header>
+<main>
+  <section class="screen" id="join">
+    <h1>🎄 Name That <span>Tune</span></h1>
+    <p>Listen to the song, tap the right title.<br>Faster answers score more points!</p>
+    <input id="name" maxlength="20" placeholder="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="go">
+    <button class="btn" id="joinBtn">Join game</button>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="screen" id="wait">
+    <div class="big pulse">🎁</div>
+    <h2 id="waitTitle">You're in!</h2>
+    <p id="waitText">Look at the big screen — the game starts soon.</p>
+    <div class="card how">
+      <div><span>🎧</span><span>Listen to the song on the speakers</span></div>
+      <div><span>👆</span><span>Tap the right title on your phone</span></div>
+      <div><span>⚡</span><span>Faster right answers = more points</span></div>
+      <div><span>🔒</span><span>One tap per song, no changes</span></div>
+    </div>
+    <p style="font-size:14px">Keep this page open and your screen on 😊</p>
+    <button class="link" id="rename">Change my name</button>
+  </section>
+
+  <section class="screen" id="countdown">
+    <p id="cdText">Get ready…</p>
+    <div class="big" id="cdNum">3</div>
+    <p>Listen closely 👂</p>
+  </section>
+
+  <section class="screen" id="question" style="justify-content:stretch">
+    <div class="bar"><i id="tbar"></i></div>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section class="screen" id="locked">
+    <div class="big pulse">🔒</div>
+    <h2>Answer locked in!</h2>
+    <p id="lockedText"></p>
+  </section>
+
+  <section class="screen" id="reveal">
+    <div class="result" id="result"><h2 id="resTitle"></h2><p id="resText"></p></div>
+    <div class="card"><p>Your score</p><div class="score" id="myScore">0</div><p id="myRank"></p></div>
+    <p>Next song coming up…</p>
+  </section>
+
+  <section class="screen" id="final">
+    <div class="big" id="finalEmoji">🎅</div>
+    <h2 id="finalTitle">Game over!</h2>
+    <div class="card"><div class="score" id="finalScore">0</div><p id="finalRank"></p></div>
+    <div class="card top" id="finalTop"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEYS = ['A','B','C','D'];
+let pid = localStorage.getItem('ntt_pid'), S = null, deadline = 0, myAnswer = {}, renaming = false, lastKey = '';
+
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+const ord = n => n + (['th','st','nd','rd'][(n % 100 - 20) % 10] || ['th','st','nd','rd'][n % 100] || 'th');
+
+$('name').value = localStorage.getItem('ntt_name') || '';
+$('name').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+$('joinBtn').onclick = join;
+$('rename').onclick = () => { renaming = true; show('join'); $('name').focus(); };
+
+async function join() {
+  const name = $('name').value.trim();
+  if (!name) { $('err').textContent = 'Please enter a name.'; return; }
+  $('joinBtn').disabled = true;
+  try {
+    const r = await fetch('/api/join', { method: 'POST', body: JSON.stringify({ name, pid }) });
+    const j = await r.json();
+    if (j.error) { $('err').textContent = j.error; return; }
+    pid = j.pid; localStorage.setItem('ntt_pid', pid); localStorage.setItem('ntt_name', name);
+    $('err').textContent = ''; renaming = false; $('name').blur(); poll();
+  } catch (e) { $('err').textContent = "Can't reach the game. Check your connection and scan the code again."; }
+  finally { $('joinBtn').disabled = false; }
+}
+
+async function answer(i) {
+  if (!S || S.phase !== 'question' || myAnswer[S.round] != null) return;
+  myAnswer[S.round] = i;
+  if (navigator.vibrate) navigator.vibrate(30);
+  render();
+  fetch('/api/answer', { method: 'POST', body: JSON.stringify({ pid, round: S.round, choice: i }) }).then(poll).catch(() => {});
+}
+
+function render() {
+  const me = S.me;
+  $('hr').innerHTML = me ? `<b>${esc(me.name)}</b> · ${me.score} pts` : '';
+  $('hl').textContent = S.phase !== 'lobby' && S.total ? `Song ${S.round} / ${S.total}` : '🎄 Name That Tune';
+
+  if (S.phase === 'unknown' || !pid) {        // not joined (or host cleared players)
+    if (S.phase === 'unknown' && pid) { pid = null; localStorage.removeItem('ntt_pid'); }
+    show('join'); return;
+  }
+  if (renaming) return;
+
+  if (S.phase === 'lobby') {
+    show('wait'); $('waitTitle').textContent = `You're in, ${me.name}!`;
+    $('waitText').textContent = 'Look at the big screen — the game starts soon.';
+    $('rename').hidden = false;
+  } else if (S.phase === 'listening') {
+    show('countdown'); $('cdText').textContent = `Song ${S.round} of ${S.total}: get ready…`;
+    $('cdNum').textContent = '🎧'; $('cdNum').classList.add('pulse');
+  } else if (S.phase === 'countdown') {
+    show('countdown'); $('cdText').textContent = `Song ${S.round} of ${S.total}`; $('cdNum').classList.remove('pulse');
+  } else if (S.phase === 'question') {
+    const mine = me.answer != null ? me.answer : myAnswer[S.round];
+    if (mine != null) {
+      show('locked'); $('lockedText').textContent = `You picked ${KEYS[mine]}: ${S.options[mine]}`;
+    } else {
+      show('question');
+      const key = S.round + '|' + S.options.join('|');
+      if (key !== lastKey) {
+        lastKey = key;
+        $('opts').innerHTML = S.options.map((o, i) => `<button class="opt c${i}" data-i="${i}"><span class="k">${KEYS[i]}</span><span>${esc(o)}</span></button>`).join('');
+        $('opts').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', () => answer(+b.dataset.i)));
+      }
+    }
+  } else if (S.phase === 'reveal') {
+    show('reveal');
+    const r = $('result');
+    if (me.correct) {
+      r.className = 'result good'; $('resTitle').textContent = '✅ Correct! +' + me.points;
+      $('resText').textContent = me.streak >= 3 ? `🔥 ${me.streak} in a row!` : S.title;
+    } else if (me.correct === false) {
+      r.className = 'result bad'; $('resTitle').textContent = '❌ Not quite';
+      $('resText').textContent = 'It was: ' + S.title;
+    } else if (!me.timeout) {
+      r.className = 'result none'; $('resTitle').textContent = '👋 Welcome!';
+      $('resText').textContent = 'You can play from the next song.';
+    } else {
+      r.className = 'result none'; $('resTitle').textContent = '⏰ Too slow!';
+      $('resText').textContent = 'It was: ' + S.title;
+    }
+    $('myScore').textContent = me.score;
+    $('myRank').textContent = `You're in ${ord(me.rank)} place of ${me.of}`;
+  } else if (S.phase === 'final') {
+    show('final');
+    $('finalEmoji').textContent = me.rank === 1 ? '🏆' : me.rank <= 3 ? '🥳' : '🎅';
+    $('finalTitle').textContent = me.rank === 1 ? 'You won!' : 'Game over!';
+    $('finalScore').textContent = me.score + ' pts';
+    $('finalRank').textContent = `${ord(me.rank)} place of ${me.of}`;
+    $('finalTop').innerHTML = (S.top || []).map((p, i) => `<div class="${p.name === me.name ? 'me' : ''}"><span>${i + 1}. ${esc(p.name)}</span><span>${p.score}</span></div>`).join('');
+  }
+
+  if (S.endsIn != null) { const d = performance.now() + S.endsIn; if (Math.abs(d - deadline) > 350) deadline = d; }
+}
+
+function frame() {
+  if (S) {
+    const left = Math.max(0, deadline - performance.now());
+    if (S.phase === 'countdown') $('cdNum').textContent = Math.max(1, Math.ceil(left / 1000));
+    if (S.phase === 'question') {
+      const f = left / (S.roundSeconds * 1000);
+      $('tbar').style.transform = `scaleX(${f})`;
+      $('tbar').style.background = f < .25 ? 'var(--red)' : 'var(--gold)';
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/state?pid=' + encodeURIComponent(pid || ''), { cache: 'no-store' });
+    S = await r.json(); render();
+  } catch (e) {}
+}
+show('join');
+setInterval(poll, 500); poll(); frame();
+</script>
+</body>
+</html>

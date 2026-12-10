@@ -1,0 +1,15 @@
+# PLAY FROM SPOTIFY (or any music app you control yourself)
+# Rename this file to  songs.txt  — then the songs/ folder is ignored and the app plays no audio.
+#
+# Each line can be:
+#   * a Spotify PLAYLIST or ALBUM link  -> every track is added, in playlist order
+#       (in Spotify: ••• > Share > Copy link to playlist)
+#   * Spotify TRACK links — in the Spotify desktop app, click one track, press Cmd+A, then Cmd+C,
+#       and paste here: one link per song
+#   * a plain title you type yourself, e.g.  Feliz Navidad — José Feliciano
+#
+# Titles are looked up once (needs internet) and remembered, so the game still works offline later.
+# In Spotify: turn SHUFFLE OFF and press "next" each time the big screen says "Play song #N now!".
+# Too many songs? Start with  ROUNDS=15 python3 server.py  to play just the first 15.
+
+https://open.spotify.com/playlist/7epzV6ij6y9Zf7cTYFvhvU?si=46f51c88611648e0
