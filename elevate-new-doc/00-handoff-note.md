@@ -15,12 +15,12 @@ The files are numbered in the order to read them. Start with the main document, 
 | Document | Purpose | Owner | Status |
 |---|---|---|---|
 | 01 Project Elevate | The main document: background, spark, project, scope, product team, decisions and timelines, maintenance and support, staffing, cost, risks, success measures | Mission | Draft for review |
-| 02 Principles | The four commitments and twelve draft design principles | Mission | Draft |
+| 02 Principles | The four commitments and thirteen draft design principles | Mission | Draft |
 | 03 Governance | How the five teams make, record and escalate decisions | Mission | Draft |
 | 04 Project Plan | The detailed plan for all five teams, with shared milestones and gates | Mission | Draft |
 | 05 Staffing and Roles | A description of every role, and the commitment letter for hospitals | Mission | Draft |
 | 06 Staffing Cost Model (spreadsheet) | Every role's FTE, where it is based, and its cash cost | Mission | Draft |
-| 07 Institutional Readiness | Archetypes, network, technical, operational and financial readiness, with a self-assessment | Implementation | Draft, not yet reviewed |
+| 07 Institutional Readiness | Archetypes, network and technical capacity, and organizational, cultural, process and financial readiness, with a self-assessment | Implementation | Draft, not yet reviewed |
 | 08 Personas | 132 personas in 17 groups, 5 of them candidates from the Bahmni comparison; 42 marked for the first roll-out | Product | Draft |
 | 09 Product Catalog | 222 modules and 792 capabilities, by functional component, with sources | Product | Draft |
 | 10 Data Model | 267 tables in 20 areas, with their sources | Technical | Draft |

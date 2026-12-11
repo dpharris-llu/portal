@@ -48,6 +48,7 @@ Staff are paid or donated according to where they are based:
 | Test engineers (2) | Technical | SunPlus Global | 1.0 each | March 2027; second from July 2027 |
 | User experience designer | Product | US-based | 0.2 to 0.5 | February 2027 |
 | Church-affiliated software engineers (about 2) | Technical | US-based | 0.5 each | February 2027 |
+| Clinical informatics lead (proposed) | Product | To be decided | To be decided | To be decided by Mission |
 | Privacy officer | Quality and Safety | US-based | 0.2 | January 2027 |
 | Clinical reviewers for safety (about 5) | Quality and Safety | US-based | About 0.05 each | February 2027 |
 | Implementation specialists (3) | Implementation | SunPlus Global | 1.0 each | July 2027 |
@@ -178,6 +179,7 @@ Teams start in phases. Teams 1, 2 and 5 start in February 2027. Teams 3, 4 and 6
 - A clinician (doctor, nurse or pharmacist) with experience in clinical safety or quality improvement.
 - Knows mission hospital practice and its risks: medicines, patient identification, results.
 - Understands health software safety standards, or can learn them quickly.
+- Experience with a modern electronic health record, as a user or in its safety work.
 - Firm and fair; able to say no and explain why.
 
 **Success in the first year.**
@@ -489,6 +491,29 @@ Teams start in phases. Teams 1, 2 and 5 start in February 2027. Teams 3, 4 and 6
 
 - Each paired team delivers its first-release modules on time.
 
+### 4.8 Clinical Informatics Lead (Proposed)
+
+**Purpose.** Makes sure clinicians, not IT, shape Elevate's design and workflow. Bridges the clinicians in the product teams and the engineers who build for them. Proposed after the Adventist Health International Admin Council asked for clinicians with experience of both mission hospitals and modern electronic health records; Mission decides whether to create the role.
+
+**Responsibilities.**
+
+- Help the product teams turn clinical work into stories, examples and rules that are clinically right.
+- Lead the clinical side of decision support: which alerts exist, their thresholds and their tiers, with Quality and Safety.
+- Keep clinical terms and content consistent across teams: order sets, forms, the formulary's clinical content.
+- Recruit and support clinicians for the product teams and the clinical reviewers.
+
+**Decides / recommends.** Recommends clinical design and decision-support content. Quality and Safety decides whether it is safe; the core SMEs accept it.
+
+**Works with.** Reports to the product lead. Works alongside the Quality and Safety lead, the product engineers, the core SMEs and the clinical reviewers.
+
+**Time and base.** To be decided by Mission: a part-time donated role, or a staff role at a partner institution. Not yet in the Staffing Cost Model.
+
+**Look for.**
+
+- A doctor or nurse with clinical informatics experience.
+- Has worked in mission hospitals or similar settings, and with a modern electronic health record.
+- Respected by clinicians, and able to explain clinical needs to engineers.
+
 <!-- page break -->
 ## 5. Quality, Safety and Privacy Roles
 
@@ -540,7 +565,7 @@ Teams start in phases. Teams 1, 2 and 5 start in February 2027. Teams 3, 4 and 6
 **Look for.**
 
 - A practicing clinician: doctor, nurse, midwife or pharmacist.
-- Experience in mission hospitals, or in hospitals like them.
+- Experience in mission hospitals, or in hospitals like them, and with a modern electronic health record.
 - Careful reader; gives clear written comments.
 
 **Success in the first year.**
@@ -659,6 +684,7 @@ Teams start in phases. Teams 1, 2 and 5 start in February 2027. Teams 3, 4 and 6
 
 - An experienced practitioner, respected by colleagues.
 - Knows the work as it is done, not only as it is written.
+- In clinical teams, at least one core SME with experience of a modern electronic health record as well as mission hospital practice.
 - Able to give the agreed time every week.
 
 **Success in the first year.**

@@ -26,7 +26,7 @@ Project Elevate was born.
 
 Project Elevate will build an integrated healthcare information ecosystem owned by the church and shared by its institutions. It will cover the work of a hospital from end to end: the patient's administrative and financial journey, clinical care, the running of the institution, and its financial management and accounting.
 
-SunPlus owns and leads the project. Its first focus is Adventist hospitals and clinics outside the United States, supported by Adventist Health International. Church-affiliated software engineers, clinicians and hospital leaders contribute alongside SunPlus.
+SunPlus owns and leads the project. Its first focus is Adventist hospitals and clinics outside the United States, supported by Adventist Health International. In December 2026 the Adventist Health International Admin Council voted to support Project Elevate. Church-affiliated software engineers, clinicians and hospital leaders contribute alongside SunPlus.
 
 Project Elevate is built on four commitments:
 
@@ -83,7 +83,7 @@ Institutions are described by five archetypes of increasing complexity. The prim
 | D | Urban tertiary hospital | Complex and specialized care, intensive care, sophisticated revenue cycle, advanced operations |
 | E | Academic medical center | Tertiary care with health professions education, clinical research and advanced analytics |
 
-An institution's network connectivity and technical capacity, together with its operational and financial readiness, are described in the supporting Institutional Readiness document.
+An institution's network connectivity and technical capacity, together with its organizational, cultural, process and financial readiness, are described in the supporting Institutional Readiness document.
 
 ## 5. Product Team
 
@@ -421,7 +421,7 @@ Development covers the work from December 2026 to the first release, and the con
 
 ### 9.2 Implementation (per Hospital)
 
-Implementation cost differs from hospital to hospital. It depends mostly on the institution's archetype, its network connectivity, its technical capacity and its operational readiness, as assessed in the Institutional Readiness document. A hospital that scores lower on readiness will need more preparation, equipment and support.
+Implementation cost differs from hospital to hospital. It depends mostly on the institution's archetype, its network connectivity, its technical capacity and its organizational, cultural and process readiness, as assessed in the Institutional Readiness document. A hospital that scores lower on readiness will need more preparation, equipment and support.
 
 | Element | What drives it | Who bears it | Estimate |
 |---|---|---|---|
@@ -459,13 +459,13 @@ Maintenance has two parts: the cost of keeping the shared system running for eve
 | Network and internet | Connection type and bandwidth | Hospital | To be estimated |
 | Power | Fuel and maintenance for backup power | Hospital | To be estimated |
 | Training of new staff | Staff turnover | Hospital | To be estimated |
-| Subscription or support fee | The funding model chosen by Mission | Hospital | To be decided |
+| Yearly license fee | Every hospital pays, scaled by archetype. Draft list prices: $10,000 (B), $25,000 (C), $100,000 (D and E); clinics with their parent hospital | Hospital | Draft, in the Staffing Cost Model's Projection sheet |
 
 ### 9.4 Funding Questions for Mission
 
 - How is development funded, and over what period?
 - What share of implementation does SunPlus bear, and what share does each hospital bear? Is it the same for every archetype?
-- Do hospitals pay a subscription or support fee? If so, is it scaled to the size of the hospital or its ability to pay?
+- Every hospital pays a yearly license fee, for a sustainable model (direction agreed with the Adventist Health International Admin Council, December 2026). Is the fee reduced for hospitals in low-income countries, or for those less able to pay, and who funds the reduction?
 - Is there a fund to help less ready hospitals reach readiness?
 - When must the product cover its own maintenance cost, and from what sources?
 
@@ -531,7 +531,7 @@ The following documents support this one. Each is maintained by the team that ow
 | 04 Project Plan | The detailed plan for all five teams in one document: objectives, activities, decisions, deliverables, dependencies and risks for each team, with shared milestones. The high-level plan in section 6 summarizes it | Mission | Draft |
 | 05 Staffing and Roles | A description of every role: purpose, responsibilities, decisions, time, where it is based and what to look for, with the commitment letter hospitals sign to release staff | Mission | Draft |
 | 06 Staffing Cost Model (spreadsheet) | Every role, where it is based, its FTE and its cost: paid by SunPlus Global, or donated by US-based and hospital-based staff | Mission | Draft |
-| 07 Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, operational readiness and financial readiness, with a self-assessment | Implementation | Draft |
+| 07 Institutional Readiness | Institutional archetypes, network connectivity, technical capacity, organizational, cultural, process and financial readiness, with a self-assessment | Implementation | Draft |
 | 08 Personas | The complete list of personas in scope, grouped by area, with those targeted for the first roll-out | Product | Draft |
 | 09 Product Catalog | Every module and its capabilities, organized by functional component, with the source of each capability. Institutional applicability and development priorities are set by the Product team | Product | Draft |
 | 10 Data Model | The shared data model: every table, grouped by area, with its source | Technical | Draft |

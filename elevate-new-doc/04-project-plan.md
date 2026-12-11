@@ -256,6 +256,14 @@ The go/no-go rules for every gate are in section 5.1 of the main document.
 | November to December 2027 | Train all users. Final data migration checks. Support in place. Gate 4 |
 | January 2028 | Site go-live. Gate 5. On-site support through the first weeks |
 
+**Choosing the first sites.** Several hospitals have already expressed interest, among them Andrews Memorial Hospital (Jamaica) and Blantyre Adventist Hospital (Malawi). Interest is the start, not the decision. The Implementation team recommends the first sites to Mission on:
+
+- **Readiness:** the assessment in 07 Institutional Readiness, including the items it requires before go-live: job descriptions and documented operating procedures.
+- **Commitment:** leadership's commitment, the staff time agreed in a commitment letter, and agreement to pay the yearly license fee.
+- **Fit with the first release:** an archetype (B or C) and services the first release covers.
+- **Supportability:** network connectivity, technical capacity, and the country packs needed. Each new country adds a country pack, so the first sites are best drawn from one or two countries.
+- **Backup:** at least one backup site, in case a first site is not ready.
+
 **Decisions**
 
 - The recommended first sites, based on readiness

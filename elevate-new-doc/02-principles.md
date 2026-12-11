@@ -39,6 +39,7 @@ Project Elevate is built on four commitments, set out in section 3 of the main d
 | 10 | Locally operated, globally supported | Institutions retain appropriate autonomy while benefiting from a shared product ecosystem. |
 | 11 | Simple by design | Common tasks are intuitive and require minimal training and technical expertise. |
 | 12 | Unified product, configurable implementation | Institutional differences are accommodated through configuration and modularity, never through separate versions of the code. |
+| 13 | Clinicians shape the design | Clinicians, not IT, shape the design and the workflow. Clinicians with experience of both mission hospitals and modern electronic health records define, test and accept how clinical work is done in Elevate. |
 
 ## 4. How the Principles Are Used
 
@@ -49,7 +50,7 @@ Project Elevate is built on four commitments, set out in section 3 of the main d
 
 ## 5. Questions for the Teams
 
-- Which of the twelve principles should be adopted as they stand?
+- Which of the thirteen principles should be adopted as they stand?
 - Which should be changed, merged or reworded? For example, should principles 1 and 12, or 7 and 10, be combined?
 - Which should be replaced or dropped, and what is missing?
 - Are the principles in the right order, and should any take priority over the others when they conflict?
